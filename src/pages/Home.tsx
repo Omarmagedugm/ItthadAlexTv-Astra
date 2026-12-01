@@ -588,8 +588,9 @@ export default function Home() {
                       <div className="absolute inset-0 z-0 rounded-xl overflow-hidden">
                         {heroMatch?.stadiumImage ? (
                           <img 
-                            src={getOptimizedImage(heroMatch.stadiumImage, 600) || undefined} 
+                            src={getOptimizedImage(heroMatch.stadiumImage, 600) || undefined}
                             loading="lazy"
+                            fetchPriority="high"
                             decoding="async"
                             className="w-full h-full object-cover filter saturate-50 transition-all duration-500 rounded-xl" 
                             style={{ 
@@ -1223,8 +1224,10 @@ export default function Home() {
                       className="block relative aspect-[21/9] rounded-xl overflow-hidden shadow-sm group-hover:shadow-sm transition-all duration-500"
                     >
                       <img
-                        src={ad.image}
+                        src={getOptimizedImage(ad.image, 800) || undefined}
                         alt={ad.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                         referrerPolicy="no-referrer"
                       />
@@ -1238,8 +1241,10 @@ export default function Home() {
                   ) : (
                     <div className="relative aspect-[21/9] rounded-xl overflow-hidden shadow-sm">
                       <img
-                        src={ad.image}
+                        src={getOptimizedImage(ad.image, 800) || undefined}
                         alt={ad.title}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover"
                         referrerPolicy="no-referrer"
                       />
@@ -1721,6 +1726,8 @@ export default function Home() {
                 <div className="absolute inset-0 z-0 rounded-[inherit] overflow-hidden">
                   <img
                     src={getOptimizedImage(displayCity.weatherBg, 800) || undefined}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover opacity-30 mix-blend-overlay rounded-[inherit]"
                     alt=""
                     referrerPolicy="no-referrer"

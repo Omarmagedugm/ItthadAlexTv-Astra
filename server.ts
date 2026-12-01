@@ -1123,9 +1123,36 @@ OUTPUT: Return ONLY the transformed image.`;
       res.type('html').send(injectPageMetadata(fs.readFileSync(path.join(staticPath, 'index.html'), 'utf8'), req.path));
     });
     app.use(express.static(staticPath));
-    app.use((req, res) => {
+    const SPA_PATH_PATTERN = new RegExp(
+      '^\\/(?:' +
+        [
+          'auth', 'admin', 'profile', 'bookmarks', 'library', 'jersey-tryon',
+          'compress', 'compress-images', 'image-compressor',
+          'store', 'game', 'games\\/ittihadawy', 'history',
+          'news(?:\\/[^/]+(?:\\/[^/]+)?)?', 'media', 'live', 'matches',
+          'feed', 'fanzone', 'fan-zone', 'leaderboard',
+          'club-members(?:\\/discounts(?:\\/[^/]+)?)?',
+          'discounts(?:\\/[^/]+)?', 'business(?:\\/[^/]+)?',
+          'world-fans(?:\\/group\\/[^/]+)?', 'world-association',
+          'services(?:\\/education)?', 'public-services',
+          'education(?:-services)?', 'social(?:-media)?', 'facebook',
+          'page\\/[^/]+', 'privacy(?:-policy)?', 'terms',
+        ].join('|') +
+        ')?$'
+    );
+    app.use((req: any, res: any) => {
       if (req.path.startsWith('/api/')) {
         return res.status(404).json({ error: 'Endpoint not found' });
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        return res.status(404).json({ error: 'Not found' });
+      }
+      const knownSpaRoute = SPA_PATH_PATTERN.test(req.path.replace(/\/+$/, '') || '/');
+      if (!knownSpaRoute || path.extname(req.path)) {
+        return res
+          .status(404)
+          .type('html')
+          .send('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>404 - الصفحة غير موجودة</title></head><body><h1>404</h1><p>الصفحة غير موجودة. <a href="/">العودة إلى الصفحة الرئيسية</a></p></body></html>');
       }
       res.sendFile(path.join(staticPath, 'index.html'));
     });

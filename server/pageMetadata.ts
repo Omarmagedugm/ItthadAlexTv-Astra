@@ -1,4 +1,5 @@
 import { escapeHtml, serializeJsonLd } from './htmlSafety';
+import { formatPageTitle } from '../src/lib/seo';
 
 export interface PublicPageMetaEntry {
   title: string;
@@ -99,15 +100,51 @@ export const PUBLIC_PAGE_METADATA: Record<string, PublicPageMetaEntry> = {
   '/data-deletion': {
     title: 'حذف بيانات المستخدم',
     description: 'تعليمات وطلب حذف حسابك وبياناتك الشخصية من موقع وتطبيق قناة الاتحاد السكندري.'
+  },
+  '/': {
+    title: 'قناة الاتحاد السكندري - أخبار ومباريات زعيم الثغر',
+    description: 'تابع أخبار الاتحاد السكندري ومواعيد ونتائج مباريات كرة القدم والسلة، وشاهد صور وفيديوهات زعيم الثغر واكتشف تاريخ النادي وخدمات جماهيره.',
+    pageType: 'WebPage'
   }
 };
+
+const HOME_SECTIONS: Array<{ href: string; label: string; text: string }> = [
+  { href: '/news', label: 'أخبار الاتحاد السكندري', text: 'آخر أخبار النادي وكرة القدم وكرة السلة وتغطية مستجدات زعيم الثغر على مدار الساعة.' },
+  { href: '/matches', label: 'مواعيد ونتائج المباريات', text: 'جدول مباريات الاتحاد السكندري القادمة ونتائج اللقاءات السابقة في الدوري والبطولات.' },
+  { href: '/live', label: 'البث المباشر', text: 'تابع البث المباشر لمباريات الاتحاد السكندري وأحداث النادي لحظة بلحظة.' },
+  { href: '/media', label: 'صور وفيديوهات', text: 'معرض صور وفيديوهات المباريات والتدريبات والمناسبات الجماهيرية لقناة الاتحاد.' },
+  { href: '/history', label: 'تاريخ النادي', text: 'محطات وإنجازات تاريخ نادي الاتحاد السكندري ورموزه وأبرز لاعبيه عبر الزمن.' },
+  { href: '/fanzone', label: 'ساحة الجماهير', text: 'مساحة تفاعلية لجماهير زعيم الثغر لمشاركة المنشورات والنقاشات والتصويتات.' },
+  { href: '/club-members', label: 'خدمات الأعضاء', text: 'مزايا وخصومات ورحلات وأنشطة أعضاء قناة الاتحاد السكندري وتفاصيل الاشتراك.' },
+  { href: '/business', label: 'دليل الأعمال', text: 'دليل المشروعات والخدمات من جماهير الاتحاد السكندري مع بيانات التواصل.' },
+];
+
+export function renderHomeContent(): string {
+  const description = PUBLIC_PAGE_METADATA['/'].description;
+  const sections = HOME_SECTIONS.map(
+    ({ href, label, text }) =>
+      `<li><h2><a href="${href}">${escapeHtml(label)}</a></h2><p>${escapeHtml(text)}</p></li>`
+  ).join('');
+  return [
+    `<main dir="rtl" lang="ar" style="max-width:760px;margin:0 auto;padding:16px;color:inherit;line-height:1.9">`,
+    `<h1>قناة الاتحاد السكندري - زعيم الثغر</h1>`,
+    `<p>${escapeHtml(description)}</p>`,
+    `<p>قناة الاتحاد السكندري (اتحاد أليكس تيفي) منصة جماهيرية متخصصة تنقل أخبار نادي الاتحاد السكندري`,
+    ` ومباريات كرة القدم وكرة السلة ومواعيد المباريات والنتائج مباشرة، مع صور وفيديوهات حصرية`,
+    ` وتغطية لجماهير زعيم الثغر في الإسكندرية وحول العالم.</p>`,
+    `<ul>`,
+    sections,
+    `</ul>`,
+    `</main>`,
+  ].join('');
+}
 
 export function injectPageMetadata(html: string, pathname: string): string {
   const page = PUBLIC_PAGE_METADATA[pathname];
   if (!page) return html;
   const siteOrigin = 'https://itthadalextv.com';
   const siteName = 'قناة الاتحاد السكندري';
-  const fullTitle = `${page.title} | ${siteName}`;
+  const fullTitle = formatPageTitle(page.title);
   const title = escapeHtml(fullTitle);
   const description = escapeHtml(page.description);
   const canonicalPath = page.canonicalPath || pathname;
@@ -157,10 +194,15 @@ export function injectPageMetadata(html: string, pathname: string): string {
     `<script id="app-structured-data" type="application/ld+json">${serializeJsonLd(schema)}</script>`
   ].join('\n    ');
 
-  return html
-    .replace(/<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, '')
-    .replace(/<meta\b[^>]*(?:name|property)=["'](?:description|og:(?:title|description|url|type|site_name|locale|image|image:secure_url|image:alt)|twitter:(?:card|title|description|image|image:alt))["'][^>]*>/gi, '')
-    .replace(/<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '')
+  const result = html
+    .replace(/\s*<link\b[^>]*\brel=["']canonical["'][^>]*>/gi, '')
+    .replace(/\s*<meta\b[^>]*(?:name|property)=["'](?:description|og:(?:title|description|url|type|site_name|locale|image|image:secure_url|image:alt)|twitter:(?:card|title|description|image|image:alt))["'][^>]*>/gi, '')
+    .replace(/\s*<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`)
     .replace(/<\/head>/i, () => `    ${tags}\n  </head>`);
+
+  if (pathname === '/') {
+    return result.replace(/<div id="root">[\s\S]*?(?=<\/div>\s*(?:<script|<\/body>))<\/div>/i, () => `<div id="root">${renderHomeContent()}</div>`);
+  }
+  return result;
 }

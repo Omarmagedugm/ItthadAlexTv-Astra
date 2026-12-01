@@ -96,12 +96,15 @@ export interface SEOMetadata {
 /**
  * Dynamically updates client-side Head tags (canonical, Open Graph, Twitter, JSON-LD schema).
  */
+export function formatPageTitle(title?: string): string {
+  if (!title) return `${SITE_NAME} - زعيم الثغر وسيد البلد`;
+  return title.includes(SITE_NAME) ? title : `${title} | ${SITE_NAME}`;
+}
+
 export function updateClientSEO(meta: SEOMetadata) {
   if (typeof document === 'undefined') return;
 
-  const title = meta.title
-    ? (meta.title.includes(SITE_NAME) ? meta.title : `${meta.title} | ${SITE_NAME}`)
-    : `${SITE_NAME} – أخبار ومباريات وبث مباشر زعيم الثغر`;
+  const title = formatPageTitle(meta.title);
   const description = meta.description || DEFAULT_DESCRIPTION;
   const canonicalUrl = meta.canonicalUrl ? buildCanonicalUrl(meta.canonicalUrl) : buildCanonicalUrl(window.location.pathname);
   let imageUrl = meta.imageUrl || DEFAULT_OG_IMAGE;

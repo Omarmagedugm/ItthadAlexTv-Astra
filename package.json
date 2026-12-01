@@ -9,7 +9,8 @@
     "start": "node --import tsx server.ts",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "node --import tsx --test tests/security.test.ts tests/adminAccess.test.ts tests/game-expansion.test.ts tests/game-score-api.test.ts"
+    "test": "node --import tsx --test tests/security.test.ts tests/adminAccess.test.ts tests/game-expansion.test.ts tests/game-score-api.test.ts",
+    "test:all": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@google/genai": "^1.52.0",

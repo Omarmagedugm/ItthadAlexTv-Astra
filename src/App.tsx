@@ -701,7 +701,7 @@ function GlobalSEOSynchronizer() {
         description: 'المنصة الرسمية لجماهير نادي الاتحاد السكندري (سيد البلد): أخبار النادي العاجلة، جدول ونتائج المباريات، البث المباشر، المكتبة الإعلامية وتاريخ زعيم الثغر.',
         canonicalUrl: '/',
         type: 'website',
-        structuredData: buildWebsiteSchema()
+        structuredData: pathname === '/' ? buildWebsiteSchema() : undefined
       });
     } else if (routeSeoMap[pathname]) {
       const entry = routeSeoMap[pathname];

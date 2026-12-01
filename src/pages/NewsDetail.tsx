@@ -20,13 +20,29 @@ import {
 } from '../lib/seo';
 import { NewsItem } from '../store';
 
+// The server injects the article it already loaded (see server/newsMetaHandler.ts) so the
+// page still has content when the client-side Firestore read fails or is blocked.
+function readServerRenderedNews(routeId?: string): NewsItem | null {
+  if (typeof document === 'undefined') return null;
+  const el = document.getElementById('news-ssr-data');
+  if (!el?.textContent) return null;
+  try {
+    const data = JSON.parse(el.textContent);
+    if (!data?.id || !data?.title) return null;
+    if (routeId && data.id !== routeId.trim()) return null;
+    return { ...data, type: 'manual' } as NewsItem;
+  } catch {
+    return null;
+  }
+}
+
 export default function NewsDetail() {
   const { id, slug } = useParams<{ id: string; slug?: string }>();
   const location = useLocation();
   const navigate = useNavigate();
   const { news, profile } = useAppStore();
 
-  const [fetchedArticle, setFetchedArticle] = useState<NewsItem | null>(null);
+  const [fetchedArticle, setFetchedArticle] = useState<NewsItem | null>(() => readServerRenderedNews(id));
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [hasSearchedFirestore, setHasSearchedFirestore] = useState<boolean>(false);
   const [savedOffline, setSavedOffline] = useState(false);

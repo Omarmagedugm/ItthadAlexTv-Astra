@@ -12,6 +12,7 @@ export interface NewsMeta {
   author?: string;
   category?: string;
   newsType?: string;
+  content?: string;
 }
 
 const DEFAULT_FIREBASE_CONFIG = {
@@ -65,7 +66,8 @@ export async function fetchNewsMetadata(id: string): Promise<NewsMeta | null> {
           const author = fields.author?.stringValue || fields.editorName?.stringValue || '';
           const category = fields.category?.stringValue || 'أخبار النادي';
           const newsType = fields.newsType?.stringValue || 'news';
-          resolve({ id: cleanId, title, summary, image, date, author, category, newsType });
+          const content = fields.content?.stringValue || fields.body?.stringValue || '';
+          resolve({ id: cleanId, title, summary, image, date, author, category, newsType, content });
         } catch (e) {
           resolve(null);
         }
@@ -77,6 +79,39 @@ export async function fetchNewsMetadata(id: string): Promise<NewsMeta | null> {
       resolve(null);
     });
   });
+}
+
+function articleParagraphs(meta: NewsMeta): string[] {
+  const plain = String(meta.content || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+  const body = plain.split('\n').map(p => p.trim()).filter(Boolean);
+  const summary = String(meta.summary || '').trim();
+  const joined = body.join(' ');
+  return summary && !joined.includes(summary) ? [summary, ...body] : body;
+}
+
+function injectArticleBody(html: string, meta: NewsMeta): string {
+  const paragraphs = articleParagraphs(meta).join('\n').slice(0, 3000).split('\n').map(p => p.trim()).filter(Boolean);
+  if (!paragraphs.length) return html;
+  const metaLine = [meta.category, meta.author, meta.date].filter(Boolean).map(v => escapeHtml(String(v))).join(' · ');
+  const article = [
+    '<article dir="rtl" lang="ar" style="max-width:760px;margin:0 auto;padding:16px;color:inherit;font-size:.95rem;line-height:1.9">',
+    `<h1 style="font-size:1.35rem;line-height:1.6;margin:0 0 8px">${escapeHtml(meta.title || '')}</h1>`,
+    metaLine ? `<p style="font-size:.8rem;opacity:.7;margin:0 0 12px">${metaLine}</p>` : '',
+    ...paragraphs.map(p => `<p style="margin:0 0 10px">${escapeHtml(p)}</p>`),
+    '</article>'
+  ].filter(Boolean).join('');
+  return html.replace(/<div id="root">[\s\S]*<\/div>(?=\s*<\/body>)/i, () => `<div id="root">${article}</div>`);
 }
 
 export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: string): string {
@@ -204,6 +239,21 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
   result = result.replace(/<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '');
   const schemaTag = `\n  <script id="app-structured-data" type="application/ld+json">\n${serializeJsonLd(schema)}\n  </script>\n`;
   result = result.replace('</head>', () => `${schemaTag}</head>`);
+
+  // 7. Article data for the client, so the server-rendered text survives a failed client fetch
+  const ssrDataTag = `\n  <script type="application/json" id="news-ssr-data">${serializeJsonLd({
+    id: meta.id,
+    title: meta.title,
+    content: meta.content || '',
+    summary: meta.summary || '',
+    image: meta.image || '',
+    date: meta.date || '',
+    author: meta.author || '',
+    category: meta.category || '',
+    newsType: meta.newsType || 'news'
+  })}</script>\n`;
+  result = result.replace('</head>', () => `${ssrDataTag}</head>`);
+  result = injectArticleBody(result, meta);
 
   return result;
 }
