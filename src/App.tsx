@@ -374,10 +374,10 @@ function AppContent() {
       }
     };
 
-    const timer = setTimeout(startOnlineServices, 1200);
+    const timer = setTimeout(startOnlineServices, 5000);
     window.addEventListener('online', startOnlineServices);
 
-    // Idle prefetch primary pages when online so transitions & offline viewing feel instant
+    // Defer route prefetches well past initial TTI so heavy subpages (e.g. HLS player) don't bloat startup
     const prefetchCoreRoutes = () => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       import('./pages/News').catch(() => {});
@@ -389,22 +389,20 @@ function AppContent() {
 
     let idleId: any;
     if (typeof window !== 'undefined') {
-      if ('requestIdleCallback' in window) {
-        idleId = (window as any).requestIdleCallback(prefetchCoreRoutes, { timeout: 3500 });
-      } else {
-        idleId = setTimeout(prefetchCoreRoutes, 2500);
-      }
+      idleId = setTimeout(() => {
+        if ('requestIdleCallback' in window) {
+          (window as any).requestIdleCallback(prefetchCoreRoutes, { timeout: 5000 });
+        } else {
+          prefetchCoreRoutes();
+        }
+      }, 8000);
     }
 
     return () => {
       clearTimeout(timer);
       window.removeEventListener('online', startOnlineServices);
       if (idleId) {
-        if (typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
-          (window as any).cancelIdleCallback(idleId);
-        } else {
-          clearTimeout(idleId);
-        }
+        clearTimeout(idleId);
       }
     };
   }, []);

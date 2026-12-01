@@ -465,7 +465,7 @@ export default function Home() {
     [videoMedia, selectedVideoTab]
   );
   const recentPhotos = filteredPhotos.slice(0, 5);
-  const recentVideos = filteredVideos.slice(0, 5);
+  const recentVideos = filteredVideos.slice(0, 9);
 
   const isBasketballMatch = (match: any) => {
     const sportDetails = [
@@ -583,17 +583,18 @@ export default function Home() {
               <h2 className="ds-content-heading text-lg font-bold text-slate-800 dark:text-white leading-none">
                 {title}
               </h2>
-              <span className="bg-primary/10 text-primary text-[12px] font-bold px-2 py-0.5 rounded-full">
+              <span className="bg-primary/15 text-primary-dark dark:text-primary-light text-[12px] font-bold px-2 py-0.5 rounded-full">
                 {totalCount}
               </span>
             </div>
-            <span className="text-[12px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+            <span className="text-[12px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest mt-1">
               {subtitle}
             </span>
           </div>
           <Link
             to={viewAllTo}
-            className="ds-content-card h-8 px-4 rounded-xl ds-surface flex items-center justify-center text-[12px] font-bold text-primary hover:bg-primary hover:text-white transition-all"
+            aria-label={`عرض المزيد من ${title}`}
+            className="ds-content-card min-h-[44px] px-4 rounded-xl ds-surface flex items-center justify-center text-[12px] font-bold text-primary-dark dark:text-primary-light hover:bg-primary hover:text-white transition-colors"
           >
             عرض المزيد
           </Link>
@@ -756,13 +757,33 @@ export default function Home() {
           )
         )}
 
-        <div className="grid grid-cols-2 gap-4">
-          {items.map((item, idx) => (
+        <div
+          className={
+            mediaTab === "videos"
+              ? "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4"
+              : "grid grid-cols-2 gap-4"
+          }
+        >
+          {items.map((item, idx) => {
+            const isCompactVideo = mediaTab === "videos";
+            return (
             <motion.div
               key={item.id}
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.96 }}
-              className={idx === 0 ? "col-span-2" : ""}
+              className={
+                isCompactVideo
+                  ? `${idx === 0 ? "col-span-2 md:col-span-1" : ""} ${
+                      idx === 8
+                        ? "hidden md:block lg:hidden"
+                        : idx >= 5
+                          ? "hidden md:block"
+                          : ""
+                    }`
+                  : idx === 0
+                    ? "col-span-2"
+                    : ""
+              }
             >
               <Link
                 to={
@@ -770,37 +791,74 @@ export default function Home() {
                     ? `/library?tab=${mediaTab}&playlist=${encodeURIComponent(item.playlistId)}`
                     : `/library?tab=${mediaTab}`
                 }
-                className={`relative flex ${idx === 0 ? "aspect-[16/9]" : "aspect-square"} overflow-hidden rounded-xl shadow-sm group ds-feature-sheen`}
+                className={`relative flex ${
+                  isCompactVideo
+                    ? idx === 0
+                      ? "aspect-[16/9] md:aspect-square"
+                      : "aspect-square"
+                    : idx === 0
+                      ? "aspect-[16/9]"
+                      : "aspect-square"
+                } overflow-hidden rounded-xl shadow-sm group ds-feature-sheen`}
               >
                 <SafeImage
                   src={item.thumbnailUrl || (item.type === "photo" ? item.url : "") || undefined}
                   alt={item.title || title}
                   className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110"
-                  width={600}
+                  width={isCompactVideo ? 520 : 600}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
 
-                <div className="ds-content-card absolute top-4 right-4 h-9 w-9 rounded-lg ds-surface flex items-center justify-center text-white ring-1 ring-white/10 group-hover:bg-primary transition-colors">
-                  <span className="material-symbols-outlined !text-[18px] font-variation-settings-fill">
+                <div
+                  className={`ds-content-card absolute rounded-lg ds-surface flex items-center justify-center text-white ring-1 ring-white/10 group-hover:bg-primary transition-colors ${
+                    isCompactVideo
+                      ? "top-3 right-3 h-8 w-8 md:top-2.5 md:right-2.5 md:h-8 md:w-8"
+                      : "top-4 right-4 h-9 w-9"
+                  }`}
+                >
+                  <span
+                    className={`material-symbols-outlined font-variation-settings-fill ${
+                      isCompactVideo ? "!text-[16px]" : "!text-[18px]"
+                    }`}
+                  >
                     {item.type === "video" ? "play_arrow" : "photo_library"}
                   </span>
                 </div>
 
-                <div className="absolute bottom-5 left-5 right-5">
+                <div
+                  className={`absolute ${
+                    isCompactVideo
+                      ? "bottom-4 left-4 right-4 md:bottom-3 md:left-3 md:right-3"
+                      : "bottom-5 left-5 right-5"
+                  }`}
+                >
                   {item.type === "video" && item.duration && (
-                    <span className="inline-block mb-2 text-[12px] bg-accent px-1.5 py-0.5 rounded-lg text-white font-bold tracking-tighter shadow-sm">
+                    <span
+                      className={`inline-block bg-accent px-1.5 py-0.5 rounded-lg text-white font-bold tracking-tighter shadow-sm ${
+                        isCompactVideo ? "mb-1.5 text-[11px]" : "mb-2 text-[12px]"
+                      }`}
+                    >
                       {item.duration}
                     </span>
                   )}
                   <p
-                    className={`font-bold text-white leading-tight ${idx === 0 ? "text-lg" : "text-xs"} line-clamp-2 drop-shadow-sm`}
+                    className={`font-bold text-white leading-tight line-clamp-2 drop-shadow-sm ${
+                      isCompactVideo
+                        ? idx === 0
+                          ? "text-base md:text-xs"
+                          : "text-xs"
+                        : idx === 0
+                          ? "text-lg"
+                          : "text-xs"
+                    }`}
                   >
                     {item.title}
                   </p>
                 </div>
               </Link>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
       </motion.section>
     );
@@ -869,8 +927,8 @@ export default function Home() {
                 <div className="home-greeting-details flex flex-col text-right">
                   <div className="home-greeting-row">
                     <h2 className="ds-content-heading text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight group-hover:text-primary transition-colors flex items-center gap-1.5">
-                      <span className="text-slate-500 dark:text-slate-400 font-bold text-sm">أهلاً،</span>
-                      <span className="home-greeting-name text-primary dark:text-emerald-400 font-bold" title={rawName}>{rawName}</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-bold text-sm">أهلاً،</span>
+                      <span className="home-greeting-name text-primary-dark dark:text-emerald-400 font-bold" title={rawName}>{rawName}</span>
                       <span className="text-sm">👋</span>
                     </h2>
                     <span className="home-greeting-badges">
@@ -1346,13 +1404,13 @@ export default function Home() {
                 <h2 className="ds-content-heading text-lg font-bold text-slate-800 dark:text-white leading-none">
                   {section.title || "آخر الأخبار"}
                 </h2>
-                <span className="text-[12px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+                <span className="text-[12px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-widest mt-1">
                   Latest Club Updates
                 </span>
               </div>
               <Link
                 to="/news"
-                className="ds-content-card h-8 px-4 rounded-xl ds-surface flex items-center justify-center text-[12px] font-bold text-primary hover:bg-primary hover:text-white transition-all"
+                className="ds-content-card min-h-[44px] px-4 rounded-xl ds-surface flex items-center justify-center text-[12px] font-bold text-primary-dark dark:text-primary-light hover:bg-primary hover:text-white transition-colors"
               >
                 عرض الكل
               </Link>
@@ -1362,14 +1420,13 @@ export default function Home() {
 
             <div className="ds-home-news-list flex gap-4 overflow-x-auto no-scrollbar scroll-smooth snap-x pb-1 -mx-4 px-4">
               {recentNews.map((item, index) => (
-                <motion.div
+                <div
                   key={item.id}
                   className="flex-shrink-0 w-[280px] snap-center group"
-                  whileTap={{ scale: 0.98 }}
                 >
                   <Link
                     to={`/news/${item.id}`}
-                    className="ds-content-card block relative overflow-hidden rounded-xl bg-white dark:bg-surface-dark border border-border-light dark:border-border-dark shadow-sm hover:shadow-sm transition-all duration-500"
+                    className="ds-content-card block relative overflow-hidden rounded-xl bg-white dark:bg-surface-dark border border-border-light dark:border-border-dark shadow-sm"
                   >
                     <div className="aspect-[16/10] overflow-hidden relative">
                       <SafeImage
@@ -1416,19 +1473,19 @@ export default function Home() {
                         {item.title}
                       </h3>
                       <div className="mt-4 flex items-center justify-between">
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
                           <span className="material-symbols-outlined !text-[12px]">
                             schedule
                           </span>
                           {formatNewsRelativeDate(item.date)}
                         </div>
-                        <div className="text-[12px] font-bold text-primary-light">
+                        <div className="text-[12px] font-bold text-primary-dark dark:text-primary-light">
                           اقرأ المزيد
                         </div>
                       </div>
                     </div>
                   </Link>
-                </motion.div>
+                </div>
               ))}
             </div>
           </motion.section>
@@ -2051,7 +2108,7 @@ export default function Home() {
             className="p-1" // Add padding to prevent shadow clipping
           >
             <div
-              className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${cardBg} shadow-sm transition-all duration-1000 border hover:shadow-[0_20px_50px_rgba(0,0,0,0.3)] hover:scale-[1.02]`}
+              className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${cardBg} shadow-sm border min-h-[168px]`}
             >
               {/* Optional Background Image */}
               {displayCity.weatherBg && (
@@ -2067,290 +2124,24 @@ export default function Home() {
                 </div>
               )}
 
-                {/* Background Effects Container */}
+              {/* Lightweight GPU-friendly ambient backdrop */}
               <div className="absolute inset-0 z-[5] pointer-events-none overflow-hidden select-none rounded-[inherit]">
-                {/* Storm Lightning Flash */}
-                {effectType === "storm" && (
-                  <motion.div
-                    animate={{
-                      opacity: [0, 0, 0.4, 0, 0.8, 0, 0, 0.3, 0, 0],
-                    }}
-                    transition={{
-                      duration: 4,
-                      repeat: Infinity,
-                      repeatDelay: 2,
-                    }}
-                    className="absolute inset-0 bg-white z-[20] pointer-events-none"
-                  />
-                )}
-
-                {/* Sun Glow Effect */}
                 {effectType === "sun" && (
-                  <div className="absolute inset-0 z-[5] overflow-hidden rounded-xl">
-                    {/* The Glow */}
-                    <motion.div 
-                      animate={{ 
-                        scale: [1, 1.15, 1],
-                        opacity: [0.3, 0.5, 0.3]
-                      }}
-                      transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-                      className="absolute -top-24 -right-24 w-80 h-80 bg-yellow-300 blur-[100px] rounded-full"
-                    />
-                    {/* The Sun Body */}
-                    <motion.div 
-                      animate={{ 
-                        scale: [1, 1.05, 1],
-                        opacity: [0.4, 0.6, 0.4]
-                      }}
-                      transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-                      className="absolute top-10 right-10 w-24 h-24 bg-gradient-to-br from-yellow-200 to-yellow-400 blur-[20px] rounded-full"
-                    />
-                    {/* Subtle Rays */}
-                    {[...Array(8)].map((_, i) => (
-                      <motion.div 
-                        key={i}
-                        animate={{ 
-                          rotate: [i * 45, i * 45 + 360],
-                          opacity: [0.1, 0.3, 0.1]
-                        }}
-                        transition={{ 
-                          rotate: { duration: 60, repeat: Infinity, ease: "linear" },
-                          opacity: { duration: 4, repeat: Infinity, ease: "easeInOut", delay: i * 0.5 }
-                        }}
-                        className="absolute top-22 right-22 w-[1px] h-[400px] bg-gradient-to-b from-white/30 to-transparent blur-[1px]"
-                        style={{ transformOrigin: 'top center' }}
-                      />
-                    ))}
-                    {/* Floating Sun Particles */}
-                    {[...Array(5)].map((_, i) => (
-                      <motion.div
-                        key={`particle-${i}`}
-                        animate={{
-                          y: [-20, 20, -20],
-                          x: [-10, 10, -10],
-                          opacity: [0.2, 0.5, 0.2]
-                        }}
-                        transition={{
-                          duration: 3 + i,
-                          repeat: Infinity,
-                          ease: "easeInOut",
-                          delay: i
-                        }}
-                        className="absolute w-1 h-1 bg-yellow-200 rounded-full blur-[1px]"
-                      />
-                    ))}
-                  </div>
+                  <div className="absolute -top-24 -right-24 w-72 h-72 bg-yellow-300/35 blur-3xl rounded-full" />
                 )}
-
-                {/* Stars Effect for Night */}
                 {effectType === "stars" && (
-                  <div className="absolute inset-0 z-[5] overflow-hidden rounded-xl">
-                    {/* The Moon Body - Centered backdrop, extremely faint and subtle */}
-                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-blue-100 shadow-[0_0_120px_rgba(255,255,255,0.01)] flex items-center justify-center overflow-hidden opacity-[0.03] pointer-events-none z-0">
-                      <div className="absolute inset-0 bg-gradient-to-br from-white via-slate-100 to-slate-200"></div>
-                      <div className="absolute top-12 left-24 w-10 h-10 rounded-full bg-slate-400 opacity-5 blur-[4px]"></div>
-                    </div>
-
-                    {/* Consolidated Twinkling Stars - Static & Polished */}
-                    {[...Array(40)].map((_, i) => (
-                      <motion.div
-                        key={i}
-                        className="ds-content-card absolute bg-white rounded-full z-0"
-                        style={{
-                          left: `${(i * 137.5) % 100}%`,
-                          top: `${(i * 243.7) % 100}%`,
-                          width: `${(i % 5 === 0) ? 1.2 : 0.6}px`,
-                          height: `${(i % 5 === 0) ? 1.2 : 0.6}px`,
-                        }}
-                        animate={{
-                          opacity: [0.05, 0.4, 0.05],
-                        }}
-                        transition={{
-                          duration: 3 + (i % 4),
-                          repeat: Infinity,
-                          delay: i * 0.1,
-                          ease: "easeInOut"
-                        }}
-                      />
-                    ))}
-
-                    {/* Shooting Stars (شهب) - Faster and more rare */}
-                    {[...Array(2)].map((_, i) => (
-                      <motion.div
-                        key={`shooting-${i}`}
-                        className="absolute h-[0.5px] bg-gradient-to-r from-transparent via-blue-50 to-transparent z-[1]"
-                        style={{
-                          width: '150px',
-                          left: '-20%',
-                          top: `${10 + i * 40}%`,
-                          rotate: '20deg',
-                          filter: 'blur(0.5px)',
-                        }}
-                        animate={{
-                          left: ['-20%', '130%'],
-                          opacity: [0, 0.6, 0],
-                        }}
-                        transition={{
-                          duration: 0.8,
-                          repeat: Infinity,
-                          repeatDelay: 15 + i * 20,
-                          delay: i * 12,
-                          ease: "easeIn"
-                        }}
-                      />
-                    ))}
-                  </div>
+                  <div className="absolute -top-16 -left-16 w-64 h-64 bg-blue-400/10 blur-3xl rounded-full" />
                 )}
-
-                {/* Rain Particles */}
                 {(effectType === "rain" || effectType === "storm") && (
-                  <div className="absolute inset-0 z-[16] overflow-hidden pointer-events-none">
-                    <div className="absolute inset-0 bg-blue-500/5 mix-blend-overlay opacity-30" />
-                    {[...Array(120)].map((_, i) => (
-                      <motion.div
-                        key={i}
-                        className="absolute bg-white/40 w-[1.5px] h-[20px]"
-                        style={{
-                          left: `${Math.random() * 100}%`,
-                          top: `-20px`,
-                        }}
-                        animate={{
-                          top: ["0%", "110%"],
-                          opacity: [0, 0.8, 0],
-                        }}
-                        transition={{
-                          duration: 0.4 + Math.random() * 0.3,
-                          repeat: Infinity,
-                          ease: "linear",
-                          delay: Math.random() * 2,
-                        }}
-                      />
-                    ))}
-                    <div 
-                      className="absolute inset-0 opacity-20 pointer-events-none bg-[url('https://www.transparenttextures.com/patterns/pinstriped-suit.png')] animate-rain"
-                      style={{ backgroundSize: '100px 100px' }}
-                    />
-                  </div>
+                  <div className="absolute inset-0 bg-blue-950/35 rounded-xl" />
                 )}
-
-                {/* Cloud Effects */}
                 {effectType === "clouds" && (
-                  <div className="absolute inset-0 z-[10] overflow-hidden opacity-40">
-                    {[...Array(5)].map((_, i) => (
-                      <motion.div
-                        key={i}
-                        animate={{ 
-                          x: i % 2 === 0 ? [-200, 600] : [600, -200],
-                        }}
-                        transition={{
-                          duration: 20 + i * 10,
-                          repeat: Infinity,
-                          ease: "linear",
-                        }}
-                        className="ds-content-card absolute bg-white/30 blur-[40px] rounded-full"
-                        style={{
-                          width: `${150 + Math.random() * 150}px`,
-                          height: `${80 + Math.random() * 80}px`,
-                          top: `${(i * 20) % 100}%`,
-                        }}
-                      />
-                    ))}
-                  </div>
+                  <div className="absolute -top-12 right-8 w-64 h-32 bg-white/20 blur-2xl rounded-full" />
                 )}
-
-                {/* Rain Drops Effect */}
-                {(effectType === "rain" || effectType === "storm") && (
-                  <div className="absolute inset-0 z-[12] overflow-hidden pointer-events-none rounded-xl">
-                    {/* Background Mist layer during rain */}
-                    <motion.div 
-                      animate={{ 
-                        opacity: [0.45, 0.75, 0.45],
-                        scale: [1, 1.15, 1]
-                      }}
-                      transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-                      className="absolute inset-0 bg-blue-900/40 backdrop-blur-[3px] rounded-xl"
-                    />
-                    
-                    {[...Array(60)].map((_, i) => {
-                      const leftPos = Math.random() * 120 - 10;
-                      const duration = 0.6 + Math.random() * 0.8;
-                      const delay = Math.random() * -5;
-                      const isMain = i < 30; // 30 main drops, 30 background ones
-
-                      return (
-                        <motion.div
-                          key={i}
-                          className="absolute bg-gradient-to-t from-white/60 to-transparent rounded-full"
-                          style={{
-                            left: `${leftPos}%`,
-                            top: `-100px`,
-                            width: isMain ? '1.5px' : '0.8px',
-                            height: isMain ? `${30 + Math.random() * 40}px` : `${15 + Math.random() * 20}px`,
-                            transform: "rotate(15deg)",
-                            opacity: isMain ? 0.5 + Math.random() * 0.4 : 0.2 + Math.random() * 0.2,
-                            filter: isMain ? "none" : "blur(1px)",
-                          }}
-                          animate={{
-                            top: ["-10%", "120%"],
-                            x: [0, 30],
-                          }}
-                          transition={{
-                            duration: duration,
-                            repeat: Infinity,
-                            ease: "linear",
-                            delay: delay,
-                          }}
-                        />
-                      );
-                    })}
-
-                    {/* Ground Splash effect (simulated) */}
-                    <div className="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-t from-white/10 to-transparent blur-sm" />
-                  </div>
-                )}
-
-                {/* Storm Flash Effect */}
-                {effectType === "storm" && (
-                  <motion.div
-                    animate={{ opacity: [0, 0, 0.6, 0, 0.4, 0, 0] }}
-                    transition={{
-                      duration: 6,
-                      repeat: Infinity,
-                      delay: Math.random() * 8,
-                      times: [0, 0.8, 0.82, 0.84, 0.86, 0.9, 1],
-                    }}
-                    className="absolute inset-0 bg-white/80 z-[15]"
-                  />
-                )}
-
-                {/* Snow Effect */}
                 {effectType === "snow" && (
-                  <div className="absolute inset-0 rounded-xl overflow-hidden z-[12]">
-                    {[...Array(30)].map((_, i) => (
-                      <motion.div
-                        key={i}
-                        className="ds-content-card absolute h-1.5 w-1.5 bg-white rounded-full blur-[0.3px]"
-                        style={{
-                          left: `${Math.random() * 100}%`,
-                          top: `-10px`,
-                        }}
-                        animate={{
-                          top: ["0%", "110%"],
-                          x: [0, Math.random() * 30 - 15, 0],
-                          rotate: [0, 360],
-                        }}
-                        transition={{
-                          duration: 4 + Math.random() * 6,
-                          repeat: Infinity,
-                          ease: "linear",
-                          delay: Math.random() * 5,
-                        }}
-                      />
-                    ))}
-                  </div>
+                  <div className="absolute inset-0 bg-sky-200/15 rounded-xl" />
                 )}
-
-                <div className="absolute inset-0 bg-black/5 opacity-10 rounded-xl z-[8]"></div>
+                <div className="absolute inset-0 bg-black/5 opacity-10 rounded-xl" />
               </div>
 
               <div className="relative p-5 z-20">
@@ -2379,7 +2170,7 @@ export default function Home() {
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="material-symbols-outlined !text-[14px] animate-pulse">
+                        <span className="material-symbols-outlined !text-[14px]">
                           schedule
                         </span>
                         <span className="font-bold tracking-wider">
@@ -2398,7 +2189,7 @@ export default function Home() {
                           {displayCity.temperature}
                         </span>
                         <span
-                          className={`text-xl font-bold ${textColor} mt-1 opacity-60`}
+                          className={`text-xl font-bold ${textColor} mt-1 opacity-75`}
                         >
                           °
                         </span>
@@ -2409,20 +2200,11 @@ export default function Home() {
                         {displayCity.conditionText}
                       </span>
                     </div>
-                    <motion.div
-                      animate={{
-                        scale: [1, 1.05, 1],
-                        rotate: effectType === "sun" ? [0, 5, -5, 0] : 0,
-                      }}
-                      transition={{
-                        duration: 4,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }}
+                    <div
                       className={`h-12 w-12 rounded-[20px] ${iconBg} flex items-center justify-center ${iconColor} shadow-sm ring-1 ring-white/30`}
                     >
                       <IconElement size={24} strokeWidth={2.5} />
-                    </motion.div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2441,20 +2223,13 @@ export default function Home() {
   );
 
   const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.2 },
-    },
+    hidden: { opacity: 1 },
+    visible: { opacity: 1 },
   } as const;
 
   const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { type: "spring", stiffness: 260, damping: 20 },
-    },
+    hidden: { opacity: 1, y: 0 },
+    visible: { opacity: 1, y: 0 },
   } as const;
 
   const activeSections = sortedSections.filter(section => section.active !== false);
@@ -2485,7 +2260,7 @@ export default function Home() {
     <div className="flex-1 w-full max-w-md md:max-w-6xl lg:max-w-7xl mx-auto flex flex-col pb-32 md:pb-16 px-0 md:px-6 bg-background-light dark:bg-background-dark min-h-screen">
       <motion.main
         variants={containerVariants}
-        initial="hidden"
+        initial={false}
         animate="visible"
         className="club-home-main flex-1 overflow-x-hidden px-4 md:px-0 flex flex-col gap-0 pt-2 pb-6"
       >

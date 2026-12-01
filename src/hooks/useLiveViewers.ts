@@ -69,12 +69,10 @@ export function useLiveViewers(
       }
     };
 
-    window.addEventListener('beforeunload', handleUnload);
     window.addEventListener('pagehide', handleUnload);
 
     return () => {
       clearInterval(interval);
-      window.removeEventListener('beforeunload', handleUnload);
       window.removeEventListener('pagehide', handleUnload);
       handleUnload();
     };

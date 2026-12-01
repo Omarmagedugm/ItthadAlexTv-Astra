@@ -1004,8 +1004,10 @@ const flushPendingStorage = () => {
 };
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', flushPendingStorage);
   window.addEventListener('pagehide', flushPendingStorage);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPendingStorage();
+  });
 }
 
 const debouncedStateStorage: StateStorage = {

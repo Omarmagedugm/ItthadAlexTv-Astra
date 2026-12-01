@@ -57,14 +57,14 @@ export default function HomeNewsSlider() {
   }} onTouchStart={e=>{dragStart.current=e.touches[0].clientX;swiped.current=false;setInteracting(true);}}
    onTouchEnd={e=>{swiped.current=dragStart.current!==null&&Math.abs(e.changedTouches[0].clientX-dragStart.current)>10;dragStart.current=null;setInteracting(false);}}
    onTouchCancel={()=>{dragStart.current=null;setInteracting(false);}}>
-   {slides.map((story,i)=><article className="home-news-slide" key={story.id} role="group" aria-roledescription="شريحة" aria-label={`${i+1} من ${slides.length}`}>
+   {slides.map((story,i)=><div className="home-news-slide" key={story.id} role="group" aria-roledescription="شريحة" aria-label={`${i+1} من ${slides.length}`}>
     <Link to={`/news/${story.id}`} className="home-news-story" onClick={e=>{if(swiped.current){e.preventDefault();swiped.current=false;}}}>
      <div className="home-news-photo"><SafeImage src={story.image||undefined} alt={story.title} className="w-full h-full object-cover" width={900} loading={i<2?'eager':'lazy'} fetchPriority={i===0?'high':'auto'}/></div>
      <div className="home-news-shade" aria-hidden="true"/>
      <span className="home-news-category">{story.category||'أخبار النادي'}</span>
      <div className="home-news-copy"><h2>{story.title}</h2><div className="home-news-meta"><span>{story.author||'قناة الاتحاد'}</span>{newsDate(story.date)&&<><i aria-hidden="true"/><time dateTime={story.date}>{newsDate(story.date)}</time></>}</div></div>
     </Link>
-   </article>)}
+   </div>)}
   </div>
   {slides.length>1&&<div className="home-slider-controls"><button className="home-carousel-arrow" onClick={()=>move(-1)} aria-label="الخبر السابق"><ChevronRight size={18}/></button><div className="home-slider-dots">{slides.map((story,i)=><button key={story.id} aria-label={`عرض الخبر ${i+1}: ${story.title}`} aria-current={i===index?'true':undefined} onClick={()=>{setPaused(true);select(i);}}><span/></button>)}</div><button className="home-carousel-arrow" onClick={()=>move(1)} aria-label="الخبر التالي"><ChevronLeft size={18}/></button><button className="home-carousel-play" onClick={()=>setPaused(p=>!p)} aria-label={paused?'تشغيل الأخبار تلقائيًا':'إيقاف الأخبار مؤقتًا'}>{paused?<Play size={14}/>:<Pause size={14}/>}</button></div>}
  </div>;
