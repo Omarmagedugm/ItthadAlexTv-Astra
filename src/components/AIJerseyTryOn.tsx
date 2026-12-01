@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Upload, Sparkles, RefreshCw, Check, Download, Camera } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAppStore } from '../store';
+import { auth } from '../lib/firebase';
 
 const JERSEYS = [
   { id: 'home', name: 'القميص الأساسي 2024', url: 'https://res.cloudinary.com/dv3f1rzbm/image/upload/v1741203000/jerseys/home_jersey.jpg' },
@@ -30,7 +31,7 @@ const AIJerseyTryOn: React.FC = () => {
   };
 
   const compressImage = async (dataUrl: string): Promise<string> => {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
@@ -53,11 +54,16 @@ const AIJerseyTryOn: React.FC = () => {
         ctx?.drawImage(img, 0, 0, width, height);
         resolve(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
       };
+      img.onerror = () => reject(new Error('تعذر قراءة الصورة المختارة'));
       img.src = dataUrl;
     });
   };
 
   const processWithAI = async () => {
+    if (!auth.currentUser) {
+      toast.error('يرجى تسجيل الدخول أولاً');
+      return;
+    }
     if (!userImage) {
       toast.error('يرجى رفع صورتك أولاً');
       return;
@@ -67,6 +73,7 @@ const AIJerseyTryOn: React.FC = () => {
     setResultImage(null);
 
     try {
+      const idToken = await auth.currentUser.getIdToken();
       // Compress and convert user image
       const userImageBase64 = await compressImage(userImage);
       
@@ -86,6 +93,7 @@ const AIJerseyTryOn: React.FC = () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           userImageBase64,

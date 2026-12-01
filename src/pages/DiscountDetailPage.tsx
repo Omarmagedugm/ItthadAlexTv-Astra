@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   ArrowRight, Percent, MapPin, Phone, ShieldAlert, 
@@ -8,6 +8,7 @@ import {
 import { useAppStore } from '../store';
 import { defaultMemberDiscounts } from '../data/defaultMemberDiscounts';
 import { getCategoryBadge, getHighestDiscountPercentage } from './DiscountsPage';
+import { SITE_ORIGIN, updateClientSEO, buildBreadcrumbSchema } from '../lib/seo';
 
 export default function DiscountDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +24,42 @@ export default function DiscountDetailPage() {
       : defaultMemberDiscounts;
     return list.find(d => d.id === id);
   }, [memberDiscounts, id]);
+
+  useEffect(() => {
+    if (!id) return;
+    if (!provider) {
+      updateClientSEO({
+        title: 'الخصم غير موجود',
+        description: 'تفاصيل العرض أو الخصم غير متوفرة حالياً.',
+        canonicalUrl: `/discounts/${encodeURIComponent(id)}`,
+        noindex: true,
+      });
+      return;
+    }
+    const maxPct = getHighestDiscountPercentage(provider.discountDetails);
+    const canonical = `/discounts/${encodeURIComponent(provider.id)}`;
+    const desc = `${provider.name}${maxPct ? ` - خصم يصل إلى ${maxPct}%` : ''} لأعضاء وجماهير نادي الاتحاد السكندري${provider.address ? ` في ${provider.address}` : ''}.`.slice(0, 160);
+    updateClientSEO({
+      title: `${provider.name} | عروض وخصومات الاتحاد السكندري`,
+      description: desc,
+      canonicalUrl: canonical,
+      structuredData: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Offer',
+          name: provider.name,
+          description: desc,
+          url: `${SITE_ORIGIN}${canonical}`,
+          seller: { '@type': 'Organization', name: provider.name },
+        },
+        buildBreadcrumbSchema([
+          { name: 'الرئيسية', url: '/' },
+          { name: 'الخصومات', url: '/discounts' },
+          { name: provider.name, url: canonical },
+        ]),
+      ],
+    });
+  }, [provider, id]);
 
   if (!provider) {
     return (

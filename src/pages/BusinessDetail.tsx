@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppStore, BusinessItem } from '../store';
 import { db, auth } from '../lib/firebase';
+import { canAccessAdmin } from '../lib/adminAccess';
 import { doc, updateDoc, increment, collection, addDoc } from 'firebase/firestore';
 import { 
   Building2, 
@@ -34,6 +35,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { SITE_ORIGIN, updateClientSEO, buildBreadcrumbSchema } from '../lib/seo';
 
 export default function BusinessDetail() {
   const { id } = useParams<{ id: string }>();
@@ -51,7 +53,7 @@ export default function BusinessDetail() {
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
-  const isAdmin = profile?.role === 'admin' || (profile?.roles && profile.roles.includes('admin')) || auth.currentUser?.email === 'copyrightofficialco@gmail.com' || auth.currentUser?.email === 'omarmagedugm@ittihad.club';
+  const isAdmin = canAccessAdmin(profile);
   const isOwner = profile?.uid && business?.ownerId === profile.uid;
 
   const viewedRef = React.useRef<string | null>(null);
@@ -62,6 +64,45 @@ export default function BusinessDetail() {
     const list = [business.coverImage, ...(business.gallery || [])].filter(Boolean);
     return Array.from(new Set(list));
   }, [business]);
+
+  useEffect(() => {
+    if (!id) return;
+    if (!business) {
+      updateClientSEO({
+        title: 'نشاط غير موجود',
+        description: 'هذا النشاط التجاري غير متاح حالياً في دليل أعمال الاتحداوية.',
+        canonicalUrl: `/business/${encodeURIComponent(id)}`,
+        noindex: true,
+      });
+      return;
+    }
+    const canonical = `/business/${encodeURIComponent(business.id)}`;
+    const desc = (business.description || `${business.businessName} - ${business.category} في ${business.address || 'الإسكندرية'}`).replace(/\s+/g, ' ').trim().slice(0, 160);
+    updateClientSEO({
+      title: `${business.businessName} | دليل أعمال الاتحداوية`,
+      description: desc,
+      canonicalUrl: canonical,
+      imageUrl: business.coverImage || '/icon.png',
+      imageAlt: business.businessName,
+      structuredData: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'LocalBusiness',
+          name: business.businessName,
+          description: desc,
+          url: `${SITE_ORIGIN}${canonical}`,
+          image: business.coverImage || `${SITE_ORIGIN}/icon.png`,
+          telephone: business.phone || undefined,
+          address: business.address ? { '@type': 'PostalAddress', streetAddress: business.address, addressCountry: 'EG' } : undefined,
+        },
+        buildBreadcrumbSchema([
+          { name: 'الرئيسية', url: '/' },
+          { name: 'دليل الأعمال', url: '/business' },
+          { name: business.businessName, url: canonical },
+        ]),
+      ],
+    });
+  }, [business, id]);
 
   // Keyboard navigation for Lightbox (ESC to exit, Arrow keys to navigate)
   useEffect(() => {

@@ -8,7 +8,6 @@ Allow: /news-sitemap.xml
 Allow: /news
 Allow: /news/
 Allow: /matches
-Allow: /media
 Allow: /live
 Allow: /history
 Allow: /fanzone
@@ -44,6 +43,7 @@ Disallow: /jersey-tryon
 Disallow: /compress-images
 Disallow: /image-compressor
 Disallow: /compress
+Disallow: /offline-reads
 Disallow: /user-data-deletion
 
 # Sitemaps declaration

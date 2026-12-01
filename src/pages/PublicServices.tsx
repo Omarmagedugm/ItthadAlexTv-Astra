@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore, PublicService } from '../store';
 import { auth, db } from '../lib/firebase';
+import { canAccessAdmin } from '../lib/adminAccess';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 import {
@@ -36,8 +37,7 @@ export default function PublicServices() {
   const [suggestionText, setSuggestionText] = useState('');
   const [isSubmittingSuggestion, setIsSubmittingSuggestion] = useState(false);
 
-  const isDev = auth.currentUser?.email === 'copyrightofficialco@gmail.com' || auth.currentUser?.email === 'omarmagedugm@ittihad.club';
-  const isAdmin = (profile?.role === 'admin' || profile?.role === 'moderator' || (profile?.roles && (profile.roles.includes('admin') || profile.roles.includes('moderator')))) || isDev;
+  const isAdmin = canAccessAdmin(profile);
 
   // Filter services
   const visibleServices = services.filter(service => {

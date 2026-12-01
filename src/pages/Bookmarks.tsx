@@ -16,24 +16,36 @@ export default function Bookmarks() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!auth.currentUser) {
-      setLoading(false);
-      return;
-    }
-    const q = query(
-      collection(db, 'bookmarks'),
-      where('userId', '==', auth.currentUser.uid)
-    );
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      setBookmarks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    }, (error) => {
-      if (error.code !== 'permission-denied') {
-        console.error('Bookmarks sync error:', error);
+    let unsubSnap: (() => void) | undefined;
+    const unsubAuth = auth.onAuthStateChanged((user) => {
+      if (unsubSnap) {
+        unsubSnap();
+        unsubSnap = undefined;
       }
-      setLoading(false);
+      if (!user) {
+        setBookmarks([]);
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      const q = query(
+        collection(db, 'bookmarks'),
+        where('userId', '==', user.uid)
+      );
+      unsubSnap = onSnapshot(q, (snapshot) => {
+        setBookmarks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+        setLoading(false);
+      }, (error) => {
+        if (error.code !== 'permission-denied') {
+          console.error('Bookmarks sync error:', error);
+        }
+        setLoading(false);
+      });
     });
-    return () => unsubscribe();
+    return () => {
+      unsubAuth();
+      if (unsubSnap) unsubSnap();
+    };
   }, []);
 
   const handleDelete = async (id: string) => {
@@ -54,7 +66,7 @@ export default function Bookmarks() {
               <ChevronRight size={20} className="rotate-180" />
             </button>
             <div>
-              <h1 className="ds-content-heading text-lg font-bold text-primary-dark dark:text-white uppercase leading-none">محفوظاتي</h1>
+              <h2 className="ds-content-heading text-lg font-bold text-primary-dark dark:text-white uppercase leading-none">محفوظاتي</h2>
               <span className="text-[12px] font-bold text-slate-400 uppercase tracking-widest mt-1 inline-block">Saved Posts</span>
             </div>
           </div>

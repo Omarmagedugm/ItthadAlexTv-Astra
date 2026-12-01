@@ -2,6 +2,7 @@ import { fetchPublicProfiles } from './lib/publicProfiles';
 import {startCoinRun,recordRunCoins} from './lib/gameCoins';
 import { syncGameCosmetics } from './lib/gameCosmetics';
 import { auth, db } from './lib/firebase';
+import { BOOTSTRAP_ADMIN_UIDS } from './lib/adminAccess';
 import { doc, runTransaction, setDoc, serverTimestamp } from 'firebase/firestore';
 import { improvedGameStats, validGameResult } from './lib/gameScores';
 
@@ -89,10 +90,7 @@ if (parentWindow !== window) {
   reply('ready');
   // Reuse the application's persisted Firebase session; never request a new login.
   auth.onAuthStateChanged((user) => {
-    const isAdmin = !!user && (
-      ['HRDB2ppkGqOfBrat2D0xThuTkRe2', 'RrpMWEOls8SfFDQj4CJrLnEF5dr1'].includes(user.uid) ||
-      user.email?.toLowerCase() === 'megastudiodm@gmail.com'
-    );
+    const isAdmin = !!user && typeof BOOTSTRAP_ADMIN_UIDS !== 'undefined' && BOOTSTRAP_ADMIN_UIDS.has(user.uid);
     parentWindow.postMessage({ type: 'ittihadawy:member-access', authorized: !!user, isAdmin }, location.origin);
   });
 }

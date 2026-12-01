@@ -90,11 +90,23 @@ export const SECTION_METADATA: Record<string, { label: string; icon: React.React
     color: 'bg-green-500/10 text-green-600 border-green-500/20',
     desc: 'قائمة بأحدث أخبار وتقارير النادي'
   },
+  media_photos: { 
+    label: 'صور الاتحاد', 
+    icon: <ImageIcon size={16} />, 
+    color: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
+    desc: 'ويدجت مخصص لعرض أحدث صور نادي الاتحاد وجماهيره'
+  },
+  media_videos: { 
+    label: 'فيديوهات الاتحاد', 
+    icon: <Video size={16} />, 
+    color: 'bg-rose-500/10 text-rose-500 border-rose-500/20',
+    desc: 'ويدجت مخصص لعرض أحدث فيديوهات وملخصات نادي الاتحاد'
+  },
   media: { 
-    label: 'ميديا وفيديوهات الاتحاد', 
+    label: 'ميديا الاتحاد (صور + فيديو)', 
     icon: <Video size={16} />, 
     color: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
-    desc: 'معرض الصور والفيديوهات والملخصات الحصرية'
+    desc: 'يعرض ويدجت الصور وويدجت الفيديوهات منفصلين تلقائياً'
   },
   live: { 
     label: 'شريط البث المباشر', 

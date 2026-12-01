@@ -186,7 +186,7 @@ export default function Library() {
   useEffect(() => {
     setVisibleBookCount(12);
   }, [searchQuery, activeTab]);
-  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
+  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(() => searchParams.get('playlist'));
   
   // Modals state
   const [selectedBook, setSelectedBook] = useState<any | null>(null);
@@ -277,6 +277,8 @@ export default function Library() {
     if (currentTab !== activeTab) {
       setActiveTabState(currentTab);
     }
+    const playlistParam = searchParams.get('playlist');
+    setSelectedPlaylistId(playlistParam || null);
   }, [searchParams]);
 
   const handleTabChange = (tab: TabType) => {
@@ -541,7 +543,7 @@ export default function Library() {
                   المحتوى الرقمي الشامل
                 </span>
               </div>
-              <h1 className="ds-content-heading text-2xl md:text-4xl font-bold text-white tracking-tight mt-1">المكتبة الرقمية والوسائط</h1>
+              <h2 className="ds-content-heading text-2xl md:text-4xl font-bold text-white tracking-tight mt-1">المكتبة الرقمية والوسائط</h2>
             </div>
           </motion.div>
 
@@ -1015,27 +1017,90 @@ export default function Library() {
                         <ChevronRight size={16} />
                       </button>
 
-                      <div ref={videoPlaylistsRef} className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 px-6 scroll-smooth w-full">
+                      <div ref={videoPlaylistsRef} className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1.5 px-6 scroll-smooth w-full snap-x">
                         <button
+                          type="button"
                           onClick={() => setSelectedPlaylistId(null)}
-                          className={`ds-control px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all ${
-                            !selectedPlaylistId ? 'bg-primary text-white shadow-md' : 'bg-white dark:bg-card-dark text-slate-600 dark:text-slate-300 border border-border-light dark:border-border-dark'
+                          className={`group relative w-32 sm:w-36 shrink-0 snap-start rounded-xl overflow-hidden text-right transition-all cursor-pointer border-2 ${
+                            !selectedPlaylistId ? 'border-primary ring-2 ring-primary/25 shadow-md' : 'border-border-light dark:border-border-dark opacity-90 hover:opacity-100 hover:border-primary/40'
                           }`}
                         >
-                          جميع الفيديوهات
+                          <div className="relative aspect-[16/10] w-full bg-slate-900 overflow-hidden">
+                            {(() => {
+                              const allVideoCover = effectiveMedia.find(m => m.type === 'video' && m.thumbnailUrl)?.thumbnailUrl;
+                              const allVideosCount = effectiveMedia.filter(m => m.type === 'video').length;
+                              return (
+                                <>
+                                  {allVideoCover ? (
+                                    <img
+                                      src={getOptimizedImage(allVideoCover, 400) || allVideoCover}
+                                      alt="جميع الفيديوهات"
+                                      className="w-full h-full object-cover opacity-55 group-hover:scale-105 transition-transform duration-500"
+                                      referrerPolicy="no-referrer"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950" />
+                                  )}
+                                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-900/50 to-primary/20" />
+                                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/65 text-[10px] font-bold text-white/90">
+                                    {allVideosCount}
+                                  </span>
+                                  {!selectedPlaylistId && (
+                                    <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-primary text-white text-[10px] font-bold shadow-sm">
+                                      مختار
+                                    </span>
+                                  )}
+                                  <div className="absolute bottom-2 inset-x-2.5 flex items-center gap-1.5">
+                                    <Video size={13} className="text-primary shrink-0" />
+                                    <span className="text-xs font-bold text-white line-clamp-1 drop-shadow-sm">جميع الفيديوهات</span>
+                                  </div>
+                                </>
+                              );
+                            })()}
+                          </div>
                         </button>
-                        {videoPlaylists.map(playlist => (
-                          <button
-                            key={playlist.id}
-                            onClick={() => setSelectedPlaylistId(playlist.id)}
-                            className={`ds-control px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all flex items-center gap-2 ${
-                              selectedPlaylistId === playlist.id ? 'bg-primary text-white shadow-md' : 'bg-white dark:bg-card-dark text-slate-600 dark:text-slate-300 border border-border-light dark:border-border-dark'
-                            }`}
-                          >
-                            <Video size={14} />
-                            <span>{playlist.title}</span>
-                          </button>
-                        ))}
+                        {videoPlaylists.map(playlist => {
+                          const playlistVideos = effectiveMedia.filter(m => m.type === 'video' && m.playlistId === playlist.id);
+                          const coverSrc = playlist.coverUrl?.trim() || playlistVideos.find(v => v.thumbnailUrl)?.thumbnailUrl || '';
+                          const isSelected = selectedPlaylistId === playlist.id;
+                          return (
+                            <button
+                              key={playlist.id}
+                              type="button"
+                              onClick={() => setSelectedPlaylistId(playlist.id)}
+                              className={`group relative w-36 sm:w-44 shrink-0 snap-start rounded-xl overflow-hidden text-right transition-all cursor-pointer border-2 ${
+                                isSelected ? 'border-primary ring-2 ring-primary/25 shadow-md' : 'border-border-light dark:border-border-dark opacity-90 hover:opacity-100 hover:border-primary/40'
+                              }`}
+                            >
+                              <div className="relative aspect-[16/10] w-full bg-slate-900 overflow-hidden">
+                                {coverSrc ? (
+                                  <img
+                                    src={getOptimizedImage(coverSrc, 450) || coverSrc}
+                                    alt={playlist.title}
+                                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 flex items-center justify-center">
+                                    <Video size={24} className="text-white/40" />
+                                  </div>
+                                )}
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent" />
+                                <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/65 text-[10px] font-bold text-white/90">
+                                  {playlistVideos.length}
+                                </span>
+                                {isSelected && (
+                                  <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-primary text-white text-[10px] font-bold shadow-sm">
+                                    مختار
+                                  </span>
+                                )}
+                                <div className="absolute bottom-2 inset-x-2.5">
+                                  <span className="text-xs font-bold text-white line-clamp-1 drop-shadow-sm">{playlist.title}</span>
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
 
                       <button

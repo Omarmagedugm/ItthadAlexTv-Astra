@@ -4,6 +4,7 @@ import { useAppStore, UserProfile } from '../store';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Camera, X, Check, Lock, ShieldCheck, Mail, Loader2, Save, Upload, Edit2, Newspaper, Trophy, Award, Flame, Target } from 'lucide-react';
 import { db, auth, uploadImage, handleFirestoreError, OperationType } from '../lib/firebase';
+import { canAccessAdmin, isSuperAdminProfile } from '../lib/adminAccess';
 import { requestNotificationPermission } from '../lib/onesignal';
 import { calculateUserEngagement } from '../lib/fanEngagement';
 import { doc, updateDoc, setDoc } from 'firebase/firestore';
@@ -117,11 +118,18 @@ export default function Profile() {
         handleFirestoreError(err, OperationType.UPDATE, `users/${auth.currentUser.uid}`);
       }
 
-      // Update Auth Profile
-      await updateAuthProfile(auth.currentUser, {
-        displayName: editData.name,
-        photoURL: editData.avatar
-      });
+      // Update Auth Profile (skip data URLs or oversized URLs that Firebase Auth rejects)
+      try {
+        const authPhotoUrl = editData.avatar && !editData.avatar.startsWith('data:') && editData.avatar.length <= 2000
+          ? editData.avatar
+          : undefined;
+        await updateAuthProfile(auth.currentUser, {
+          displayName: editData.name,
+          ...(authPhotoUrl ? { photoURL: authPhotoUrl } : {}),
+        });
+      } catch (authProfileErr) {
+        console.warn('Non-fatal Auth profile metadata sync warning:', authProfileErr);
+      }
 
       // Update only editable fields in local profile, preserving server-assigned role & tier
       updateProfile({
@@ -187,11 +195,8 @@ export default function Profile() {
   };
 
   // High-level admin/editor check
-  const isOmar = auth.currentUser?.email === 'omarmagedugm@ittihad.club';
-  const isDev = auth.currentUser?.email === 'copyrightofficialco@gmail.com';
-  const hasCustomRoles = profile.roles && profile.roles.length > 0;
-  const isAdmin = profile.role === 'admin' || isOmar || isDev;
-  const isStaff = isAdmin || profile.role === 'writer' || profile.role === 'moderator' || hasCustomRoles;
+  const isAdmin = isSuperAdminProfile(profile);
+  const isStaff = canAccessAdmin(profile);
 
   const handleLogout = async () => {
     try {
@@ -272,9 +277,9 @@ export default function Profile() {
           </div>
           
           <div className="flex flex-col items-center justify-center gap-1.5 text-center px-4">
-            <h1 className="ds-content-heading text-3xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white drop-shadow-sm">
+            <h2 className="ds-content-heading text-3xl font-bold leading-tight tracking-tight text-slate-900 dark:text-white drop-shadow-sm">
               {profile.name || auth.currentUser?.displayName || 'مستخدم جديد'}
-            </h1>
+            </h2>
             <p className="text-slate-500 dark:text-slate-400 text-xs font-bold -mt-1">@{profile.username || 'user'}</p>
             
             <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2">

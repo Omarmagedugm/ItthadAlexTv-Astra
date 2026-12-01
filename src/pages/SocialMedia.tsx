@@ -311,7 +311,7 @@ export default function SocialMedia() {
           </div>
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2">
-              <h1 className="ds-page-heading truncate !mb-0 font-bold">سوشيال ميديا</h1>
+              <h2 className="ds-page-heading truncate !mb-0 font-bold">سوشيال ميديا</h2>
               <CheckCircle2 size={17} className="text-[#2d78d0] font-bold shrink-0" />
             </div>
             <p className="text-xs text-[var(--ds-muted)] font-bold w-[127px]" dir="ltr">

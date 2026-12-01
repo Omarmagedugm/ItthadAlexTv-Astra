@@ -163,7 +163,8 @@ export function injectNotFoundMetaTags(html: string): string {
   result = result.replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:title" content="${notFoundTitle}" />`);
   result = result.replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:description" content="${notFoundDesc}" />`);
 
-  // 7. Strip any NewsArticle JSON-LD schema
+  // 7. Strip any existing app/NewsArticle JSON-LD schema
+  result = result.replace(/<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '');
   result = result.replace(/<script\s+type="application\/ld\+json">[\s\S]*?"NewsArticle"[\s\S]*?<\/script>/gi, '');
 
   return result;
@@ -199,7 +200,7 @@ function injectArticleBody(html: string, meta: NewsMeta): string {
     ...paragraphs.map(p => `<p style="margin:0 0 10px">${escapeHtml(p)}</p>`),
     '</article>'
   ].filter(Boolean).join('');
-  return html.replace(/<div id="root">[\s\S]*<\/div>(?=\s*<\/body>)/i, () => `<div id="root">${article}</div>`);
+  return html.replace(/<div id="root">[\s\S]*?(?=<\/div>\s*(?:<script|<\/body>))<\/div>/i, () => `<div id="root">${article}</div>`);
 }
 
 export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: string): string {
@@ -207,8 +208,9 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
 
   const siteOrigin = 'https://itthadalextv.com';
   const siteName = 'قناة الاتحاد السكندري';
-  const title = meta.title || siteName;
-  const desc = meta.summary || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر وسيد البلد';
+  const title = (meta.title || siteName).replace(/\s+/g, ' ').trim();
+  const titleTag = title.includes(siteName) ? title : `${title} | ${siteName}`;
+  const desc = (meta.summary || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر وسيد البلد').replace(/\s+/g, ' ').trim();
   let image = meta.image || '/icon.png';
 
   // If relative image, ensure absolute URL
@@ -221,7 +223,7 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
   let result = html;
 
   // 1. Replace <title>
-  result = result.replace(/<title>.*?<\/title>/i, () => `<title>${escapeHtml(title)} | ${siteName}</title>`);
+  result = result.replace(/<title>.*?<\/title>/i, () => `<title>${escapeHtml(titleTag)}</title>`);
 
   // 2. Inject or replace canonical link
   if (result.includes('rel="canonical"')) {
@@ -244,9 +246,13 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     { prop: 'og:url', val: effectiveCanonical },
     { prop: 'og:image', val: image },
     { prop: 'og:image:secure_url', val: image },
+    { prop: 'og:image:alt', val: title },
     { prop: 'og:type', val: 'article' },
     { prop: 'og:site_name', val: siteName },
-    { prop: 'og:locale', val: 'ar_EG' }
+    { prop: 'og:locale', val: 'ar_EG' },
+    ...(meta.date ? [{ prop: 'article:published_time', val: meta.date }] : []),
+    ...(meta.category ? [{ prop: 'article:section', val: meta.category }] : []),
+    ...(meta.author ? [{ prop: 'article:author', val: meta.author }] : [])
   ];
 
   for (const tag of ogTags) {
@@ -263,7 +269,8 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     { name: 'twitter:card', val: 'summary_large_image' },
     { name: 'twitter:title', val: title },
     { name: 'twitter:description', val: desc },
-    { name: 'twitter:image', val: image }
+    { name: 'twitter:image', val: image },
+    { name: 'twitter:image:alt', val: title }
   ];
 
   for (const tag of twitterTags) {
@@ -303,9 +310,11 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
         "height": 512
       }
     },
-    "articleSection": meta.category || "أخبار النادي"
+    "articleSection": meta.category || "أخبار النادي",
+    "inLanguage": "ar-EG"
   };
 
+  result = result.replace(/<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '');
   const schemaTag = `\n  <script type="application/ld+json">\n${serializeJsonLd(schema)}\n  </script>\n`;
   result = result.replace('</head>', () => `${schemaTag}</head>`);
 

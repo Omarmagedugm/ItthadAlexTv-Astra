@@ -118,7 +118,7 @@ export default function History() {
       <header className="history-hero">
         <div className="history-hero-copy">
           <span className="history-eyebrow"><HistoryIcon size={15} /> أرشيف زعيم الثغر</span>
-          <h1>حكاية الاتحاد</h1>
+          <h2>حكاية الاتحاد</h2>
           <p>منذ 1906، حكاية مدينة وجمهور وإنجازات تنتقل من جيل إلى جيل.</p>
           <button type="button" className="history-hero-action" onClick={() => setActiveTab('timeline')}>
             اكتشف محطات الحكاية <ChevronRight size={18} aria-hidden="true" />

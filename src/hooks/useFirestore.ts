@@ -81,6 +81,9 @@ export function useFirestoreSync() {
       if (cached.sidebarMenuItems && Array.isArray(cached.sidebarMenuItems) && cached.sidebarMenuItems.length > 0) {
         getStore().setSidebarMenuItems(cached.sidebarMenuItems);
       }
+      if (cached.customPages && Array.isArray(cached.customPages) && cached.customPages.length > 0) {
+        getStore().setCustomPages(cached.customPages);
+      }
 
       // If we restored previously cached real data, unlock UI immediately!
       if (hasRealContent) {
@@ -483,6 +486,7 @@ export function useFirestoreSync() {
           fetchCol('club_titles', (d) => getStore().setClubTitles(d), undefined, query(collection(db, 'club_titles'), limit(50))),
           fetchCol('club_timeline', (d) => getStore().setHistoryEvents(d), 'historyEvents', query(collection(db, 'club_timeline'), limit(50))),
           fetchCol('club_stadiums', (d) => getStore().setStadiums(d), 'stadiums', query(collection(db, 'club_stadiums'), limit(20))),
+          fetchCol('custom_pages', (d) => getStore().setCustomPages(d), 'customPages', query(collection(db, 'custom_pages'), limit(50))),
         ]);
       } catch (e) {}
     }, 3000);

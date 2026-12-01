@@ -11,6 +11,7 @@ import SEOHead from '../components/SEOHead';
 import GameLeaderboard from '../components/game/GameLeaderboard';
 import ZombieLeaderboard from '../components/game/ZombieLeaderboard';
 import { auth, db } from '../lib/firebase';
+import { BOOTSTRAP_ADMIN_UIDS } from '../lib/adminAccess';
 
 const SHARE_REWARD_COINS = 3000;
 const numberFormatter = new Intl.NumberFormat('ar-EG');
@@ -132,9 +133,7 @@ export default function Game() {
   const authorizeGameFrame = async () => {
     const user = auth.currentUser;
     if (!user) return;
-    let isAdmin =
-      ['HRDB2ppkGqOfBrat2D0xThuTkRe2', 'RrpMWEOls8SfFDQj4CJrLnEF5dr1'].includes(user.uid) ||
-      user.email === 'megastudiodm@gmail.com';
+    const isAdmin = BOOTSTRAP_ADMIN_UIDS.has(user.uid);
     iframeRef.current?.contentWindow?.postMessage(
       { type: 'ittihadawy:member-access', authorized: true, isAdmin },
       window.location.origin

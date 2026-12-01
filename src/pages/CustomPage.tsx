@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAppStore } from '../store';
+import { updateClientSEO, buildPageSchema } from '../lib/seo';
 
 export default function CustomPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -15,17 +16,44 @@ export default function CustomPage() {
       if (matchedPage) {
         setPageData(matchedPage);
       } else {
+        updateClientSEO({
+          title: 'الصفحة غير موجودة',
+          description: 'عذراً، الصفحة المطلوبة غير موجودة.',
+          canonicalUrl: slug ? `/page/${encodeURIComponent(slug)}` : '/',
+          noindex: true,
+        });
         navigate('/');
       }
       setLoading(false);
     } else {
-      // If store is empty, maybe wait a bit or try to head home after a timeout
       const timer = setTimeout(() => {
-        if (loading) setLoading(false);
+        setLoading(false);
       }, 3000);
       return () => clearTimeout(timer);
     }
   }, [slug, customPages, navigate]);
+
+  useEffect(() => {
+    if (!pageData || !slug) return;
+    const canonical = `/page/${encodeURIComponent(slug)}`;
+    const plainDesc = String(pageData.content || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 160) || pageData.title;
+    updateClientSEO({
+      title: pageData.title,
+      description: plainDesc,
+      canonicalUrl: canonical,
+      structuredData: buildPageSchema({
+        title: pageData.title,
+        description: plainDesc,
+        path: canonical,
+        pageType: 'WebPage',
+        breadcrumbName: pageData.title,
+      }),
+    });
+  }, [pageData, slug]);
 
   useEffect(() => {
     if (pageData && !loading) {
@@ -38,12 +66,11 @@ export default function CustomPage() {
             newScript.setAttribute(attr.name, attr.value);
           });
           newScript.text = oldScript.innerHTML;
-          // If it's a src script (like elfsight), appending it to document.head often works better
           if (newScript.src) {
-             // Avoid adding duplicates if possible, or force reload/re-exec
-             const existing = document.querySelector(`script[src="${newScript.src}"]`);
+             const existing = Array.from(document.querySelectorAll('script[src]')).find(
+               (el) => (el as HTMLScriptElement).src === newScript.src
+             );
              if (existing) {
-               // Already exists, try to manually init if it's Elfsight
                if (newScript.src.includes('elfsight')) {
                  if (typeof window !== 'undefined' && 'eapps' in window) {
                    (window as any).eapps.init();
@@ -52,7 +79,7 @@ export default function CustomPage() {
              } else {
                document.head.appendChild(newScript);
              }
-             oldScript.remove(); // Remove the original lifeless script
+             oldScript.remove();
           } else {
              oldScript.parentNode?.replaceChild(newScript, oldScript);
           }
@@ -78,13 +105,13 @@ export default function CustomPage() {
       <div className="px-4 py-6" id="custom-page-content">
         <h1 className="ds-content-heading text-2xl font-bold mb-6 border-b-2 border-primary inline-block pb-1">{pageData.title}</h1>
         {/* Render HTML content safely or iframe based on content */}
-        {pageData.content.includes('<iframe') ? (
-           <div className="ds-content-card w-full relative w-full overflow-hidden rounded-xl bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800"
-                dangerouslySetInnerHTML={{ __html: pageData.content }} />
+        {(pageData.content || '').includes('<iframe') ? (
+           <div className="ds-content-card w-full relative overflow-hidden rounded-xl bg-white dark:bg-slate-900 shadow-sm border border-slate-200 dark:border-slate-800"
+                dangerouslySetInnerHTML={{ __html: pageData.content || '' }} />
         ) : (
           <div 
             className="prose prose-slate dark:prose-invert max-w-none prose-img:rounded-xl prose-a:text-primary"
-            dangerouslySetInnerHTML={{ __html: pageData.content }}
+            dangerouslySetInnerHTML={{ __html: pageData.content || '' }}
           />
         )}
       </div>

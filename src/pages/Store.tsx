@@ -189,7 +189,7 @@ export default function Store() {
               <ChevronRight size={20} className="rotate-180" />
             </button>
             <div>
-              <h1 className="ds-content-heading text-lg font-bold text-primary-dark dark:text-white uppercase leading-none">متجر الجماهير</h1>
+              <h2 className="ds-content-heading text-lg font-bold text-primary-dark dark:text-white uppercase leading-none">متجر الجماهير</h2>
               <div className="flex items-center gap-1.5 mt-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
                 <span className="text-[12px] font-bold text-slate-400">الشراء المباشر عبر واتساب @itthadalexchannel</span>

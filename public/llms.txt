@@ -1,17 +1,27 @@
-# منصة أخبار الاتحاد السكندري
+# قناة الاتحاد السكندري (Ittihad Alex TV)
 
-مرحباً بك في المنصة الرسمية والتفاعلية للاتحاد السكندري - زعيم الثغر.
+المنصة الرسمية لجماهير نادي الاتحاد السكندري (سيد البلد / زعيم الثغر): أخبار النادي العاجلة في كرة القدم وكرة السلة، جدول ونتائج المباريات، البث المباشر، المكتبة الإعلامية وتاريخ زعيم الثغر.
 
-## أقسام المنصة الرئيسية
+الموقع الرسمي: https://itthadalextv.com/
+خريطة الموقع: https://itthadalextv.com/sitemap.xml
+خريطة أخبار جوجل: https://itthadalextv.com/news-sitemap.xml
 
-- [الصفحة الرئيسية](/)
-- [مركز الأخبار](/news)
-- [مباريات كرة القدم والنتائج](/matches)
-- [البث المباشر والميديا](/media)
-- [منطقة المشجعين والتفاعلات](/fan-zone)
-- [تاريخ النادي العريق](/history)
-- [متجر النادي الرسمي](/store)
-- [جرب قميص الاتحاد الذكي](/jersey-tryon)
-- [الملف الشخصي والإعدادات](/profile)
-- [شروط الخدمة](/terms)
-- [سياسة الخصوصية](/privacy)
+## الأقسام الرئيسية المفهرسة
+
+- [الصفحة الرئيسية](https://itthadalextv.com/)
+- [مركز الأخبار](https://itthadalextv.com/news)
+- [جدول ونتائج المباريات](https://itthadalextv.com/matches)
+- [البث المباشر](https://itthadalextv.com/live)
+- [المكتبة والمركز الإعلامي](https://itthadalextv.com/library)
+- [تاريخ وبطولات النادي](https://itthadalextv.com/history)
+- [مدرج الجماهير](https://itthadalextv.com/fanzone)
+- [بوابة أعضاء النادي](https://itthadalextv.com/club-members)
+- [عروض وخصومات الأعضاء](https://itthadalextv.com/discounts)
+- [دليل أعمال الاتحداوية](https://itthadalextv.com/business)
+- [رابطة المشجعين حول العالم](https://itthadalextv.com/world-fans)
+- [الخدمات العامة والتعليمية](https://itthadalextv.com/services)
+- [متجر الجماهير](https://itthadalextv.com/store)
+- [لعبة الاتحداوي](https://itthadalextv.com/game)
+- [التغطيات الاجتماعية](https://itthadalextv.com/social)
+- [سياسة الخصوصية](https://itthadalextv.com/privacy-policy)
+- [شروط الاستخدام](https://itthadalextv.com/terms)

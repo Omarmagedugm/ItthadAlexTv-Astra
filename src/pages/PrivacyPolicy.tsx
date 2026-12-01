@@ -28,7 +28,7 @@ export default function PrivacyPolicy() {
           <div className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-lg mb-2">
             <Shield className="text-primary w-8 h-8" />
           </div>
-          <h1 className="ds-content-heading text-3xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">سياسة الخصوصية / Privacy Policy</h1>
+          <h2 className="ds-content-heading text-3xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">سياسة الخصوصية / Privacy Policy</h2>
           <p className="text-slate-500 dark:text-slate-400 font-bold">آخر تحديث: {new Date().toLocaleDateString('ar-EG')}</p>
         </motion.div>
 

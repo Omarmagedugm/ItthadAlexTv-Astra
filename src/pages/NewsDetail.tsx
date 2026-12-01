@@ -11,6 +11,7 @@ import VideoEmbedWidget from '../components/widgets/VideoEmbedWidget';
 import { useEffect, useState, useMemo } from 'react';
 import { doc, getDoc, collection, getDocs, limit, query } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { canAccessAdmin } from '../lib/adminAccess';
 import { 
   getNewsCanonicalUrl, 
   updateClientSEO, 
@@ -19,6 +20,17 @@ import {
   slugifyArabic 
 } from '../lib/seo';
 import { NewsItem } from '../store';
+
+function formatSafeRelativeDate(dateValue?: string): string {
+  if (!dateValue) return '';
+  const parsed = new Date(dateValue);
+  if (Number.isNaN(parsed.getTime())) return '';
+  try {
+    return formatDistanceToNow(parsed, { locale: ar, addSuffix: true });
+  } catch {
+    return '';
+  }
+}
 
 // The server injects the article it already loaded (see server/newsMetaHandler.ts) so the
 // page still has content when the client-side Firestore read fails or is blocked.
@@ -40,7 +52,7 @@ export default function NewsDetail() {
   const { id, slug } = useParams<{ id: string; slug?: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const { news, profile } = useAppStore();
+  const { news, profile, newsTags } = useAppStore();
 
   const [fetchedArticle, setFetchedArticle] = useState<NewsItem | null>(() => readServerRenderedNews(id));
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -209,13 +221,24 @@ export default function NewsDetail() {
     }
   }, [article, location.pathname, navigate]);
 
+  useEffect(() => {
+    if (isLoading || article) return;
+    updateClientSEO({
+      title: 'الخبر أو المقال غير موجود',
+      description: 'عذراً، هذا الخبر أو المقال غير موجود أو تم حذفه.',
+      canonicalUrl: location.pathname,
+      noindex: true,
+    });
+  }, [isLoading, article, location.pathname]);
+
   // 4. Update Client-Side Head (Title, Description, Canonical URL, Open Graph, Schema.org)
   useEffect(() => {
     if (!article) return;
 
     const canonicalUrl = getNewsCanonicalUrl(article.id);
     const imageUrl = getOptimizedImage(article.image, 1200);
-    const description = article.summary || article.content?.slice(0, 160) || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر';
+    const rawDesc = article.summary || article.content?.slice(0, 160) || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر';
+    const description = rawDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
     updateClientSEO({
       title: article.title,
@@ -345,7 +368,7 @@ export default function NewsDetail() {
         </button>
 
         <div className="flex items-center gap-2">
-          {profile?.role === 'admin' && (
+          {canAccessAdmin(profile) && (
             <button 
               onClick={() => navigate('/admin', { state: { editCategory: 'news', editId: article.id } })}
               className="ds-control p-2.5 rounded-lg bg-primary text-white shadow-sm hover:bg-primary-dark transition-all pressable border border-primary/20"
@@ -417,9 +440,11 @@ export default function NewsDetail() {
                   {article.category}
                 </span>
               )}
-              <span className="flex items-center gap-1 opacity-90 text-xs">
-                {formatDistanceToNow(new Date(article.date), { locale: ar, addSuffix: true })}
-              </span>
+              {formatSafeRelativeDate(article.date) && (
+                <span className="flex items-center gap-1 opacity-90 text-xs">
+                  {formatSafeRelativeDate(article.date)}
+                </span>
+              )}
             </div>
           </div>
 
@@ -429,7 +454,7 @@ export default function NewsDetail() {
             {(article.tagIds && article.tagIds.length > 0) && (
               <div className="flex flex-wrap gap-2 mb-6">
                  {article.tagIds.map(tagId => {
-                   const tagObj = useAppStore.getState().newsTags?.find(t => t.id === tagId);
+                   const tagObj = newsTags?.find(t => t.id === tagId);
                    if (!tagObj) return null;
                    return (
                      <span key={tagObj.id} className="text-[12px] font-bold px-2.5 py-1 rounded-lg text-white shadow-sm" style={{ backgroundColor: tagObj.color }}>
@@ -463,12 +488,14 @@ export default function NewsDetail() {
                    </p>
                 </div>
              </div>
-             <div className="flex items-center gap-3 text-slate-400">
-                <div className="flex items-center gap-1">
-                   <Heart size={15} />
-                   <span className="text-xs font-bold">124</span>
-                </div>
-             </div>
+             {typeof article.views === 'number' && article.views > 0 && (
+               <div className="flex items-center gap-3 text-slate-400">
+                  <div className="flex items-center gap-1">
+                     <Heart size={15} />
+                     <span className="text-xs font-bold">{article.views}</span>
+                  </div>
+               </div>
+             )}
           </div>
 
             <div className="prose dark:prose-invert max-w-none">

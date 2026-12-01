@@ -258,6 +258,10 @@
       "destination": "/api/news-meta"
     },
     {
+      "source": "/api/ai/jersey-tryon",
+      "destination": "/api/jersey-try-on"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

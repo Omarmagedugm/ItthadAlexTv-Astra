@@ -179,7 +179,7 @@ export default function DiscountsPage() {
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="ds-page-heading truncate">الخصومات</h1>
+              <h2 className="ds-page-heading truncate">الخصومات</h2>
               <Percent size={18} className="text-[var(--ds-brand)] shrink-0" />
             </div>
             <p className="text-[11px] text-[var(--ds-muted)] font-bold mt-0.5">المزايا والخصومات المتاحة لأعضاء النادي</p>

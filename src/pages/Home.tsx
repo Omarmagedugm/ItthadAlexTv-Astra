@@ -10,7 +10,7 @@ import toast from "react-hot-toast";
 import { formatDistanceToNow, format } from "date-fns";
 import { ar } from "date-fns/locale";
 import { motion, AnimatePresence } from "motion/react";
-import { useState, useEffect, useMemo, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import {
   Menu,
   LayoutDashboard,
@@ -47,11 +47,24 @@ import {
   Building2,
   Gamepad2,
   ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { onSnapshot, doc } from "firebase/firestore";
 import HomeSkeleton from "../components/HomeSkeleton";
 import { SafeImage } from "../components/SafeImage";
 import { getOptimizedImage } from "../lib/cloudinary";
+import { canAccessAdmin } from "../lib/adminAccess";
+
+function formatNewsRelativeDate(value?: string): string {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    return formatDistanceToNow(d, { locale: ar, addSuffix: true });
+  } catch {
+    return "";
+  }
+}
 
 function safeWidgetLazy<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -171,6 +184,7 @@ export default function Home() {
   const {
     news,
     media,
+    mediaPlaylists,
     matches,
     liveStream,
     liveStreams,
@@ -195,9 +209,7 @@ export default function Home() {
     bannerImage: ''
   };
 
-  const isOmar = auth.currentUser?.email?.toLowerCase() === "omarmagedugm@ittihad.club";
-  const isDev = auth.currentUser?.email?.toLowerCase() === "copyrightofficialco@gmail.com";
-  const isAdmin = (auth.currentUser && (profile?.role === "admin" || profile?.role === "moderator" || (profile?.roles && profile?.roles.length > 0))) || isOmar || isDev;
+  const isAdmin = canAccessAdmin(profile);
   const [selectedSport, setSelectedSport] = useState<"football" | "basketball" | "auto">(() => {
     try {
       const saved = typeof window !== 'undefined' ? localStorage.getItem("selected_sport") : null;
@@ -394,8 +406,66 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [matches, isAdmin]);
 
+  const [selectedPhotoTab, setSelectedPhotoTab] = useState<string>("all");
+  const [selectedVideoTab, setSelectedVideoTab] = useState<string>("all");
+  const videoPlaylistCarouselRef = useRef<HTMLDivElement>(null);
+  const scrollVideoPlaylists = (direction: "left" | "right") => {
+    if (videoPlaylistCarouselRef.current) {
+      videoPlaylistCarouselRef.current.scrollBy({
+        left: direction === "left" ? -260 : 260,
+        behavior: "smooth",
+      });
+    }
+  };
   const recentNews = news.slice(0, 6);
-  const recentMedia = media.slice(0, 5);
+  const photoMedia = useMemo(() => media.filter((item) => item.type === "photo"), [media]);
+  const videoMedia = useMemo(() => media.filter((item) => item.type === "video"), [media]);
+  const photoPlaylistTabs = useMemo(
+    () =>
+      (mediaPlaylists || [])
+        .filter(
+          (p) => ((p.type as string) === "photo" || (p.type as string) === "all" || !p.type) &&
+            photoMedia.some((m) => m.playlistId === p.id)
+        )
+        .map((p) => {
+          const playlistItems = photoMedia.filter((m) => m.playlistId === p.id);
+          return {
+            id: p.id,
+            title: p.title,
+            coverUrl: p.coverUrl?.trim() || playlistItems[0]?.thumbnailUrl || playlistItems[0]?.url || "",
+            count: playlistItems.length,
+          };
+        }),
+    [mediaPlaylists, photoMedia]
+  );
+  const videoPlaylistTabs = useMemo(
+    () =>
+      (mediaPlaylists || [])
+        .filter(
+          (p) => ((p.type as string) === "video" || (p.type as string) === "all" || !p.type) &&
+            videoMedia.some((m) => m.playlistId === p.id)
+        )
+        .map((p) => {
+          const playlistItems = videoMedia.filter((m) => m.playlistId === p.id);
+          return {
+            id: p.id,
+            title: p.title,
+            coverUrl: p.coverUrl?.trim() || playlistItems.find((m) => m.thumbnailUrl)?.thumbnailUrl || "",
+            count: playlistItems.length,
+          };
+        }),
+    [mediaPlaylists, videoMedia]
+  );
+  const filteredPhotos = useMemo(
+    () => (selectedPhotoTab === "all" ? photoMedia : photoMedia.filter((item) => item.playlistId === selectedPhotoTab)),
+    [photoMedia, selectedPhotoTab]
+  );
+  const filteredVideos = useMemo(
+    () => (selectedVideoTab === "all" ? videoMedia : videoMedia.filter((item) => item.playlistId === selectedVideoTab)),
+    [videoMedia, selectedVideoTab]
+  );
+  const recentPhotos = filteredPhotos.slice(0, 5);
+  const recentVideos = filteredVideos.slice(0, 5);
 
   const isBasketballMatch = (match: any) => {
     const sportDetails = [
@@ -468,6 +538,273 @@ export default function Home() {
 
   const isUpcoming = heroMatch?.status === "upcoming" && !isMatchTimeTbd(heroMatch)
     && new Date(heroMatch.date).getTime() > Date.now();
+
+  const renderMediaWidget = ({
+    key,
+    title,
+    subtitle,
+    items,
+    totalCount,
+    baseViewAllTo,
+    mediaTab,
+    tabs,
+    selectedTab,
+    onSelectTab,
+    showCoverTabs = false,
+    allCoverUrl,
+  }: {
+    key: string;
+    title: string;
+    subtitle: string;
+    items: typeof media;
+    totalCount: number;
+    baseViewAllTo: string;
+    mediaTab: "photos" | "videos";
+    tabs: { id: string; title: string; coverUrl?: string; count?: number }[];
+    selectedTab: string;
+    onSelectTab: (tabId: string) => void;
+    showCoverTabs?: boolean;
+    allCoverUrl?: string;
+  }) => {
+    if (totalCount === 0) return null;
+    const viewAllTo =
+      selectedTab === "all"
+        ? baseViewAllTo
+        : `${baseViewAllTo}&playlist=${encodeURIComponent(selectedTab)}`;
+    return (
+      <motion.section
+        key={key}
+        variants={itemVariants}
+        className="space-y-4"
+      >
+        <div className="flex items-center justify-between px-1">
+          <div className="flex flex-col">
+            <div className="flex items-center gap-2">
+              <h2 className="ds-content-heading text-lg font-bold text-slate-800 dark:text-white leading-none">
+                {title}
+              </h2>
+              <span className="bg-primary/10 text-primary text-[12px] font-bold px-2 py-0.5 rounded-full">
+                {totalCount}
+              </span>
+            </div>
+            <span className="text-[12px] font-bold text-slate-400 uppercase tracking-widest mt-1">
+              {subtitle}
+            </span>
+          </div>
+          <Link
+            to={viewAllTo}
+            className="ds-content-card h-8 px-4 rounded-xl ds-surface flex items-center justify-center text-[12px] font-bold text-primary hover:bg-primary hover:text-white transition-all"
+          >
+            عرض المزيد
+          </Link>
+        </div>
+
+        {tabs.length > 0 && (
+          showCoverTabs ? (
+            <div className="relative flex items-center">
+              <button
+                type="button"
+                onClick={() => scrollVideoPlaylists("right")}
+                aria-label="القوائم السابقة"
+                className="ds-control absolute -right-1.5 z-10 w-8 h-8 rounded-full bg-slate-900/80 hover:bg-primary text-white border border-white/15 backdrop-blur-sm flex items-center justify-center shadow-md transition-all active:scale-90 cursor-pointer"
+              >
+                <ChevronRight size={18} />
+              </button>
+
+              <div
+                ref={videoPlaylistCarouselRef}
+                role="tablist"
+                aria-label={title}
+                className="flex items-stretch gap-3 overflow-x-auto no-scrollbar pb-1.5 px-5 scroll-smooth snap-x w-full"
+              >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedTab === "all"}
+                onClick={() => onSelectTab("all")}
+                className={`group relative w-32 sm:w-36 shrink-0 snap-start rounded-xl overflow-hidden text-right transition-all cursor-pointer border-2 ${
+                  selectedTab === "all"
+                    ? "border-primary ring-2 ring-primary/25 shadow-md"
+                    : "border-border-light dark:border-border-dark opacity-90 hover:opacity-100 hover:border-primary/40"
+                }`}
+              >
+                <div className="relative aspect-[16/10] w-full bg-slate-900 overflow-hidden">
+                  {allCoverUrl ? (
+                    <SafeImage
+                      src={allCoverUrl}
+                      alt="الكل"
+                      className="w-full h-full object-cover opacity-55 group-hover:scale-105 transition-transform duration-500"
+                      width={320}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-900/50 to-primary/20" />
+                  <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/65 text-[10px] font-bold text-white/90">
+                    {totalCount}
+                  </span>
+                  {selectedTab === "all" && (
+                    <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-primary text-white text-[10px] font-bold shadow-sm">
+                      مختار
+                    </span>
+                  )}
+                  <div className="absolute bottom-2 inset-x-2.5 flex items-center justify-between gap-1">
+                    <span className="text-xs font-bold text-white line-clamp-1 drop-shadow-sm">
+                      الكل
+                    </span>
+                  </div>
+                </div>
+              </button>
+
+              {tabs.map((tab) => {
+                const isSelected = selectedTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => onSelectTab(tab.id)}
+                    className={`group relative w-36 sm:w-44 shrink-0 snap-start rounded-xl overflow-hidden text-right transition-all cursor-pointer border-2 ${
+                      isSelected
+                        ? "border-primary ring-2 ring-primary/25 shadow-md"
+                        : "border-border-light dark:border-border-dark opacity-90 hover:opacity-100 hover:border-primary/40"
+                    }`}
+                  >
+                    <div className="relative aspect-[16/10] w-full bg-slate-900 overflow-hidden">
+                      {tab.coverUrl ? (
+                        <SafeImage
+                          src={tab.coverUrl}
+                          alt={tab.title}
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          width={360}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-emerald-950 via-slate-900 to-slate-950 flex items-center justify-center">
+                          <span className="material-symbols-outlined text-white/40 !text-[28px]">
+                            video_library
+                          </span>
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent" />
+                      {typeof tab.count === "number" && (
+                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/65 text-[10px] font-bold text-white/90">
+                          {tab.count}
+                        </span>
+                      )}
+                      {isSelected && (
+                        <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-primary text-white text-[10px] font-bold shadow-sm">
+                          مختار
+                        </span>
+                      )}
+                      <div className="absolute bottom-2 inset-x-2.5">
+                        <span className="text-xs font-bold text-white line-clamp-1 drop-shadow-sm">
+                          {tab.title}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollVideoPlaylists("left")}
+                aria-label="القوائم التالية"
+                className="ds-control absolute -left-1.5 z-10 w-8 h-8 rounded-full bg-slate-900/80 hover:bg-primary text-white border border-white/15 backdrop-blur-sm flex items-center justify-center shadow-md transition-all active:scale-90 cursor-pointer"
+              >
+                <ChevronLeft size={18} />
+              </button>
+            </div>
+          ) : (
+            <div
+              role="tablist"
+              aria-label={title}
+              className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 px-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selectedTab === "all"}
+                onClick={() => onSelectTab("all")}
+                className={`ds-control px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                  selectedTab === "all"
+                    ? "bg-primary text-white shadow-sm"
+                    : "bg-white dark:bg-card-dark text-slate-600 dark:text-slate-300 border border-border-light dark:border-border-dark hover:border-primary/40"
+                }`}
+              >
+                الكل
+              </button>
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedTab === tab.id}
+                  onClick={() => onSelectTab(tab.id)}
+                  className={`ds-control px-3.5 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer ${
+                    selectedTab === tab.id
+                      ? "bg-primary text-white shadow-sm"
+                      : "bg-white dark:bg-card-dark text-slate-600 dark:text-slate-300 border border-border-light dark:border-border-dark hover:border-primary/40"
+                  }`}
+                >
+                  {tab.title}
+                </button>
+              ))}
+            </div>
+          )
+        )}
+
+        <div className="grid grid-cols-2 gap-4">
+          {items.map((item, idx) => (
+            <motion.div
+              key={item.id}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.96 }}
+              className={idx === 0 ? "col-span-2" : ""}
+            >
+              <Link
+                to={
+                  item.playlistId
+                    ? `/library?tab=${mediaTab}&playlist=${encodeURIComponent(item.playlistId)}`
+                    : `/library?tab=${mediaTab}`
+                }
+                className={`relative flex ${idx === 0 ? "aspect-[16/9]" : "aspect-square"} overflow-hidden rounded-xl shadow-sm group ds-feature-sheen`}
+              >
+                <SafeImage
+                  src={item.thumbnailUrl || (item.type === "photo" ? item.url : "") || undefined}
+                  alt={item.title || title}
+                  className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110"
+                  width={600}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
+
+                <div className="ds-content-card absolute top-4 right-4 h-9 w-9 rounded-lg ds-surface flex items-center justify-center text-white ring-1 ring-white/10 group-hover:bg-primary transition-colors">
+                  <span className="material-symbols-outlined !text-[18px] font-variation-settings-fill">
+                    {item.type === "video" ? "play_arrow" : "photo_library"}
+                  </span>
+                </div>
+
+                <div className="absolute bottom-5 left-5 right-5">
+                  {item.type === "video" && item.duration && (
+                    <span className="inline-block mb-2 text-[12px] bg-accent px-1.5 py-0.5 rounded-lg text-white font-bold tracking-tighter shadow-sm">
+                      {item.duration}
+                    </span>
+                  )}
+                  <p
+                    className={`font-bold text-white leading-tight ${idx === 0 ? "text-lg" : "text-xs"} line-clamp-2 drop-shadow-sm`}
+                  >
+                    {item.title}
+                  </p>
+                </div>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+      </motion.section>
+    );
+  };
 
   const renderSection = (section: any) => {
     if (!section.active) return null;
@@ -1083,10 +1420,7 @@ export default function Home() {
                           <span className="material-symbols-outlined !text-[12px]">
                             schedule
                           </span>
-                          {formatDistanceToNow(new Date(item.date), {
-                            locale: ar,
-                            addSuffix: true,
-                          })}
+                          {formatNewsRelativeDate(item.date)}
                         </div>
                         <div className="text-[12px] font-bold text-primary-light">
                           اقرأ المزيد
@@ -1100,79 +1434,77 @@ export default function Home() {
           </motion.section>
         );
 
-      case "media":
+      case "media_photos":
+        return renderMediaWidget({
+          key: section.id,
+          title: section.title && section.title !== "ميديا الاتحاد" && section.title !== "ميديا الاتحاد والملخصات" ? section.title : "صور الاتحاد",
+          subtitle: "Exclusive Photos",
+          items: recentPhotos,
+          totalCount: photoMedia.length,
+          baseViewAllTo: "/library?tab=photos",
+          mediaTab: "photos",
+          tabs: photoPlaylistTabs,
+          selectedTab: selectedPhotoTab,
+          onSelectTab: setSelectedPhotoTab,
+        });
+
+      case "media_videos":
+        return renderMediaWidget({
+          key: section.id,
+          title: section.title && section.title !== "ميديا الاتحاد" && section.title !== "ميديا الاتحاد والملخصات" ? section.title : "فيديوهات الاتحاد",
+          subtitle: "Exclusive Videos",
+          items: recentVideos,
+          totalCount: videoMedia.length,
+          baseViewAllTo: "/library?tab=videos",
+          mediaTab: "videos",
+          tabs: videoPlaylistTabs,
+          selectedTab: selectedVideoTab,
+          onSelectTab: setSelectedVideoTab,
+          showCoverTabs: true,
+          allCoverUrl: videoMedia.find((m) => m.isFeatured)?.thumbnailUrl || videoMedia[0]?.thumbnailUrl,
+        });
+
+      case "media": {
+        const hasSplitPhotos = activeSections.some((s) => s.type === "media_photos");
+        const hasSplitVideos = activeSections.some((s) => s.type === "media_videos");
+        const photosEl = !hasSplitPhotos
+          ? renderMediaWidget({
+              key: `${section.id}-photos`,
+              title: "صور الاتحاد",
+              subtitle: "Exclusive Photos",
+              items: recentPhotos,
+              totalCount: photoMedia.length,
+              baseViewAllTo: "/library?tab=photos",
+              mediaTab: "photos",
+              tabs: photoPlaylistTabs,
+              selectedTab: selectedPhotoTab,
+              onSelectTab: setSelectedPhotoTab,
+            })
+          : null;
+        const videosEl = !hasSplitVideos
+          ? renderMediaWidget({
+              key: `${section.id}-videos`,
+              title: "فيديوهات الاتحاد",
+              subtitle: "Exclusive Videos",
+              items: recentVideos,
+              totalCount: videoMedia.length,
+              baseViewAllTo: "/library?tab=videos",
+              mediaTab: "videos",
+              tabs: videoPlaylistTabs,
+              selectedTab: selectedVideoTab,
+              onSelectTab: setSelectedVideoTab,
+              showCoverTabs: true,
+              allCoverUrl: videoMedia.find((m) => m.isFeatured)?.thumbnailUrl || videoMedia[0]?.thumbnailUrl,
+            })
+          : null;
+        if (!photosEl && !videosEl) return null;
         return (
-          <motion.section
-            key={section.id}
-            variants={itemVariants}
-            className="space-y-4"
-          >
-            <div className="flex items-center justify-between px-1">
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2">
-                  <h2 className="ds-content-heading text-lg font-bold text-slate-800 dark:text-white leading-none">
-                    {section.title || "ميديا الاتحاد"}
-                  </h2>
-                  <span className="bg-primary/10 text-primary text-[12px] font-bold px-2 py-0.5 rounded-full">
-                    {media.length}
-                  </span>
-                </div>
-                <span className="text-[12px] font-bold text-slate-400 uppercase tracking-widest mt-1">
-                  Exclusive Multimedia
-                </span>
-              </div>
-              <Link
-                to="/library?tab=videos"
-                className="ds-content-card h-8 px-4 rounded-xl ds-surface flex items-center justify-center text-[12px] font-bold text-primary hover:bg-primary hover:text-white transition-all"
-              >
-                عرض المزيد
-              </Link>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              {recentMedia.map((item, idx) => (
-                <motion.div
-                  key={item.id}
-                  whileHover={{ y: -4 }}
-                  whileTap={{ scale: 0.96 }}
-                  className={idx === 0 ? "col-span-2" : ""}
-                >
-                  <Link
-                    to={`/library?tab=${item.type === 'photo' ? 'photos' : 'videos'}`}
-                    className={`relative flex ${idx === 0 ? "aspect-[16/9]" : "aspect-square"} overflow-hidden rounded-xl shadow-sm group ds-feature-sheen`}
-                  >
-                    <SafeImage
-                      src={item.thumbnailUrl || undefined}
-                      alt={item.title}
-                      className="absolute inset-0 w-full h-full object-cover transition-all duration-700 group-hover:scale-110"
-                      width={600}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
-
-                    <div className="ds-content-card absolute top-4 right-4 h-9 w-9 rounded-lg ds-surface flex items-center justify-center text-white ring-1 ring-white/10 group-hover:bg-primary transition-colors">
-                      <span className="material-symbols-outlined !text-[18px] font-variation-settings-fill">
-                        {item.type === "video" ? "play_arrow" : "photo_library"}
-                      </span>
-                    </div>
-
-                    <div className="absolute bottom-5 left-5 right-5">
-                      {item.type === "video" && item.duration && (
-                        <span className="inline-block mb-2 text-[12px] bg-accent px-1.5 py-0.5 rounded-lg text-white font-bold tracking-tighter shadow-sm">
-                          {item.duration}
-                        </span>
-                      )}
-                      <p
-                        className={`font-bold text-white leading-tight ${idx === 0 ? "text-lg" : "text-xs"} line-clamp-2 drop-shadow-sm`}
-                      >
-                        {item.title}
-                      </p>
-                    </div>
-                  </Link>
-                </motion.div>
-              ))}
-            </div>
-          </motion.section>
+          <div className="flex flex-col" style={{ gap: `${section.spacing ?? 24}px` }}>
+            {photosEl}
+            {videosEl}
+          </div>
         );
+      }
 
       case "matches":
         if (upcomingMatches.length === 0) return null;

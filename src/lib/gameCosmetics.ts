@@ -1,11 +1,12 @@
 import { doc, runTransaction } from 'firebase/firestore';
 import { auth, db } from './firebase';
+import { BOOTSTRAP_ADMIN_UIDS } from './adminAccess';
 // Shared catalog contains no browser-only dependencies.
 // @ts-ignore JavaScript catalog is also consumed directly by the isolated game.
 import { normalizeProfile, cleanOutfit, CHARACTERS, purchaseItem } from '../../public/games/ittihadawy/lobby/catalog.js';
 export async function syncGameCosmetics(input: any = {}) {
  await auth.authStateReady();const user=auth.currentUser;if(!user)throw new Error('login-required');
- const isPrimaryAdmin=['HRDB2ppkGqOfBrat2D0xThuTkRe2','RrpMWEOls8SfFDQj4CJrLnEF5dr1'].includes(user.uid)||user.email?.toLowerCase()==='megastudiodm@gmail.com';
+ const isPrimaryAdmin=BOOTSTRAP_ADMIN_UIDS.has(user.uid);
  const localScore=Number.isFinite(Number(input?.bestScore))&&Number(input.bestScore)>=0&&Number(input.bestScore)<=2147483647?Math.floor(Number(input.bestScore)):0;
  const localCoins=Number.isFinite(Number(input?.coins))&&Number(input.coins)>=0&&Number(input.coins)<=2147483647?Math.floor(Number(input.coins)):0;
  try {

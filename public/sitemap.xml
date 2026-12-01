@@ -20,12 +20,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://itthadalextv.com/media</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://itthadalextv.com/live</loc>
     <lastmod>2026-12-01T12:35:36Z</lastmod>
     <changefreq>hourly</changefreq>
@@ -1082,7 +1076,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://itthadalextv.com/storage/migrated/26_s7e3fu1vihozs1krxdyn.jpg</image:loc>
-      <image:title>ا��مدافع محمد مصطفى ميدو في صفوف زعيم الثغر.</image:title>
+      <image:title>المدافع محمد مصطفى ميدو في صفوف زعيم الثغر.</image:title>
     </image:image>
   </url>
   <url>
@@ -1212,7 +1206,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://itthadalextv.com/storage/migrated/68_bl72ji7ckwyxesmw1xo0.png</image:loc>
-      <image:title>الاتحاد السكندري يوجه الشكر للجهاز الفني والإداري للفريق الأول ل��رة القدم</image:title>
+      <image:title>الاتحاد السكندري يوجه الشكر للجهاز الفني والإداري ل��فريق الأول لكرة القدم</image:title>
     </image:image>
   </url>
   <url>
@@ -1232,7 +1226,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://itthadalextv.com/storage/migrated/55_nxunhecjuwzmzlgszexa.jpg</image:loc>
-      <image:title>🟢 رحيل يوسف شحاتة عن صفوف سلة الاتحاد السكندري</image:title>
+      <image:title>🟢 رحيل يوسف شحاتة عن صفوف سلة الاتحاد الس��ندري</image:title>
     </image:image>
   </url>
   <url>
@@ -1252,7 +1246,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://itthadalextv.com/storage/migrated/25_arlwuqj90fm0scu3burb.jpg</image:loc>
-      <image:title>🟢محمود علاء يق��رب من تجديد عقده مع الاتحاد السكندري</image:title>
+      <image:title>🟢محمود علاء يقترب من تجديد عقده مع الاتحاد السكندري</image:title>
     </image:image>
   </url>
   <url>
@@ -1534,5 +1528,161 @@
       <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.30808-6/680794637_1364595589028034_4761834804778604858_n.jpg?_nc_cat=100&amp;ccb=1-7&amp;_nc_sid=7b2446&amp;_nc_ohc=r689Mu11cO0Q7kNvwHzACvk&amp;_nc_oc=AdqUNU7Fm6QX2FsBoC5I9l5Y7MAIpdIxoeabVIJNdk0snNEg5H2vaJfkm_gVFbuAxuM&amp;_nc_zt=23&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=CrGD4hRLjfNTPlsBlVccpg&amp;_nc_ss=7b2a8&amp;oh=00_Af46qGuMAMLonnmg0ByEVYGcoU9F9jcT4jMtDQj1xRAVrw&amp;oe=69FA5386</image:loc>
       <image:title>فريق 2007 يفوز على حرس الحدود في بطولة الجمهورية</image:title>
     </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/r8RDc728olBfb4gFigCr</loc>
+    <lastmod>2026-10-13T17:52:30Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/c3lqLeZ49IepOFEcHPhS</loc>
+    <lastmod>2026-08-14T20:41:34Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/jIsRTmt6RI3Z0vMGRTLf</loc>
+    <lastmod>2026-08-22T00:16:46Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/gZr3l4SijFrKeMIUUjLR</loc>
+    <lastmod>2026-08-13T08:58:48Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/PQbmnNS89FKPpLkm8Ki3</loc>
+    <lastmod>2026-08-14T19:29:34Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/jr5UDrFHE1jd26iKX76l</loc>
+    <lastmod>2026-08-14T18:42:09Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/juo2YlW64CWdVHGo9gRc</loc>
+    <lastmod>2026-10-13T17:52:19Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/wTYCMFxUnIF0Qu2hiwsv</loc>
+    <lastmod>2026-08-13T22:00:03Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/dD0z8HkVMsbgzTlqO39s</loc>
+    <lastmod>2026-08-14T02:18:43Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/ChVNomAAv2qA9jeTE4au</loc>
+    <lastmod>2026-08-18T15:26:08Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/8KoOcep6BgjCfmq6wRMM</loc>
+    <lastmod>2026-08-14T20:42:01Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/A4dEZ1vNlOZ2klEAMIJJ</loc>
+    <lastmod>2026-08-13T23:15:21Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/gkoS4oQExDFiaiBybp8Y</loc>
+    <lastmod>2026-08-16T20:10:34Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/hsbWZKj4al7iiKw4XFOZ</loc>
+    <lastmod>2026-08-14T22:45:30Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/Tk3YZ1grsA7XPMJsAvoC</loc>
+    <lastmod>2026-10-13T17:51:07Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/OV79i2lu8L8eT3bhos0v</loc>
+    <lastmod>2026-08-16T18:38:11Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/zMwMCQk7qRX4LhcxwPeo</loc>
+    <lastmod>2026-08-13T21:13:21Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/g6Bgtb497ZU5X6kEiQVE</loc>
+    <lastmod>2026-08-15T16:38:35Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/0y99lABkWd24v4XbygNT</loc>
+    <lastmod>2026-08-14T15:22:47Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/business/N2Pa9F9EYppcmpQw2hVZ</loc>
+    <lastmod>2026-08-14T11:19:33Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/world-fans/group/526f385a-d35e-4b99-8054-c495998f9638</loc>
+    <lastmod>2026-08-14T19:39:15Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/world-fans/group/95f9326a-f662-4c3a-8860-7efa0958807b</loc>
+    <lastmod>2026-08-17T18:07:57Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/world-fans/group/dcaa3f77-4c38-420f-bf77-cd963f337fc4</loc>
+    <lastmod>2026-08-17T18:06:15Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/world-fans/group/a9ca00a5-c431-4799-b4d6-e76ee76d7695</loc>
+    <lastmod>2026-08-14T16:51:33Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/world-fans/group/c76f80ed-9c72-4e41-9146-786649158a55</loc>
+    <lastmod>2026-08-14T18:58:45Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/world-fans/group/3648f794-8574-4ef8-869f-d2c6bf1b86b0</loc>
+    <lastmod>2026-08-14T17:14:15Z</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

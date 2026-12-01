@@ -698,7 +698,7 @@ const LivePlayer = React.memo(function LivePlayer({
             src={useProxyMode ? getProxiedIframeUrl(parsed.originalUrl || url) : (parsed.embedUrl || url)}
             className="w-full h-full border-0 flex-1 bg-white"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen; screen-wake-lock; display-capture"
-            sandbox="allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads"
+            sandbox={useProxyMode ? "allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-downloads" : "allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads"}
             allowFullScreen
             onLoad={() => setIsLoading(false)}
             onError={() => {
@@ -723,7 +723,7 @@ const LivePlayer = React.memo(function LivePlayer({
           src={useProxyMode && parsed.proxiedUrl ? parsed.proxiedUrl : parsed.embedUrl}
           className="w-full h-full border-0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen; screen-wake-lock; display-capture"
-          sandbox="allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads"
+          sandbox={useProxyMode ? "allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-scripts allow-downloads" : "allow-forms allow-modals allow-orientation-lock allow-pointer-lock allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts allow-downloads"}
           allowFullScreen
           onLoad={() => setIsLoading(false)}
           onError={() => {

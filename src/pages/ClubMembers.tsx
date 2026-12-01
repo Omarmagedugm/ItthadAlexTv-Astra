@@ -154,7 +154,7 @@ export default function ClubMembers() {
       <section className="club-portal-hero">
         <div className="club-portal-hero-copy">
           <span className="club-portal-eyebrow"><ShieldCheck size={16} aria-hidden="true" /> بوابة أعضاء الاتحاد</span>
-          <h1>كل ما يخص عضويتك، في مكان واحد</h1>
+          <h2>كل ما يخص عضويتك، في مكان واحد</h2>
           <p>{notice}</p>
           <div className="club-portal-contact">
             <a href={`tel:${hotline.split('/')[0].trim()}`} aria-label={`اتصل بالخط الساخن: ${hotline}`}>

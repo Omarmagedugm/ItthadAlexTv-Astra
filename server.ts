@@ -14,7 +14,10 @@ import multer from 'multer';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import crypto from 'crypto';
-import { GoogleGenAI } from '@google/genai';
+import { escapeHtml } from './server/htmlSafety.ts';
+import { safeFetchExternal, validateSafeExternalUrl } from './server/proxySecurity.ts';
+import { jerseyTryOnHandler } from './server/jerseyTryOnHandler.ts';
+import { fetchNewsMetadata as fetchNewsMetadataWithStatus, injectNotFoundMetaTags } from './api/news-meta.ts';
 import { MIGRATED_IMAGES_MAP } from './src/lib/migratedImagesMap.ts';
 import { fetchImageFromFirestore, saveImageToFirestoreServer } from './server/firestoreImages.ts';
 import { 
@@ -25,7 +28,7 @@ import {
   verifyDownloadUrl,
   cleanChunkSubcollections
 } from './server/firebaseStorage.ts';
-import { fetchNewsMetadata, injectNewsMetaTags } from './server/newsMetaHandler.ts';
+import { injectNewsMetaTags } from './server/newsMetaHandler.ts';
 import { generateSitemapXml, generateNewsSitemapXml } from './server/sitemapHandler.ts';
 import { authenticateUser, requireAdmin, setUserRoleInFirestore } from './server/authMiddleware.ts';
 import {
@@ -198,163 +201,7 @@ async function startServer() {
   });
 
   // AI Image Generation Endpoint for Jersey Try-On / Fan Studio (Protected: Authenticated users)
-  app.post(['/api/jersey-try-on', '/api/ai/jersey-tryon'], authenticateUser, async (req: any, res: any) => {
-    try {
-      const apiKey = process.env.GEMINI_API_KEY;
-      if (!apiKey) {
-        return res.status(400).json({ 
-          error: 'مفتاح الذكاء الاصطناعي (GEMINI_API_KEY) غير متاح حالياً في خادم التطبيق. يرجى التأكد من ضبط المفتاح في إعدادات التطبيق.' 
-        });
-      }
-
-      const { userImageBase64, jerseyImageBase64, logoImageBase64, selectedBackground, mood } = req.body;
-
-      if (!userImageBase64 || !jerseyImageBase64) {
-        return res.status(400).json({ error: 'صورة المشجع وصورة القميص مطلوبتان لتوليد الصورة.' });
-      }
-
-      const bg = selectedBackground || mood || 'room';
-
-      const backgroundDetail = bg === 'room' ? `
-SCENE: STANDING IN A WARM, AUTHENTIC "ISKANDARI FAN ROOM" (ZAEEM EL-THAGHR):
-- The background is a homey room belonging to a passionate Al Ittihad fan in Alexandria.
-- Walls decorated with many green and white flags and official Alittihad Alexandria club scarves (Etthadawy).
-- Include framed photos of club legends and newspaper clippings of famous victories.
-- Modern high-contrast lighting with a soft green ambient glow.` : 
-      bg === 'studio' ? `
-SCENE: STANDING IN A SLEEK MODERN BRANDED STUDIO:
-- Minimalist, high-end professional photo studio with a clean aesthetic.
-- A wall featuring a stylish arrangement of club articles and newspaper clippings.
-- Artistic display of Al Ittihad (Etthadawy) scarves and flags as cinematic backdrops.
-- Prominent Al Ittihad Alexandria club logo integrated into the backlit decor.
-- Clean studio shadows and professional sports photography lighting with green neon touches.` :
-      bg === 'stadium' ? `
-SCENE: STANDING ON THE PITCH OF THE ALEXANDRIA STADIUM:
-- The background is the iconic Alexandria Stadium (historic towers visible).
-- Thousands of green and white cheering fans blurred in the background.
-- Floodlights creating a dramatic evening match atmosphere.
-- The person looks like a star player posing on the grass.` :
-      `
-SCENE: CELEBRATING A "SIDI EL-BALAD" THEMED BIRTHDAY:
-- Festive atmosphere with a massive green and white Al Ittihad birthday cake.
-- Green and white balloons everywhere.
-- A "Happy Birthday" banner with the club logo.
-- The person is holding a club scarf, looking happy in a celebration setting.`;
-
-      const prompt = `Perform a professional, high-end CLOTHING REPLACEMENT and FULL-BODY SCENE TRANSFORMATION.
-
-IDENTITY PRESERVATION (ABSOLUTE): You MUST perfectly preserve the person's face, features, hair, eyes, and unique identity from "Customer Image". The face must be 100% IDENTICAL to the original. NO adjustments to facial structure.
-
-BODY POSE & FULL-BODY COMPLETION (CRITICAL): 
-1. If the "Customer Image" is a portrait or half-body, generate the rest of the body to create a full-body standing pose.
-2. Adapt the posture to fit the environment naturally (e.g., a fan's proud stance, or an athlete's pose).
-
-JERSEY & LOWER OUTFIT:
-1. UPPER BODY: Replace the person's current outfit with the EXACT Al Ittihad Alexandria (Etthadawy) green and white jersey kit provided in "Target Jersey to Wear".
-2. LOWER BODY: Complete the outfit with matching black Adidas sports pants and white Nike sneakers.
-3. FIT: Ensure realistic fabric textures, natural folds, and integrated lighting.
-4. BRANDING: Use the "Official Club Logo" as the mandatory reference for the crest/badge.
-
-${backgroundDetail}
-
-STYLE: 8k resolution, ultra-photorealistic sports/studio photography.
-
-OUTPUT: Return ONLY the transformed image.`;
-
-      const ai = new GoogleGenAI({ 
-        apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          }
-        }
-      });
-      const aiParts: any[] = [
-        { text: "Customer Image (Identity to preserve):" },
-        { inlineData: { data: userImageBase64, mimeType: 'image/jpeg' } },
-        { text: "Target Jersey to Wear:" },
-        { inlineData: { data: jerseyImageBase64, mimeType: 'image/jpeg' } }
-      ];
-
-      if (logoImageBase64) {
-        aiParts.push({ text: "Official Club Logo (Brand Reference):" });
-        aiParts.push({ inlineData: { data: logoImageBase64, mimeType: 'image/jpeg' } });
-      }
-
-      aiParts.push({ text: prompt });
-
-      // Try list of verified active image generation models
-      const modelsToTry = [
-        'gemini-2.5-flash-image',
-        'gemini-3.1-flash-image', 
-        'gemini-3.1-flash-lite-image', 
-        'gemini-3-pro-image'
-      ];
-      let response: any = null;
-      let lastError: any = null;
-
-      for (const modelName of modelsToTry) {
-        try {
-          console.log(`Generating image with model: ${modelName}`);
-          const configObj: any = {};
-          if (modelName.includes('image') || modelName.includes('imagen')) {
-            configObj.imageConfig = { aspectRatio: "3:4" };
-          }
-
-          response = await ai.models.generateContent({
-            model: modelName,
-            contents: { parts: aiParts },
-            ...(Object.keys(configObj).length > 0 ? { config: configObj } : {})
-          });
-          if (response) break;
-        } catch (err: any) {
-          console.warn(`Model ${modelName} failed:`, err?.message || err);
-          lastError = err;
-        }
-      }
-
-      if (!response) {
-        throw lastError || new Error('فشل جميع النماذج في الاستجابة.');
-      }
-
-      let generatedImageBase64 = '';
-      const candidates = response.candidates || [];
-      if (candidates.length > 0 && candidates[0].content) {
-        const parts = candidates[0].content.parts || [];
-        for (const part of parts) {
-          if (part.inlineData && part.inlineData.data) {
-            generatedImageBase64 = part.inlineData.data;
-            break;
-          }
-        }
-      }
-
-      if (!generatedImageBase64) {
-        return res.status(500).json({ 
-          error: 'الذكاء الاصطناعي لم يرجع صورة. يرجى تجربة صورة شخصية أكثر وضوحاً.' 
-        });
-      }
-
-      const fullDataUrl = `data:image/jpeg;base64,${generatedImageBase64}`;
-      return res.json({ 
-        image: fullDataUrl, 
-        imageBase64: generatedImageBase64 
-      });
-
-    } catch (error: any) {
-      console.error('Error generating image in backend:', error);
-      const errMsg = error?.message || String(error);
-      const isQuota = errMsg.includes('429') || errMsg.includes('RESOURCE_EXHAUSTED') || errMsg.includes('quota');
-      if (isQuota) {
-        return res.status(429).json({
-          error: 'يتطلب توليد الصور بالذكاء الاصطناعي حساب مفوتر (Paid Plan / Billing) في Google AI Studio لتفعيل حصة الصور. يرجى تفعيل الفوترة في إعدادات AI Studio.'
-        });
-      }
-      return res.status(500).json({ 
-        error: errMsg || 'حدث خطأ أثناء معالجة الصورة بالذكاء الاصطناعي' 
-      });
-    }
-  });
+  app.post(['/api/jersey-try-on', '/api/ai/jersey-tryon'], authenticateUser, jerseyTryOnHandler);
 
   // Serve robots.txt and llms.txt as plain text explicitly
   app.get('/robots.txt', (req, res) => {
@@ -779,16 +626,24 @@ OUTPUT: Return ONLY the transformed image.`;
   app.get('/api/image-proxy', async (req, res) => {
     try {
       const imageUrl = req.query.url as string;
-      if (!imageUrl || !imageUrl.startsWith('http')) {
+      if (!imageUrl || typeof imageUrl !== 'string' || !imageUrl.startsWith('http')) {
         return res.status(400).json({ error: 'Valid URL is required' });
       }
-      const response = await fetch(imageUrl);
+      const fetched = await safeFetchExternal(imageUrl);
+      if (!fetched) {
+        return res.status(400).json({ error: 'Invalid or blocked image URL' });
+      }
+      const { response } = fetched;
       if (!response.ok) {
         return res.status(response.status).send('Failed to fetch image');
       }
       const contentType = response.headers.get('content-type') || 'image/jpeg';
+      if (!contentType.toLowerCase().startsWith('image/') && !contentType.toLowerCase().includes('octet-stream')) {
+        return res.status(400).json({ error: 'Upstream URL did not return an image' });
+      }
       const arrayBuffer = await response.arrayBuffer();
       res.setHeader('Content-Type', contentType);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       res.send(Buffer.from(arrayBuffer));
     } catch (err: any) {
@@ -815,11 +670,10 @@ OUTPUT: Return ONLY the transformed image.`;
       }
 
       targetUrl = decodeURIComponent(targetUrl).trim();
-      if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-        return res.status(400).json({ error: 'Invalid URL. Only http and https protocols are supported' });
+      const parsedTarget = await validateSafeExternalUrl(targetUrl);
+      if (!parsedTarget) {
+        return res.status(400).json({ error: 'Invalid or blocked stream URL' });
       }
-
-      const parsedTarget = new URL(targetUrl);
       const customReferer = (req.query.referer as string) || parsedTarget.origin + '/';
       const customOrigin = (req.query.origin as string) || parsedTarget.origin;
       const customUa = (req.query.ua as string) || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
@@ -838,11 +692,14 @@ OUTPUT: Return ONLY the transformed image.`;
         fetchHeaders['Range'] = req.headers.range;
       }
 
-      const response = await fetch(targetUrl, {
+      const fetched = await safeFetchExternal(parsedTarget.href, {
         method: req.method === 'HEAD' ? 'HEAD' : 'GET',
         headers: fetchHeaders,
-        redirect: 'follow',
-      });
+      }, 4, 20000);
+      if (!fetched) {
+        return res.status(400).json({ error: 'Blocked redirect or unreachable stream URL' });
+      }
+      const { response, finalUrl } = fetched;
 
       if (!response.ok && response.status !== 206) {
         console.warn(`[M3U Proxy] Origin server returned status ${response.status} for ${targetUrl}`);
@@ -959,27 +816,32 @@ OUTPUT: Return ONLY the transformed image.`;
 
     try {
       const url = req.query.url as string;
-      if (!url || !url.startsWith('http')) {
+      if (!url || typeof url !== 'string' || !url.startsWith('http')) {
         return res.status(400).send('Invalid url parameter');
       }
       const targetUrl = decodeURIComponent(url).trim();
-      const parsed = new URL(targetUrl);
-      const resp = await fetch(targetUrl, {
+      const parsed = await validateSafeExternalUrl(targetUrl);
+      if (!parsed) {
+        return res.status(400).send('Invalid or blocked url parameter');
+      }
+      const fetched = await safeFetchExternal(parsed.href, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
           'Referer': parsed.origin + '/',
           'Origin': parsed.origin,
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
         },
-        redirect: 'follow'
       });
-      
-      const finalUrl = resp.url || targetUrl;
+      if (!fetched) {
+        return res.status(400).send('Blocked redirect or unreachable URL');
+      }
+      const { response: resp, finalUrl } = fetched;
       const contentType = resp.headers.get('content-type') || '';
       
       // If the URL returned binary or non-HTML (e.g. video/audio), pass through
       if (!contentType.includes('text/html')) {
         res.setHeader('Content-Type', contentType || 'application/octet-stream');
+        res.setHeader('X-Content-Type-Options', 'nosniff');
         if (resp.body) {
           return Readable.fromWeb(resp.body as any).pipe(res);
         }
@@ -994,7 +856,7 @@ OUTPUT: Return ONLY the transformed image.`;
       html = html.replace(/(?:top|window\.top)\.location\.href\s*=\s*(?:self|window\.self)\.location\.href/gi, '/* framebuster bypassed */');
 
       // Inject base tag so relative links, images, stylesheets, scripts load from original site
-      const baseTag = `<base href="${finalUrl}">`;
+      const baseTag = `<base href="${escapeHtml(finalUrl)}">`;
       if (html.includes('<head>')) {
         html = html.replace('<head>', `<head>${baseTag}`);
       } else if (html.includes('<head ')) {
@@ -1006,7 +868,8 @@ OUTPUT: Return ONLY the transformed image.`;
       }
 
       res.removeHeader('X-Frame-Options');
-      res.removeHeader('Content-Security-Policy');
+      res.setHeader('Content-Security-Policy', 'sandbox allow-scripts allow-forms allow-popups allow-presentation');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.send(html);
     } catch (e: any) {
@@ -1052,25 +915,46 @@ OUTPUT: Return ONLY the transformed image.`;
         return res.redirect(301, `/news/${cleanId}`);
       }
 
-      const meta = await fetchNewsMetadata(id);
-      if (!meta) {
+      const fetchResult = await fetchNewsMetadataWithStatus(id);
+      if (fetchResult.status === 'upstream_error') {
         return next();
       }
 
-      const possibleIndexPaths = [
-        path.join(distPath, 'index.html'),
-        path.join(process.cwd(), 'index.html'),
-        ...(typeof __dirname !== 'undefined' ? [path.join(__dirname, 'index.html')] : [])
-      ];
+      if (!isProduction && !viteReady && !viteFailed) {
+        await viteInitPromise;
+      }
+
+      const possibleIndexPaths = !isProduction
+        ? [
+            path.join(process.cwd(), 'index.html'),
+            path.join(distPath, 'index.html'),
+            ...(typeof __dirname !== 'undefined' ? [path.join(__dirname, 'index.html')] : [])
+          ]
+        : [
+            path.join(distPath, 'index.html'),
+            path.join(process.cwd(), 'index.html'),
+            ...(typeof __dirname !== 'undefined' ? [path.join(__dirname, 'index.html')] : [])
+          ];
       const indexPath = possibleIndexPaths.find(p => fs.existsSync(p));
       if (!indexPath) {
         return next();
       }
 
-      const html = fs.readFileSync(indexPath, 'utf8');
+      let baseHtml = fs.readFileSync(indexPath, 'utf8');
+      if (!isProduction && viteInstance) {
+        baseHtml = await viteInstance.transformIndexHtml(req.originalUrl, baseHtml);
+      }
+
+      if (fetchResult.status === 'not_found') {
+        const notFoundHtml = injectNotFoundMetaTags(baseHtml);
+        res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
+        return res.send(notFoundHtml);
+      }
+
+      const meta = fetchResult.meta;
       const canonicalUrl = `https://itthadalextv.com/news/${encodeURIComponent(meta.id)}`;
 
-      const enrichedHtml = injectNewsMetaTags(html, meta, canonicalUrl);
+      const enrichedHtml = injectNewsMetaTags(baseHtml, meta, canonicalUrl);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.send(enrichedHtml);
     } catch (e) {
@@ -1126,7 +1010,7 @@ OUTPUT: Return ONLY the transformed image.`;
     const SPA_PATH_PATTERN = new RegExp(
       '^\\/(?:' +
         [
-          'auth', 'admin', 'profile', 'bookmarks', 'library', 'jersey-tryon',
+          'auth', 'admin', 'profile', 'bookmarks', 'offline-reads', 'library', 'jersey-tryon',
           'compress', 'compress-images', 'image-compressor',
           'store', 'game', 'games\\/ittihadawy', 'history',
           'news(?:\\/[^/]+(?:\\/[^/]+)?)?', 'media', 'live', 'matches',
@@ -1136,7 +1020,7 @@ OUTPUT: Return ONLY the transformed image.`;
           'world-fans(?:\\/group\\/[^/]+)?', 'world-association',
           'services(?:\\/education)?', 'public-services',
           'education(?:-services)?', 'social(?:-media)?', 'facebook',
-          'page\\/[^/]+', 'privacy(?:-policy)?', 'terms',
+          'page\\/[^/]+', 'privacy(?:-policy)?', 'terms', 'data-deletion', 'user-data-deletion',
         ].join('|') +
         ')?$'
     );

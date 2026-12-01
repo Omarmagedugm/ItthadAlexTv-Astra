@@ -111,7 +111,7 @@ function injectArticleBody(html: string, meta: NewsMeta): string {
     ...paragraphs.map(p => `<p style="margin:0 0 10px">${escapeHtml(p)}</p>`),
     '</article>'
   ].filter(Boolean).join('');
-  return html.replace(/<div id="root">[\s\S]*<\/div>(?=\s*<\/body>)/i, () => `<div id="root">${article}</div>`);
+  return html.replace(/<div id="root">[\s\S]*?(?=<\/div>\s*(?:<script|<\/body>))<\/div>/i, () => `<div id="root">${article}</div>`);
 }
 
 export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: string): string {
@@ -119,8 +119,9 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
 
   const siteOrigin = 'https://itthadalextv.com';
   const siteName = 'قناة الاتحاد السكندري';
-  const title = meta.title || siteName;
-  const desc = meta.summary || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر وسيد البلد';
+  const title = (meta.title || siteName).replace(/\s+/g, ' ').trim();
+  const titleTag = title.includes(siteName) ? title : `${title} | ${siteName}`;
+  const desc = (meta.summary || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر وسيد البلد').replace(/\s+/g, ' ').trim();
   let image = meta.image || '/icon.png';
 
   // If relative image, ensure absolute URL
@@ -133,7 +134,7 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
   let result = html;
 
   // 1. Replace <title>
-  result = result.replace(/<title>.*?<\/title>/i, () => `<title>${escapeHtml(title)} | ${siteName}</title>`);
+  result = result.replace(/<title>.*?<\/title>/i, () => `<title>${escapeHtml(titleTag)}</title>`);
 
   // 2. Inject or replace canonical link
   if (result.includes('rel="canonical"')) {

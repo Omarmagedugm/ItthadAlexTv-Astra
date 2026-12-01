@@ -66,6 +66,7 @@ const EducationService = safeLazy(() => import('./pages/EducationService'));
 const PrivacyPolicy = safeLazy(() => import('./pages/PrivacyPolicy'));
 const TermsOfService = safeLazy(() => import('./pages/TermsOfService'));
 const UserDataDeletion = safeLazy(() => import('./pages/UserDataDeletion'));
+const OfflineReads = safeLazy(() => import('./pages/OfflineReads'));
 
 function safeOptionalLazy<T extends React.ComponentType<any>>(
   factory: () => Promise<{ default: T }>
@@ -107,6 +108,34 @@ function VercelAnalytics() {
 
 function PageLoader() {
   return <div role="status" aria-live="polite" className="flex min-h-32 items-center justify-center text-xs font-light text-slate-500">جاري تحميل المحتوى…</div>;
+}
+
+function NotFoundPage() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    updateClientSEO({
+      title: 'الصفحة غير موجودة',
+      description: 'عذراً، الصفحة المطلوبة غير موجودة في منصة قناة الاتحاد السكندري.',
+      noindex: true,
+    });
+  }, []);
+
+  return (
+    <main dir="rtl" className="mx-auto flex min-h-[65vh] max-w-lg flex-col items-center justify-center gap-4 p-6 text-center">
+      <div className="text-5xl font-black text-primary">404</div>
+      <h1 className="text-xl font-bold text-slate-900 dark:text-white">الصفحة غير موجودة</h1>
+      <p className="text-sm text-slate-500 dark:text-slate-400">
+        الرابط الذي تحاول الوصول إليه غير موجود أو تم نقله.
+      </p>
+      <button
+        type="button"
+        onClick={() => navigate('/', { replace: true })}
+        className="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-primary-dark transition-colors"
+      >
+        العودة إلى الرئيسية
+      </button>
+    </main>
+  );
 }
 
 interface ErrorBoundaryProps {
@@ -540,7 +569,7 @@ function GlobalSEOSynchronizer() {
       return;
     }
 
-    const noindexPaths = ['/admin', '/auth', '/profile', '/bookmarks', '/jersey-tryon'];
+    const noindexPaths = ['/admin', '/auth', '/profile', '/bookmarks', '/jersey-tryon', '/offline-reads'];
     const isNoIndex = noindexPaths.some(p => pathname === p || pathname.startsWith(p + '/'));
 
     if (isNoIndex) {
@@ -637,6 +666,7 @@ function GlobalSEOSynchronizer() {
       '/library': {
         title: 'مكتبة نادي الاتحاد السكندري – الأناشيد والكتب والأرشيف',
         description: 'استمع لأناشيد وأهازيج جماهير الاتحاد السكندري وتصفح الكتب والوثائق والأرشيف الثقافي والتاريخي لنادي سيد البلد.',
+        canonical: '/library',
         pageType: 'CollectionPage'
       },
       '/social': {
@@ -660,6 +690,7 @@ function GlobalSEOSynchronizer() {
       '/store': {
         title: 'متجر جماهير الاتحاد السكندري',
         description: 'تصفح منتجات وتيشيرتات وإكسسوارات جماهير نادي الاتحاد السكندري الرسمية بأفضل جودة.',
+        canonical: '/store',
         pageType: 'CollectionPage'
       },
       '/game': {
@@ -719,8 +750,22 @@ function GlobalSEOSynchronizer() {
         })
       });
     } else {
+      const dynamicPatterns = [
+        /^\/club-members\/discounts\/[^/]+$/,
+        /^\/discounts\/[^/]+$/,
+        /^\/business\/[^/]+$/,
+        /^\/world-fans\/group\/[^/]+$/,
+        /^\/page\/[^/]+$/,
+        /^\/services\/education$/,
+        /^\/education(?:-services)?$/,
+        /^\/club-members\/discounts$/,
+        /^\/games\/ittihadawy$/,
+        /^\/leaderboard$/,
+      ];
+      const isKnownDynamic = dynamicPatterns.some((re) => re.test(pathname));
       updateClientSEO({
-        canonicalUrl: pathname
+        canonicalUrl: pathname,
+        noindex: !isKnownDynamic,
       });
     }
   }, [location.pathname]);
@@ -804,7 +849,8 @@ function GlobalSEOSynchronizer() {
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="/data-deletion" element={<UserDataDeletion />} />
             <Route path="/user-data-deletion" element={<UserDataDeletion />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/offline-reads" element={<OfflineReads />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </MainContentWrapper>
       </PullToRefresh>

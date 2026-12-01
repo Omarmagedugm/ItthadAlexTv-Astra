@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore, EducationVideo } from '../store';
 import { auth, db } from '../lib/firebase';
+import { canAccessAdmin } from '../lib/adminAccess';
 import { collection, addDoc, serverTimestamp, doc, updateDoc, increment } from 'firebase/firestore';
 import toast from 'react-hot-toast';
 import {
@@ -32,8 +33,7 @@ export default function EducationService() {
   const [activeVideo, setActiveVideo] = useState<EducationVideo | null>(null);
   const [likedVideos, setLikedVideos] = useState<Record<string, boolean>>({});
 
-  const isDev = auth.currentUser?.email === 'copyrightofficialco@gmail.com' || auth.currentUser?.email === 'omarmagedugm@ittihad.club';
-  const isAdmin = (profile?.role === 'admin' || profile?.role === 'moderator' || (profile?.roles && (profile.roles.includes('admin') || profile.roles.includes('moderator')))) || isDev;
+  const isAdmin = canAccessAdmin(profile);
 
   // Categories list
   const categories = ['الكل', ...Array.from(new Set(educationVideos.map(v => v.category).filter(Boolean)))];
@@ -151,9 +151,9 @@ export default function EducationService() {
               <GraduationCap className="w-3.5 h-3.5" />
               <span>محتوى تعليمي مجاني 100%</span>
             </div>
-            <h1 className="ds-content-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
+            <h2 className="ds-content-heading text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
               منصة التعليم والتطوير 🎓
-            </h1>
+            </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-bold leading-relaxed">
               دورات وشروحات يوتيوب مجانية مختارة بعناية لتأهيل وتطوير مهارات شباب الإسكندرية وجمهور الاتحاد السكندري 💚
             </p>

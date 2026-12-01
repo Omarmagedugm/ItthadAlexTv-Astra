@@ -28,7 +28,7 @@ export default function TermsOfService() {
           <div className="inline-flex items-center justify-center p-3 bg-accent/10 rounded-lg mb-2">
             <FileText className="text-accent w-8 h-8" />
           </div>
-          <h1 className="ds-content-heading text-3xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">شروط الخدمة / Terms of Service</h1>
+          <h2 className="ds-content-heading text-3xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">شروط الخدمة / Terms of Service</h2>
           <p className="text-slate-500 dark:text-slate-400 font-bold">آخر تحديث: {new Date().toLocaleDateString('ar-EG')}</p>
         </motion.div>
 

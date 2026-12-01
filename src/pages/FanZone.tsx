@@ -39,6 +39,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType, uploadImage } from '../lib/firebase';
+import { BOOTSTRAP_ADMIN_UIDS, canAccessAdmin } from '../lib/adminAccess';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import toast from 'react-hot-toast';
@@ -96,9 +97,7 @@ export default function FanZone() {
   }, [postAuthorKey]);
   
   // High-level admin check
-  const isOmar = auth.currentUser?.email === 'omarmagedugm@ittihad.club';
-  const isDev = auth.currentUser?.email === 'copyrightofficialco@gmail.com';
-  const isAdmin = profile.role === 'admin' || isOmar || isDev;
+  const isAdmin = canAccessAdmin(profile);
 
   const isPastPredictionDeadline = (match?: { timeTbd?: boolean; date?: string } | null) => {
     if (isMatchTimeTbd(match)) return false;
@@ -451,7 +450,11 @@ export default function FanZone() {
         where('userId', '==', auth.currentUser.uid),
         where('postId', '==', post.id)
       );
-      // For simplicity, we just add it. In a real app we'd toggle.
+      const existing = await getDocs(q);
+      if (!existing.empty) {
+        toast('هذا المنشور محفوظ بالفعل في المفضلة');
+        return;
+      }
       await addDoc(collection(db, 'bookmarks'), {
         userId: auth.currentUser.uid,
         postId: post.id,
@@ -975,7 +978,7 @@ export default function FanZone() {
                         const displayName = postUser?.name || post.userName;
                         const tier = postUser?.tier || post.userTier || (post as any).tier || 'new';
                         const role = postUser?.role || 'user';
-                        const isManagement = role === 'admin' || post.userId === 'omarmagedugm' || post.userId === 'copyrightofficialco';
+                        const isManagement = canAccessAdmin({ uid: post.userId, role, roles: postUser?.roles }) || BOOTSTRAP_ADMIN_UIDS.has(post.userId);
 
                         return (
                           <>

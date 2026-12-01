@@ -135,7 +135,7 @@ const JerseyTryOn: React.FC = () => {
   };
 
   const compressImage = async (dataUrl: string): Promise<string> => {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
@@ -157,6 +157,7 @@ const JerseyTryOn: React.FC = () => {
         // Lower quality (0.6) significantly reduces bandwidth and token usage
         resolve(canvas.toDataURL('image/jpeg', 0.6).split(',')[1]);
       };
+      img.onerror = () => reject(new Error('تعذر قراءة الصورة المختارة'));
       img.src = dataUrl;
     });
   };
@@ -251,11 +252,16 @@ const JerseyTryOn: React.FC = () => {
         }
       }
 
-      // Call server API
+      // Call server API with authenticated Bearer token
+      const idToken = await auth.currentUser?.getIdToken();
+      if (!idToken) {
+        throw new Error('يرجى تسجيل الدخول أولاً لاستخدام استوديو الذكاء الاصطناعي.');
+      }
       const apiResponse = await fetch('/api/jersey-try-on', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`,
         },
         body: JSON.stringify({
           userImageBase64,
@@ -427,9 +433,9 @@ const JerseyTryOn: React.FC = () => {
               <Sparkles size={16} />
               <span className="text-sm font-bold tracking-wider">استوديو نادي الاتحاد بالذكاء الاصطناعي</span>
             </motion.div>
-            <h1 className="ds-content-heading text-4xl md:text-6xl font-bold text-slate-900 dark:text-white leading-tight">
+            <h2 className="ds-content-heading text-4xl md:text-6xl font-bold text-slate-900 dark:text-white leading-tight">
               كن جزءاً من <span className="text-primary italic">عظمة سيد البلد</span>
-            </h1>
+            </h2>
             <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto text-lg">
               ارفع صورتك واختر قميص النادي، ودع الذكاء الاصطناعي يضعك في قلب معقل زعيم الثغر بأجواء إسكندرانية خالصة
             </p>

@@ -23,7 +23,7 @@ export { DEFAULT_SECTION_FLAGS };
 
 export interface HomeSection {
   id: string;
-  type: 'welcome_intro' | 'welcome_matches' | 'welcome_links' | 'welcome_explore' | 'welcome_feed' | 'hero' | 'matches' | 'news' | 'media' | 'history' | 'stadiums' | 'store' | 'polls' | 'live' | 'custom' | 'widget' | 'city' | 'ads' | 'advertise' | 'image' | 'ai_banner' | 'tickets' | 'club_members' | 'club_members_ad' | 'club_members_banner' | 'business' | 'business_directory' | 'ittihad_business' | 'social' | 'social_media' | 'world_fans' | 'world_association' | 'video' | 'video_embed' | 'youtube' | 'facebook' | 'services' | 'public_services' | 'game';
+  type: 'welcome_intro' | 'welcome_matches' | 'welcome_links' | 'welcome_explore' | 'welcome_feed' | 'hero' | 'matches' | 'news' | 'media' | 'media_photos' | 'media_videos' | 'history' | 'stadiums' | 'store' | 'polls' | 'live' | 'custom' | 'widget' | 'city' | 'ads' | 'advertise' | 'image' | 'ai_banner' | 'tickets' | 'club_members' | 'club_members_ad' | 'club_members_banner' | 'business' | 'business_directory' | 'ittihad_business' | 'social' | 'social_media' | 'world_fans' | 'world_association' | 'video' | 'video_embed' | 'youtube' | 'facebook' | 'services' | 'public_services' | 'game';
   title?: string;
   subtitle?: string;
   active: boolean;
@@ -1129,7 +1129,8 @@ export const useAppStore = create<AppState>()(
         { id: 'club_members', type: 'club_members', active: true, order: 1.2, title: 'بوابة الأعضاء والأنشطة' },
         { id: 'city', type: 'city', active: true, order: 1.5, title: 'عروس البحر المتوسط' },
         { id: 'news', type: 'news', active: true, order: 2 },
-        { id: 'media', type: 'media', active: true, order: 3 },
+        { id: 'media_photos', type: 'media_photos', active: true, order: 3, title: 'صور الاتحاد' },
+        { id: 'media_videos', type: 'media_videos', active: true, order: 3.5, title: 'فيديوهات الاتحاد' },
         { id: 'polls', type: 'polls', active: true, order: 4 },
         { id: 'history', type: 'history', active: true, order: 5 },
         { id: 'advertise', type: 'advertise', active: true, order: 10 },

@@ -309,7 +309,7 @@ export default function Live() {
 
   const resolveCurrentUserName = () => {
     const uid = auth.currentUser?.uid;
-    const storeUser = uid ? users[uid] : undefined;
+    const storeUser = uid ? users.find((u) => u.uid === uid) : undefined;
     const candidates = [
       profile?.name,
       storeUser?.name,
@@ -334,10 +334,12 @@ export default function Live() {
     const messageText = chatMessage.trim();
     setChatMessage(''); // Clear immediately for UX
 
+    const currentUid = auth.currentUser.uid;
+    const storeAvatar = users.find((u) => u.uid === currentUid)?.avatar;
     const resolvedAuthorName = resolveCurrentUserName();
     const resolvedAuthorAvatar =
       (profile?.avatar && profile.avatar !== '/guest-fan-avatar.svg' ? profile.avatar : '') ||
-      users[auth.currentUser.uid]?.avatar ||
+      storeAvatar ||
       auth.currentUser.photoURL ||
       '';
 
@@ -424,7 +426,7 @@ export default function Live() {
   const isCurrentChannelHidden = isStreamHidden(currentStream) || (visibleChannels.length > 0 && !visibleChannels.some(c => c.id === selectedSport));
 
   return (
-    <div className="flex-1 w-full min-h-screen bg-background-light dark:bg-background-dark pb-28 lg:pb-12">
+    <main className="flex-1 w-full min-h-screen bg-background-light dark:bg-background-dark pb-28 lg:pb-12">
       <div className="max-w-7xl mx-auto px-2 sm:px-4 lg:px-8 py-3 lg:py-6">
         
         {/* Main Grid: Desktop 2-column layout, Mobile single column */}
@@ -634,9 +636,9 @@ export default function Live() {
               <div className="ds-content-card bg-white/80 dark:bg-card-dark/80 backdrop-blur-xl rounded-lg lg:rounded-xl p-4 lg:p-5 border border-white/40 dark:border-white/10 shadow-lg shadow-black/5 dark:shadow-black/20">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
-                    <h1 className="ds-content-heading text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    <h2 className="ds-content-heading text-base sm:text-lg font-bold text-slate-900 dark:text-white">
                       {currentStream?.title || `بث مباشر: ${getSportTitle()}`}
-                    </h1>
+                    </h2>
                   </div>
                 </div>
               </div>
@@ -793,6 +795,6 @@ export default function Live() {
         </div>
 
       </div>
-    </div>
+    </main>
   );
 }

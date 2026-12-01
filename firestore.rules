@@ -422,7 +422,7 @@ service cloud.firestore {
     }
     match /radio_comments/{commentId} {
       allow read: if true;
-      allow create: if isSignedIn();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
       allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
@@ -503,8 +503,8 @@ service cloud.firestore {
     // Fan Comments (General/Standalone)
     match /fan_comments/{commentId} {
       allow read: if true;
-      allow create: if isSignedIn();
-      allow delete: if isAdmin();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
     // News Categories & Layouts

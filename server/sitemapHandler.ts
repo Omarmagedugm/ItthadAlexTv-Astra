@@ -237,11 +237,87 @@ export async function fetchPublishedNewsForSitemap(): Promise<SitemapArticle[]> 
   });
 }
 
+async function fetchCollectionIdsForSitemap(
+  collectionId: string,
+  filterFn: (fields: Record<string, any>) => boolean = () => true
+): Promise<Array<{ id: string; lastmod?: string }>> {
+  const config = getFirebaseConfig();
+  if (!config.projectId || !config.apiKey) return [];
+  const dbId = config.firestoreDatabaseId || '(default)';
+  const url = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents:runQuery?key=${config.apiKey}`;
+  const queryBody = JSON.stringify({
+    structuredQuery: {
+      from: [{ collectionId }],
+      limit: 500
+    }
+  });
+
+  return new Promise((resolve) => {
+    const req = https.request(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(queryBody)
+        },
+        timeout: 5000
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          return resolve([]);
+        }
+        let raw = '';
+        res.on('data', (chunk) => (raw += chunk));
+        res.on('end', () => {
+          try {
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list)) return resolve([]);
+            const results: Array<{ id: string; lastmod?: string }> = [];
+            for (const item of list) {
+              if (!item.document) continue;
+              const doc = item.document;
+              const fields = doc.fields || {};
+              if (!filterFn(fields)) continue;
+              const docId = (doc.name || '').split('/').pop() || '';
+              if (!docId) continue;
+              const slugVal = fields.slug?.stringValue?.trim();
+              results.push({
+                id: collectionId === 'custom_pages' && slugVal ? slugVal : docId,
+                lastmod: fields.updatedAt?.stringValue || fields.createdAt?.stringValue || doc.updateTime || doc.createTime
+              });
+            }
+            resolve(results);
+          } catch {
+            resolve([]);
+          }
+        });
+      }
+    );
+    req.on('error', () => resolve([]));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve([]);
+    });
+    req.write(queryBody);
+    req.end();
+  });
+}
+
 /**
  * Generates the full dynamic sitemap.xml according to standard Sitemap Protocol 0.9.
  */
 export async function generateSitemapXml(): Promise<string> {
-  const articles = await fetchPublishedNewsForSitemap();
+  const [articles, businesses, worldGroups, customPages] = await Promise.all([
+    fetchPublishedNewsForSitemap(),
+    fetchCollectionIdsForSitemap('businesses', (f) => f.status?.stringValue === 'approved'),
+    fetchCollectionIdsForSitemap('world_groups', (f) => {
+      const s = f.status?.stringValue;
+      return (s === 'approved' || s === 'official' || s === 'community' || !s) && f.active?.booleanValue !== false;
+    }),
+    fetchCollectionIdsForSitemap('custom_pages', (f) => f.active?.booleanValue !== false && Boolean(f.slug?.stringValue))
+  ]);
   const latestNewsDate = articles.length > 0 && articles[0].date ? formatW3CDate(articles[0].date) : formatW3CDate();
 
   // Core public indexable pages on the website
@@ -249,7 +325,6 @@ export async function generateSitemapXml(): Promise<string> {
     { path: '/', priority: '1.0', changefreq: 'hourly', lastmod: latestNewsDate },
     { path: '/news', priority: '0.9', changefreq: 'hourly', lastmod: latestNewsDate },
     { path: '/matches', priority: '0.8', changefreq: 'daily', lastmod: latestNewsDate },
-    { path: '/media', priority: '0.8', changefreq: 'daily', lastmod: latestNewsDate },
     { path: '/live', priority: '0.8', changefreq: 'hourly', lastmod: latestNewsDate },
     { path: '/history', priority: '0.7', changefreq: 'monthly', lastmod: '2026-09-01T00:00:00Z' },
     { path: '/fanzone', priority: '0.7', changefreq: 'daily', lastmod: latestNewsDate },
@@ -304,6 +379,34 @@ export async function generateSitemapXml(): Promise<string> {
       xml += `    </image:image>\n`;
     }
 
+    xml += `  </url>\n`;
+  }
+
+  // 3. Approved Businesses, World Fan Groups, and Custom Pages
+  for (const biz of businesses) {
+    xml += `  <url>\n`;
+    xml += `    <loc>${SITE_ORIGIN}/business/${encodeURIComponent(biz.id)}</loc>\n`;
+    if (biz.lastmod) xml += `    <lastmod>${formatW3CDate(biz.lastmod)}</lastmod>\n`;
+    xml += `    <changefreq>weekly</changefreq>\n`;
+    xml += `    <priority>0.6</priority>\n`;
+    xml += `  </url>\n`;
+  }
+
+  for (const grp of worldGroups) {
+    xml += `  <url>\n`;
+    xml += `    <loc>${SITE_ORIGIN}/world-fans/group/${encodeURIComponent(grp.id)}</loc>\n`;
+    if (grp.lastmod) xml += `    <lastmod>${formatW3CDate(grp.lastmod)}</lastmod>\n`;
+    xml += `    <changefreq>weekly</changefreq>\n`;
+    xml += `    <priority>0.6</priority>\n`;
+    xml += `  </url>\n`;
+  }
+
+  for (const page of customPages) {
+    xml += `  <url>\n`;
+    xml += `    <loc>${SITE_ORIGIN}/page/${encodeURIComponent(page.id)}</loc>\n`;
+    if (page.lastmod) xml += `    <lastmod>${formatW3CDate(page.lastmod)}</lastmod>\n`;
+    xml += `    <changefreq>monthly</changefreq>\n`;
+    xml += `    <priority>0.5</priority>\n`;
     xml += `  </url>\n`;
   }
 

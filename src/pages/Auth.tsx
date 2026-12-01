@@ -259,11 +259,11 @@ export default function Auth() {
              {(appSettings.logoType || 'image') === 'image' ? (
                 <img src={getOptimizedImage(appSettings.appLogo, 200) || undefined} onError={(e) => { e.currentTarget.src = '/icon.png'; }} alt="Logo" className="h-20 w-20 object-contain drop-shadow-sm" referrerPolicy="no-referrer" />
              ) : (
-                <h1 className="ds-content-heading text-4xl font-bold text-primary-dark drop-shadow-sm">{appSettings.logoText}</h1>
+                <h2 className="ds-content-heading text-4xl font-bold text-primary-dark drop-shadow-sm">{appSettings.logoText}</h2>
              )}
              <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full -z-10"></div>
           </div>
-          <h1 className="ds-content-heading text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{appSettings.appName}</h1>
+          <h2 className="ds-content-heading text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{appSettings.appName}</h2>
           <p className="ds-auth-description">نادي واحد. جمهور واحد.<br/>وحكاية تجمعنا كل يوم.</p><span className="ds-auth-signature">ITTIHAD ALEX TV</span>
         </div>
 

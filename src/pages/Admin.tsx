@@ -2492,11 +2492,10 @@ export default function Admin() {
     if (!window.confirm(`هل أنت متأكد من حذف العضو "${member.name || member.email}" نهائياً من التطبيق؟`)) return;
     
     const memberId = member.uid || member.id;
-    useAppStore.getState().deleteUser(memberId);
-    toast.success('تم حذف العضو بنجاح 🗑️');
-
     try {
       await deleteDoc(doc(db, 'users', memberId));
+      useAppStore.getState().deleteUser(memberId);
+      toast.success('تم حذف العضو بنجاح 🗑️');
       logAdminActivity({
         action: 'delete',
         collectionName: 'users',
@@ -2507,7 +2506,8 @@ export default function Admin() {
         details: `تم حذف العضو "${member.name}" بواسطة ${profile.name || auth.currentUser?.email || 'مشرف'}`
       }).catch(() => {});
     } catch (err) {
-      console.warn('Firestore user delete note:', err);
+      handleFirestoreError(err, OperationType.DELETE, `users/${memberId}`);
+      toast.error('تعذر حذف العضو من قاعدة البيانات (تأكد من امتلاك صلاحية المشرف الكاملة)');
     }
   };
 
@@ -2829,9 +2829,9 @@ export default function Admin() {
         {/* Main Content */}
         <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto max-w-[1600px] w-full mx-auto pb-32 lg:pb-16">
         <div className="admin-page-actions flex items-center justify-between mb-4">
-          <h1 className="ds-content-heading text-xl font-bold text-slate-900 dark:text-white">
+          <h2 className="ds-content-heading text-xl font-bold text-slate-900 dark:text-white">
             {ADMIN_SECTIONS.find(section => section.id === activeTab)?.title || 'لوحة التحكم'}
-          </h1>
+          </h2>
           <div className="flex items-center gap-2">
             {activeTab === 'matches' && (
               <button 
@@ -5314,9 +5314,9 @@ export default function Admin() {
                        </span>
                      </div>
                    ) : (
-                     <h1 className="ds-content-heading text-3xl font-bold text-primary-dark dark:text-white drop-shadow-md mb-2">
+                     <div className="ds-content-heading text-3xl font-bold text-primary-dark dark:text-white drop-shadow-md mb-2">
                        {formData.logoText || appSettings.logoText || 'شعار الموقع'}
-                     </h1>
+                     </div>
                    )}
                 </div>
               </div>

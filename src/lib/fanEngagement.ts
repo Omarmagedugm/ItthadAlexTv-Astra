@@ -356,7 +356,10 @@ export function calculateUserEngagement(
   // 4. Polls Votes
   let pollsPoints = 0;
   polls.forEach(poll => {
-    if (poll.votes && uid && (poll.votes[uid] !== undefined || (poll.votes as any)[email])) {
+    const votedInList = Array.isArray(poll.voters) && uid && poll.voters.includes(uid);
+    const votedInChoices = Boolean(poll.voterChoices && uid && poll.voterChoices[uid] !== undefined);
+    const votedLegacy = Boolean(poll.votes && uid && (poll.votes[uid] !== undefined || (email && (poll.votes as any)[email] !== undefined)));
+    if (votedInList || votedInChoices || votedLegacy) {
       pollsPoints += 15; // 15 pts per poll vote
     }
   });

@@ -107,6 +107,7 @@ export async function loadAllCachedCollections(): Promise<{
   stadiums?: any[];
   fanPosts?: any[];
   sidebarMenuItems?: any[];
+  customPages?: any[];
 }> {
   try {
     const keys = [
@@ -130,7 +131,8 @@ export async function loadAllCachedCollections(): Promise<{
       'historyEvents',
       'stadiums',
       'fanPosts',
-      'sidebarMenuItems'
+      'sidebarMenuItems',
+      'customPages'
     ];
 
     const results: Record<string, any> = {};

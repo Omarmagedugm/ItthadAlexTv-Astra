@@ -175,7 +175,8 @@ html.dark{--ds-bg:#072418;--ds-surface:#0d3324;--ds-soft:#134230;--ds-line:#1f54
   font-weight: 800;
   letter-spacing: .03em;
 }
-.club-portal-hero-copy h1 {
+.club-portal-hero-copy h1,
+.club-portal-hero-copy h2 {
   max-width: 670px;
   margin: 16px 0 10px;
   color: #fff;
@@ -370,7 +371,8 @@ html.dark{--ds-bg:#072418;--ds-surface:#0d3324;--ds-soft:#134230;--ds-line:#1f54
 }
 .history-hero-copy { max-width: 690px; }
 .history-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: #f0d58f; font-size: 11px; font-weight: 800; }
-.history-hero h1 { margin: 17px 0 10px; color: #fff; font-size: clamp(34px, 5vw, 58px); line-height: 1.35; font-weight: 850; }
+.history-hero h1,
+.history-hero h2 { margin: 17px 0 10px; color: #fff; font-size: clamp(34px, 5vw, 58px); line-height: 1.35; font-weight: 850; }
 .history-hero-copy > p { max-width: 570px; color: rgba(255,255,255,.78); font-size: 14px; line-height: 2; }
 .history-hero-action {
   display: inline-flex;
@@ -524,7 +526,8 @@ html.dark{--ds-bg:#072418;--ds-surface:#0d3324;--ds-soft:#134230;--ds-line:#1f54
   .club-portal { padding-top: 8px; }
   .club-portal-hero { grid-template-columns: 1fr; width: calc(100% - 1.25rem); min-height: 0; margin: 4px auto 18px; border-radius: 23px; }
   .club-portal-hero-copy { padding: 25px 21px 18px; }
-  .club-portal-hero-copy h1 { margin-top: 12px; font-size: 30px; }
+  .club-portal-hero-copy h1,
+.club-portal-hero-copy h2 { margin-top: 12px; font-size: 30px; }
   .club-portal-hero-copy > p { font-size: 12px; }
   .club-portal-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 18px; }
   .club-portal-contact > a, .club-portal-hours { min-width: 0; padding: 9px; gap: 7px; }
@@ -544,7 +547,8 @@ html.dark{--ds-bg:#072418;--ds-surface:#0d3324;--ds-soft:#134230;--ds-line:#1f54
   .history-hero-mark > span { font-size: 30px; letter-spacing: -2px; }
   .history-hero-mark small { font-size: 9px; }
   .history-hero-mark > div { display: none; }
-  .history-hero h1 { font-size: 36px; }
+  .history-hero h1,
+  .history-hero h2 { font-size: 36px; }
   .history-hero-copy > p { font-size: 12px; }
   .history-summary-grid { gap: 8px; margin: 12px 0 17px; }
   .history-summary-card { grid-template-columns: 34px 1fr; min-height: 78px; padding: 12px; gap: 3px 8px; border-radius: 13px; }

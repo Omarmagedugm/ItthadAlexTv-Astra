@@ -37,6 +37,7 @@ import { CountryFlag } from '../components/worldFans/CountryFlag';
 import { doc, updateDoc, deleteDoc, setDoc, collection, query, where, onSnapshot, getDoc } from 'firebase/firestore';
 import { db, auth, cleanFirestoreData } from '../lib/firebase';
 import ImageUploader from '../components/ImageUploader';
+import { SITE_ORIGIN, updateClientSEO, buildBreadcrumbSchema } from '../lib/seo';
 
 export const WorldGroupDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -63,6 +64,34 @@ export const WorldGroupDetail: React.FC = () => {
 
   const group = worldGroups.find((g) => g.id === id);
   const currentUser = auth.currentUser;
+
+  useEffect(() => {
+    if (!group || !id) return;
+    const canonical = `/world-fans/group/${encodeURIComponent(group.id)}`;
+    const desc = (group.description || `رابطة مشجعي نادي الاتحاد السكندري في ${group.city || ''} - ${group.countryName || ''}`).replace(/\s+/g, ' ').trim().slice(0, 160);
+    updateClientSEO({
+      title: `${group.name} | رابطة مشجعي الاتحاد السكندري`,
+      description: desc,
+      canonicalUrl: canonical,
+      imageUrl: group.coverImage || group.logo || '/icon.png',
+      imageAlt: group.name,
+      structuredData: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: group.name,
+          description: desc,
+          url: `${SITE_ORIGIN}${canonical}`,
+          logo: group.logo || group.coverImage || `${SITE_ORIGIN}/icon.png`,
+        },
+        buildBreadcrumbSchema([
+          { name: 'الرئيسية', url: '/' },
+          { name: 'رابطة المشجعين', url: '/world-fans' },
+          { name: group.name, url: canonical },
+        ]),
+      ],
+    });
+  }, [group, id]);
 
   // Fallback load group from Firestore if not in store
   useEffect(() => {

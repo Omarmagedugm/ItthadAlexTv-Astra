@@ -11,6 +11,7 @@ import { collection, addDoc, query, where, getDocs, doc, setDoc, onSnapshot } fr
 import PredictionMatchPicker from '../components/PredictionMatchPicker';
 import { getOptimizedImage } from '../lib/cloudinary';
 import { SafeImage } from '../components/SafeImage';
+import { SITE_ORIGIN, SITE_NAME, updateClientSEO, buildBreadcrumbSchema } from '../lib/seo';
 
 export default function Matches() {
   const { matches, profile } = useAppStore();
@@ -49,21 +50,96 @@ export default function Matches() {
     });
   }, [showPredictionsList]);
 
-  // Fetch existing predictions for this user
+  // Fetch existing predictions for this user (reacting cleanly to Firebase Auth initialization)
   useEffect(() => {
-    if (!auth.currentUser) return;
-    const q = query(collection(db, 'predictions'), where('userId', '==', auth.currentUser.uid));
-    return onSnapshot(q, (snap) => {
-      const preds: Record<string, any> = {};
-      snap.forEach(doc => {
-        const data = doc.data();
-        preds[data.matchId] = { id: doc.id, ...data };
+    let unsubPreds: (() => void) | undefined;
+    const unsubAuth = auth.onAuthStateChanged((user) => {
+      if (unsubPreds) {
+        unsubPreds();
+        unsubPreds = undefined;
+      }
+      if (!user) {
+        setUserPredictions({});
+        return;
+      }
+      const q = query(collection(db, 'predictions'), where('userId', '==', user.uid));
+      unsubPreds = onSnapshot(q, (snap) => {
+        const preds: Record<string, any> = {};
+        snap.forEach(doc => {
+          const data = doc.data();
+          preds[data.matchId] = { id: doc.id, ...data };
+        });
+        setUserPredictions(preds);
+      }, (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'predictions-user');
       });
-      setUserPredictions(preds);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'predictions-user');
     });
-  }, [auth.currentUser]);
+    return () => {
+      unsubAuth();
+      if (unsubPreds) unsubPreds();
+    };
+  }, []);
+
+  useEffect(() => {
+    const datedMatches = matches
+      .filter((m) => !isMatchTimeTbd(m))
+      .slice(0, 12);
+    if (!datedMatches.length) return;
+
+    const events = datedMatches.map((m) => ({
+      '@type': 'SportsEvent',
+      name: `${m.homeTeam} ضد ${m.awayTeam}`,
+      description: `${m.competition || 'مباراة الاتحاد السكندري'} - ${m.homeTeam} ضد ${m.awayTeam}`,
+      startDate: new Date(m.date).toISOString(),
+      eventStatus:
+        m.status === 'live'
+          ? 'https://schema.org/EventScheduled'
+          : 'https://schema.org/EventScheduled',
+      sport: isMatchTimeTbd(m) ? 'Sports' : (m.sport === 'basketball' ? 'Basketball' : 'Football'),
+      location: {
+        '@type': 'Place',
+        name: m.stadium || 'استاد الإسكندرية',
+      },
+      competitor: [
+        { '@type': 'SportsTeam', name: m.homeTeam },
+        { '@type': 'SportsTeam', name: m.awayTeam },
+      ],
+      organizer: {
+        '@type': 'Organization',
+        name: SITE_NAME,
+        url: SITE_ORIGIN,
+      },
+      url: `${SITE_ORIGIN}/matches`,
+    }));
+
+    updateClientSEO({
+      title: 'جدول مباريات ونتائج الاتحاد السكندري',
+      description: 'تعرف على مواعيد ونتائج مباريات نادي الاتحاد السكندري القادمة والسابقة في الدوري والكأس ودوري السلة بتحديث فوري وتفاصيل شاملة.',
+      canonicalUrl: '/matches',
+      type: 'website',
+      structuredData: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'جدول مباريات ونتائج الاتحاد السكندري',
+          url: `${SITE_ORIGIN}/matches`,
+          inLanguage: 'ar-EG',
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: events.map((ev, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              item: ev,
+            })),
+          },
+        },
+        buildBreadcrumbSchema([
+          { name: 'الرئيسية', url: '/' },
+          { name: 'المباريات', url: '/matches' },
+        ]),
+      ],
+    });
+  }, [matches]);
 
   const handleSavePrediction = async () => {
     if (!auth.currentUser || !predictionMatchId) return;
