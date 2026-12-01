@@ -9,10 +9,16 @@ import { BOOTSTRAP_ADMIN_UIDS, canAccessAdmin, isSuperAdminProfile } from '../li
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { useAppStore, AppRole, isStreamHidden, getLiveStreamByChannel, CustomLiveStreamTab, sortHistoryEventsChronologically, MATCH_TIME_TBD_LABEL, isMatchTimeTbd } from '../store';
+import { useAppStore, AppRole, isStreamHidden, getLiveStreamByChannel, CustomLiveStreamTab, sortHistoryEventsChronologically, MATCH_TIME_TBD_LABEL, isMatchTimeTbd, type ClubPresident } from '../store';
 import { v4 as uuidv4 } from 'uuid';
 import { toDate, formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 import { db, auth, uploadImage, handleFirestoreError, OperationType } from '../lib/firebase';
+import { getIdbItem, setIdbItem } from '../lib/idbCache';
+import {
+  DEFAULT_HISTORY_SECTION_LABELS,
+  resolveHistorySectionLabels,
+  type HistorySectionLabels,
+} from '../lib/historyTimeline';
 import { 
   collection, 
   getDocs,
@@ -109,7 +115,9 @@ import {
   Tv,
   Video,
   Code,
-  PenTool
+  PenTool,
+  Crown,
+  User
 } from 'lucide-react';
 import { parseLiveStreamUrl, isYouTubeUrl, isFacebookUrl, isEmbedCode, getYouTubeThumbnail, fetchVideoThumbnail } from '../lib/videoUtils';
 import VideoEmbedWidget from '../components/widgets/VideoEmbedWidget';
@@ -496,12 +504,12 @@ export default function Admin() {
   const isAuthReady = useAppStore(state => state.isAuthReady);
   const { 
     news, media, matches, liveStream, liveStreams, users, appSettings, profile, clubs, polls, fanPosts, predictions,
-    clubTitles, clubStats, historyEvents, stadiums, newsCategories,
+    clubTitles, clubStats, historyEvents, clubPresidents, stadiums, newsCategories,
     products, orders, ads, homeSections, undoStack,
     songs, albums, playlists, mediaPlaylists, books, cityInfo,
     clubCommittees, clubAnnouncements, clubServices, clubTrips, clubMembersSettings, memberDiscounts,
     businesses, businessUpdates, worldGroups, worldEvents, worldPosts, worldHelpRequests,
-    setClubTitles, setClubStats, setHistoryEvents, setStadiums, setNewsCategories,
+    setClubTitles, setClubStats, setHistoryEvents, setClubPresidents, setStadiums, setNewsCategories,
     setProducts, setOrders, setAds, setHomeSections, pushToUndoStack, popFromUndoStack,
     setSongs, setAlbums, setPlaylists, setMediaPlaylists, setBooks, setCityInfo,
     setSettings,
@@ -573,7 +581,12 @@ export default function Admin() {
     window.addEventListener('keydown', close);
     return () => { document.body.style.overflow = previous; window.removeEventListener('keydown', close); };
   }, [showSidebar]);
-  const [historySubTab, setHistorySubTab] = useState<'stats' | 'titles' | 'timeline' | 'stadiums'>(() => savedSession.historySubTab || 'stats');
+  const [historySubTab, setHistorySubTab] = useState<'stats' | 'titles' | 'timeline' | 'presidents' | 'stadiums'>(() => savedSession.historySubTab || 'stats');
+  const [historySectionLabels, setHistorySectionLabels] = useState<HistorySectionLabels>(
+    DEFAULT_HISTORY_SECTION_LABELS
+  );
+  const [showHistoryLabelsEditor, setShowHistoryLabelsEditor] = useState(false);
+  const [savingHistoryLabels, setSavingHistoryLabels] = useState(false);
   const [mediaSubTab, setMediaSubTab] = useState<'items' | 'playlists' | 'banner'>(() => savedSession.mediaSubTab || 'items');
   const [musicSubTab, setMusicSubTab] = useState<'songs' | 'albums' | 'playlists'>(() => savedSession.musicSubTab || 'songs');
   const [liveSportSubTab, setLiveSportSubTab] = useState<string>(() => savedSession.liveSportSubTab || 'football');
@@ -593,8 +606,31 @@ export default function Admin() {
     let unsubJerseys = () => {};
     let unsubAiConfig = () => {};
     let unsubUsage = () => {};
+    let unsubHistoryLabels = () => {};
+    let unsubClubPresidents = () => {};
 
     try {
+      void getIdbItem<Partial<HistorySectionLabels>>('historySectionLabels').then((cached) => {
+        if (cached) setHistorySectionLabels(resolveHistorySectionLabels(cached));
+      });
+      unsubHistoryLabels = onSnapshot(doc(db, 'settings', 'history_sections'), (snap) => {
+        if (snap.exists()) {
+          const resolved = resolveHistorySectionLabels(snap.data() as Partial<HistorySectionLabels>);
+          setHistorySectionLabels(resolved);
+          void setIdbItem('historySectionLabels', resolved);
+        }
+      }, () => {});
+      void getIdbItem<ClubPresident[]>('clubPresidents').then((cached) => {
+        if (Array.isArray(cached) && cached.length > 0) setClubPresidents(cached);
+      });
+      unsubClubPresidents = onSnapshot(doc(db, 'settings', 'club_presidents'), (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as { items?: ClubPresident[] };
+          const items = Array.isArray(data?.items) ? data.items : [];
+          setClubPresidents(items);
+          void setIdbItem('clubPresidents', items);
+        }
+      }, () => {});
       const qPages = query(collection(db, 'custom_pages'), orderBy('createdAt', 'desc'));
       unsubPages = onSnapshot(qPages, (snapshot) => {
         const pagesList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
@@ -640,6 +676,8 @@ export default function Admin() {
       unsubJerseys(); 
       unsubAiConfig(); 
       unsubUsage(); 
+      unsubHistoryLabels();
+      unsubClubPresidents();
     };
   }, [profile.uid, profile.role, profile.roles]);
 
@@ -1868,9 +1906,11 @@ export default function Admin() {
           }
         } else if (historySubTab === 'timeline') {
           const payload = {
-            year: formData.year || '',
-            title: formData.title || '',
-            desc: formData.desc || '',
+            year: String(formData.year || '').trim(),
+            title: String(formData.title || '').trim(),
+            desc: String(formData.desc || '').trim(),
+            imageUrl: String(formData.imageUrl || '').trim(),
+            videoUrl: String(formData.videoUrl || '').trim(),
             order: formData.order !== undefined && formData.order !== '' ? Number(formData.order) : (isEditing ? (historyEvents.find(e => e.id === editingId)?.order ?? 0) : historyEvents.length),
             hidden: formData.hidden ?? false
           };
@@ -1879,6 +1919,9 @@ export default function Admin() {
             if (oldData) pushToUndoStack({ collection: 'club_timeline', action: 'update', data: { ...oldData } });
             try {
               await updateDoc(doc(db, 'club_timeline', editingId), cleanPayload(payload));
+              const nextEvents = (historyEvents || []).map(e => e.id === editingId ? { ...e, ...payload, id: editingId } : e);
+              setHistoryEvents(nextEvents);
+              setIdbItem('historyEvents', nextEvents);
             } catch (err) {
               handleFirestoreError(err, OperationType.UPDATE, `club_timeline/${editingId}`);
             }
@@ -1886,9 +1929,36 @@ export default function Admin() {
             try {
               const res = await addDoc(collection(db, 'club_timeline'), cleanPayload(payload));
               pushToUndoStack({ collection: 'club_timeline', action: 'add', data: { id: res.id } });
+              const nextEvents = [...(historyEvents || []), { id: res.id, ...payload }];
+              setHistoryEvents(nextEvents);
+              setIdbItem('historyEvents', nextEvents);
             } catch (err) {
               handleFirestoreError(err, OperationType.CREATE, 'club_timeline');
             }
+          }
+        } else if (historySubTab === 'presidents') {
+          const itemPayload: ClubPresident = {
+            id: isEditing && editingId ? editingId : uuidv4(),
+            name: String(formData.name || '').trim(),
+            period: String(formData.period || '').trim(),
+            bio: String(formData.bio || '').trim(),
+            imageUrl: String(formData.imageUrl || '').trim(),
+            order:
+              formData.order !== undefined && formData.order !== ''
+                ? Number(formData.order)
+                : isEditing
+                  ? (clubPresidents.find((p) => p.id === editingId)?.order ?? 0)
+                  : clubPresidents.length,
+            hidden: formData.hidden ?? false,
+          };
+          const exists = (clubPresidents || []).some((p) => p.id === itemPayload.id);
+          const nextList = exists
+            ? (clubPresidents || []).map((p) => (p.id === itemPayload.id ? itemPayload : p))
+            : [...(clubPresidents || []), itemPayload];
+          try {
+            await persistPresidentsList(nextList);
+          } catch (err) {
+            handleFirestoreError(err, OperationType.WRITE, 'settings/club_presidents');
           }
         } else if (historySubTab === 'stadiums') {
           const payload = {
@@ -2431,7 +2501,9 @@ export default function Admin() {
       } else if (coll === 'club_titles') {
         store.setClubTitles((store.clubTitles || []).filter(t => t.id !== id));
       } else if (coll === 'club_timeline') {
-        store.setHistoryEvents((store.historyEvents || []).filter(h => h.id !== id));
+        const nextEvents = (store.historyEvents || []).filter(h => h.id !== id);
+        store.setHistoryEvents(nextEvents);
+        setIdbItem('historyEvents', nextEvents);
       } else if (coll === 'club_stadiums') {
         store.setStadiums((store.stadiums || []).filter(s => s.id !== id));
       } else if (coll === 'custom_pages') {
@@ -2516,9 +2588,27 @@ export default function Admin() {
       const newHidden = !item.hidden;
       pushToUndoStack({ collection: coll, action: 'update', data: { ...item } });
       await updateDoc(doc(db, coll, item.id), { hidden: newHidden });
+      if (coll === 'club_timeline') {
+        const nextEvents = (historyEvents || []).map(h => h.id === item.id ? { ...h, hidden: newHidden } : h);
+        setHistoryEvents(nextEvents);
+        setIdbItem('historyEvents', nextEvents);
+      }
       toast.success(newHidden ? 'تم الإخفاء' : 'تم الإظهار');
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `${coll}/${item.id}`);
+    }
+  };
+
+  const handleClearTimelineMedia = async (item: any, field: 'imageUrl' | 'videoUrl') => {
+    try {
+      pushToUndoStack({ collection: 'club_timeline', action: 'update', data: { ...item } });
+      await updateDoc(doc(db, 'club_timeline', item.id), { [field]: '' });
+      const nextEvents = (historyEvents || []).map(h => h.id === item.id ? { ...h, [field]: '' } : h);
+      setHistoryEvents(nextEvents);
+      setIdbItem('historyEvents', nextEvents);
+      toast.success(field === 'imageUrl' ? 'تم حذف صورة الحدث' : 'تم حذف فيديو الحدث');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `club_timeline/${item.id}`);
     }
   };
 
@@ -2615,6 +2705,84 @@ export default function Admin() {
     return baseMin + elapsed;
   };
 
+  const handleSaveHistoryLabels = async () => {
+    setSavingHistoryLabels(true);
+    try {
+      const clean = resolveHistorySectionLabels(historySectionLabels);
+      await setDoc(doc(db, 'settings', 'history_sections'), clean, { merge: true });
+      setHistorySectionLabels(clean);
+      void setIdbItem('historySectionLabels', clean);
+      toast.success('تم حفظ أسماء أقسام تاريخ النادي بنجاح');
+      setShowHistoryLabelsEditor(false);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/history_sections');
+    } finally {
+      setSavingHistoryLabels(false);
+    }
+  };
+
+  const handleResetHistoryLabels = async () => {
+    setSavingHistoryLabels(true);
+    try {
+      const defaults = { ...DEFAULT_HISTORY_SECTION_LABELS };
+      await setDoc(doc(db, 'settings', 'history_sections'), defaults, { merge: true });
+      setHistorySectionLabels(defaults);
+      void setIdbItem('historySectionLabels', defaults);
+      toast.success('تمت استعادة أسماء الأقسام الافتراضية');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/history_sections');
+    } finally {
+      setSavingHistoryLabels(false);
+    }
+  };
+
+  const persistPresidentsList = async (nextList: ClubPresident[]) => {
+    const cleaned = cleanPayload(nextList);
+    await setDoc(
+      doc(db, 'settings', 'club_presidents'),
+      { items: cleaned, updatedAt: new Date().toISOString() },
+      { merge: true }
+    );
+    setClubPresidents(cleaned);
+    void setIdbItem('clubPresidents', cleaned);
+  };
+
+  const handleTogglePresidentVisibility = async (item: ClubPresident) => {
+    try {
+      const nextHidden = !item.hidden;
+      const nextList = (clubPresidents || []).map((p) =>
+        p.id === item.id ? { ...p, hidden: nextHidden } : p
+      );
+      await persistPresidentsList(nextList);
+      toast.success(nextHidden ? 'تم الإخفاء' : 'تم الإظهار');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/club_presidents');
+    }
+  };
+
+  const handleClearPresidentImage = async (item: ClubPresident) => {
+    try {
+      const nextList = (clubPresidents || []).map((p) =>
+        p.id === item.id ? { ...p, imageUrl: '' } : p
+      );
+      await persistPresidentsList(nextList);
+      toast.success('تم حذف صورة الرئيس');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/club_presidents');
+    }
+  };
+
+  const handleDeletePresident = async (id: string) => {
+    if (!window.confirm('هل أنت متأكد من حذف هذا الرئيس من السجل؟')) return;
+    try {
+      const nextList = (clubPresidents || []).filter((p) => p.id !== id);
+      await persistPresidentsList(nextList);
+      toast.success('تم الحذف بنجاح 🗑️');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'settings/club_presidents');
+    }
+  };
+
   const sortHistoryList = <T extends { order?: number }>(items: T[], fallbackSort?: (a: T, b: T) => number): T[] => {
     return [...items].sort((a, b) => {
       const hasA = typeof a.order === 'number';
@@ -2627,7 +2795,7 @@ export default function Admin() {
     });
   };
 
-  const handleReorderHistory = async (sub: 'stats' | 'titles' | 'timeline' | 'stadiums', index: number, direction: 'up' | 'down') => {
+  const handleReorderHistory = async (sub: 'stats' | 'titles' | 'timeline' | 'presidents' | 'stadiums', index: number, direction: 'up' | 'down') => {
     let list: any[] = [];
     let colName = '';
     let setter: ((d: any[]) => void) | null = null;
@@ -2644,6 +2812,10 @@ export default function Admin() {
       list = sortHistoryEventsChronologically(historyEvents);
       colName = 'club_timeline';
       setter = setHistoryEvents;
+    } else if (sub === 'presidents') {
+      list = sortHistoryList(clubPresidents);
+      colName = 'settings/club_presidents';
+      setter = setClubPresidents;
     } else if (sub === 'stadiums') {
       list = sortHistoryList(stadiums);
       colName = 'club_stadiums';
@@ -2662,12 +2834,16 @@ export default function Admin() {
     if (setter) setter(updatedList);
 
     try {
-      const item1 = updatedList[index];
-      const item2 = updatedList[targetIndex];
-      await Promise.all([
-        updateDoc(doc(db, colName, item1.id), { order: index }),
-        updateDoc(doc(db, colName, item2.id), { order: targetIndex })
-      ]);
+      if (sub === 'presidents') {
+        await persistPresidentsList(updatedList);
+      } else {
+        const item1 = updatedList[index];
+        const item2 = updatedList[targetIndex];
+        await Promise.all([
+          updateDoc(doc(db, colName, item1.id), { order: index }),
+          updateDoc(doc(db, colName, item2.id), { order: targetIndex })
+        ]);
+      }
       toast.success('تم حفظ الترتيب الجديد بنجاح');
     } catch (err) {
       console.error('Error reordering history items:', err);
@@ -2727,6 +2903,18 @@ export default function Admin() {
       }
     } else if (activeTab === 'books') {
       initialData = { title: '', author: 'نادي الاتحاد السكندري', coverUrl: '', pdfUrl: '', desc: '', hidden: false };
+    } else if (activeTab === 'history') {
+      if (historySubTab === 'timeline') {
+        initialData = { year: '', title: '', desc: '', imageUrl: '', videoUrl: '', order: historyEvents.length, hidden: false };
+      } else if (historySubTab === 'presidents') {
+        initialData = { name: '', period: '', bio: '', imageUrl: '', order: clubPresidents.length, hidden: false };
+      } else if (historySubTab === 'titles') {
+        initialData = { name: '', count: '', category: 'football', order: clubTitles.length, hidden: false };
+      } else if (historySubTab === 'stadiums') {
+        initialData = { name: '', type: '', desc: '', imageUrl: '', order: stadiums.length, hidden: false };
+      } else {
+        initialData = { label: '', value: '', order: clubStats.length, hidden: false };
+      }
     }
     lastAutoThumbRef.current = '';
     setThumbnailAutoStatus('');
@@ -5682,19 +5870,29 @@ export default function Admin() {
               {/* History Header */}
               <div className=" ds-feature-panel bg-gradient-to-r from-primary to-primary-dark p-8 rounded-xl text-white shadow-sm shadow-primary/20 p-8 border border-white/10 group overflow-hidden relative">
                 <div className="relative z-10">
-                   <div className="flex items-center justify-between mb-2">
+                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                      <div className="flex items-center gap-3 opacity-80">
                         <HistoryIcon size={18} />
                         <span className="text-[12px] font-bold uppercase tracking-widest">History Management</span>
                      </div>
-                     <button 
-                       onClick={handleUndo}
-                       disabled={undoStack.length === 0}
-                       className="ds-control flex items-center gap-2 bg-white/10 hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-white/10 p-2 px-3 rounded-full backdrop-blur-md border border-white/10 transition-all text-[12px] font-bold uppercase"
-                     >
-                       <Undo size={14} />
-                       Undo ({undoStack.length})
-                     </button>
+                     <div className="flex items-center gap-2">
+                       <button
+                         type="button"
+                         onClick={() => setShowHistoryLabelsEditor((v) => !v)}
+                         className="ds-control flex items-center gap-1.5 bg-white/15 hover:bg-white/25 p-2 px-3 rounded-full backdrop-blur-md border border-white/20 transition-all text-[12px] font-bold"
+                       >
+                         <Edit2 size={13} />
+                         <span>تعديل أسماء الأقسام</span>
+                       </button>
+                       <button 
+                         onClick={handleUndo}
+                         disabled={undoStack.length === 0}
+                         className="ds-control flex items-center gap-2 bg-white/10 hover:bg-white/20 disabled:opacity-30 disabled:hover:bg-white/10 p-2 px-3 rounded-full backdrop-blur-md border border-white/10 transition-all text-[12px] font-bold uppercase"
+                       >
+                         <Undo size={14} />
+                         Undo ({undoStack.length})
+                       </button>
+                     </div>
                    </div>
                    <h2 className="ds-content-heading text-3xl font-bold mb-1 tracking-tighter">إدارة البيانات التاريخية</h2>
                    <p className="text-sm text-white/70 max-w-md font-bold">
@@ -5705,14 +5903,146 @@ export default function Admin() {
                 <div className="absolute top-0 right-0 w-24 h-24 bg-white/5 rotate-45 translate-x-12 -translate-y-12"></div>
               </div>
 
-              <div className="ds-content-card flex p-1 bg-slate-100 dark:bg-surface-dark rounded-lg">
-                {['stats', 'titles', 'timeline', 'stadiums'].map((sub) => (
+              {showHistoryLabelsEditor && (
+                <div className="ds-content-card bg-white dark:bg-card-dark p-4 sm:p-5 rounded-xl border border-primary/25 shadow-sm space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-light dark:border-border-dark pb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-800 dark:text-white">تعديل أسماء أقسام صفحة تاريخ النادي</h3>
+                      <p className="text-[12px] text-slate-400 font-bold">تُحدَّث الأسماء مباشرةً في صفحة التاريخ ولوحة التحكم.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowHistoryLabelsEditor(false)}
+                      className="ds-control p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg"
+                      aria-label="إغلاق"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">العنوان الرئيسي (Hero)</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.heroTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, heroTitle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">اسم قسم التأسيس / الخط الزمني</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.timelineTabTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, timelineTabTitle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">اسم قسم أرشيف الذاكرة والنجوم</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.archiveTabTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, archiveTabTitle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">اسم قسم البطولات</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.titlesTabTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, titlesTabTitle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">اسم قسم رؤساء النادي</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.presidentsTabTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, presidentsTabTitle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">اسم قسم الملاعب والفروع</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.stadiumsTabTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, stadiumsTabTitle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">عنوان بطولات كرة القدم</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.titlesFootballTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, titlesFootballTitle: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">عنوان بطولات كرة السلة</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.titlesBasketballTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, titlesBasketballTitle: e.target.value })}
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="text-[12px] font-bold text-slate-500 mb-1 block">اسم قسم الأرقام القياسية (في لوحة التحكم)</label>
+                      <input
+                        type="text"
+                        className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                        value={historySectionLabels.statsTabTitle}
+                        onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, statsTabTitle: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <button
+                      type="button"
+                      disabled={savingHistoryLabels}
+                      onClick={handleResetHistoryLabels}
+                      className="ds-control inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border-light dark:border-border-dark text-xs font-bold text-slate-500 hover:text-primary"
+                    >
+                      <RotateCcw size={13} />
+                      <span>استعادة الافتراضي</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingHistoryLabels}
+                      onClick={handleSaveHistoryLabels}
+                      className="ds-control inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-dark disabled:opacity-50"
+                    >
+                      <Save size={14} />
+                      <span>{savingHistoryLabels ? 'جارٍ الحفظ…' : 'حفظ أسماء الأقسام'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="ds-content-card grid grid-cols-2 sm:flex flex-wrap gap-1 p-1 bg-slate-100 dark:bg-surface-dark rounded-lg">
+                {['stats', 'titles', 'timeline', 'presidents', 'stadiums'].map((sub) => (
                   <button 
                     key={sub}
                     onClick={() => setHistorySubTab(sub as any)}
-                    className={`ds-control flex-1 py-1.5 text-[12px] font-bold rounded-xl transition-all ${historySubTab === sub ? 'bg-white dark:bg-card-dark text-primary shadow-sm' : 'text-slate-500'}`}
+                    className={`ds-control flex-1 py-2 px-2 text-[12px] font-bold rounded-xl transition-all ${historySubTab === sub ? 'bg-white dark:bg-card-dark text-primary shadow-sm' : 'text-slate-500'}`}
                   >
-                    {sub === 'stats' ? 'أرقام قياسية' : sub === 'titles' ? 'كؤوس وبطولات' : sub === 'timeline' ? 'أحداث تاريخية' : 'ملاعب النادي'}
+                    {sub === 'stats'
+                      ? historySectionLabels.statsTabTitle
+                      : sub === 'titles'
+                        ? historySectionLabels.titlesTabTitle
+                        : sub === 'timeline'
+                          ? historySectionLabels.timelineTabTitle
+                          : sub === 'presidents'
+                            ? historySectionLabels.presidentsTabTitle
+                            : historySectionLabels.stadiumsTabTitle}
                   </button>
                 ))}
               </div>
@@ -5818,9 +6148,26 @@ export default function Admin() {
                   </div>
                 ))}
 
+                {historySubTab === 'timeline' && (
+                  <div className="ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100">الأحداث التاريخية المعروضة في الشريط الزمني ({historyEvents.length})</p>
+                      <p className="text-[11px] text-slate-400 font-bold">يمكنك إضافة أو تعديل أو مسح التاريخ، العنوان، الوصف، الصورة، والفيديو لكل حدث تاريخي.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={openAddModal}
+                      className="ds-control inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-dark transition-all"
+                    >
+                      <Plus size={15} />
+                      <span>إضافة حدث تاريخي</span>
+                    </button>
+                  </div>
+                )}
+
                 {historySubTab === 'timeline' && sortHistoryEventsChronologically(historyEvents).map((item, idx, arr) => (
-                  <div key={item.id} className={`ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex items-center justify-between gap-2 ${item.hidden ? 'opacity-50 grayscale' : ''}`}>
-                    <div className="flex items-center gap-3 overflow-hidden">
+                  <div key={item.id} className={`ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 ${item.hidden ? 'opacity-50 grayscale' : ''}`}>
+                    <div className="flex items-center gap-3 overflow-hidden min-w-0 flex-1">
                       <div className="ds-content-card flex items-center gap-1 bg-slate-50 dark:bg-surface-dark px-2 py-1 rounded-xl border border-border-light dark:border-border-dark flex-shrink-0">
                         <span className="text-[12px] font-bold text-primary font-mono ml-1">#{idx + 1}</span>
                         <button 
@@ -5841,26 +6188,167 @@ export default function Admin() {
                         </button>
                       </div>
 
-                      <div className="ds-content-card w-8 h-8 rounded-lg bg-slate-50 dark:bg-surface-dark flex items-center justify-center text-primary flex-shrink-0">
-                        <HistoryIcon size={14} />
-                      </div>
-                      <div className="overflow-hidden">
-                        <div className="flex items-center gap-2">
-                          <p className="text-xs font-bold truncate">{item.year}: {item.title}</p>
+                      {item.imageUrl && item.imageUrl.trim() !== '' ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="w-11 h-11 rounded-lg object-cover border border-border-light dark:border-border-dark flex-shrink-0"
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : (
+                        <div className="ds-content-card w-11 h-11 rounded-lg bg-slate-50 dark:bg-surface-dark flex items-center justify-center text-primary flex-shrink-0">
+                          {item.videoUrl ? <Film size={16} /> : <HistoryIcon size={16} />}
+                        </div>
+                      )}
+                      <div className="overflow-hidden min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="inline-flex items-center gap-1 bg-primary/10 text-primary text-[11px] font-bold px-2 py-0.5 rounded-md">
+                            <Calendar size={11} />
+                            {item.year && item.year.trim() !== '' ? item.year : 'بدون تاريخ'}
+                          </span>
+                          <p className="text-xs font-bold truncate">{item.title}</p>
+                          {item.imageUrl && item.imageUrl.trim() !== '' && (
+                            <span className="inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold px-1.5 py-0.5 rounded">
+                              <ImageIcon size={10} />
+                              صورة
+                            </span>
+                          )}
+                          {item.videoUrl && item.videoUrl.trim() !== '' && (
+                            <span className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded">
+                              <Film size={10} />
+                              فيديو
+                            </span>
+                          )}
                           {item.hidden && <span className="bg-slate-100 dark:bg-surface-dark text-[12px] font-bold px-1.5 py-0.5 rounded text-slate-500">مخفي</span>}
                         </div>
-                        <p className="text-[12px] text-slate-400 font-bold truncate">{item.desc}</p>
+                        <p className="text-[12px] text-slate-400 font-bold truncate mt-0.5">{item.desc || 'بدون وصف'}</p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 flex-shrink-0">
-                      <button onClick={() => handleToggleVisibility('club_timeline', item)} className="ds-control p-2 text-slate-400 hover:text-primary transition-all">
+                    <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-border-light dark:border-border-dark flex-shrink-0">
+                      {item.imageUrl && item.imageUrl.trim() !== '' && (
+                        <button
+                          type="button"
+                          onClick={() => handleClearTimelineMedia(item, 'imageUrl')}
+                          title="حذف الصورة فقط"
+                          className="ds-control inline-flex items-center gap-1 px-2.5 py-2 text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 rounded-lg transition-all"
+                        >
+                          <Trash2 size={12} />
+                          <span>حذف الصورة</span>
+                        </button>
+                      )}
+                      <button onClick={() => handleToggleVisibility('club_timeline', item)} title={item.hidden ? 'إظهار الحدث' : 'إخفاء الحدث'} className="ds-control p-2 text-slate-400 hover:text-primary transition-all">
                         {item.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
-                      <button onClick={() => openEditModal(item, item.id)} className="ds-control p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><Edit2 size={16} /></button>
-                      <button onClick={() => handleDelete('club_timeline', item.id)} className="ds-control p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={16} /></button>
+                      <button onClick={() => openEditModal(item, item.id)} title="تعديل الحدث والتاريخ والصورة" className="ds-control p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><Edit2 size={16} /></button>
+                      <button onClick={() => handleDelete('club_timeline', item.id)} title="حذف الحدث بالكامل" className="ds-control p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={16} /></button>
                     </div>
                   </div>
                 ))}
+
+                {historySubTab === 'presidents' && (
+                  <>
+                    <div className="ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{historySectionLabels.presidentsTabTitle} ({clubPresidents.length})</p>
+                        <p className="text-[11px] text-slate-400 font-bold">إضافة وتعديل وحذف رؤساء نادي الاتحاد السكندري وصورهم وفترات رئاستهم.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={openAddModal}
+                        className="ds-control inline-flex items-center gap-1.5 px-3.5 py-2 bg-primary text-white rounded-xl text-xs font-bold hover:bg-primary-dark transition-all"
+                      >
+                        <Plus size={15} />
+                        <span>إضافة رئيس نادي</span>
+                      </button>
+                    </div>
+
+                    {clubPresidents.length === 0 ? (
+                      <div className="ds-content-card py-10 text-center bg-white dark:bg-card-dark rounded-xl border border-dashed border-slate-200 dark:border-border-dark flex flex-col items-center justify-center gap-2">
+                        <Crown size={28} className="text-primary/60" />
+                        <p className="text-xs font-bold text-slate-500">لا يوجد رؤساء مسجلون حاليًا</p>
+                        <button
+                          type="button"
+                          onClick={openAddModal}
+                          className="ds-control text-xs font-bold text-primary hover:underline"
+                        >
+                          + إضافة أول رئيس نادي
+                        </button>
+                      </div>
+                    ) : (
+                      sortHistoryList(clubPresidents).map((item, idx, arr) => (
+                        <div key={item.id} className={`ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 ${item.hidden ? 'opacity-50 grayscale' : ''}`}>
+                          <div className="flex items-center gap-3 overflow-hidden min-w-0 flex-1">
+                            <div className="ds-content-card flex items-center gap-1 bg-slate-50 dark:bg-surface-dark px-2 py-1 rounded-xl border border-border-light dark:border-border-dark flex-shrink-0">
+                              <span className="text-[12px] font-bold text-primary font-mono ml-1">#{idx + 1}</span>
+                              <button 
+                                onClick={() => handleReorderHistory('presidents', idx, 'up')}
+                                disabled={idx === 0}
+                                title="تحريك لأعلى"
+                                className="ds-control p-1 rounded-lg text-slate-400 hover:text-primary hover:bg-white dark:hover:bg-card-dark disabled:opacity-20 disabled:pointer-events-none transition-all"
+                              >
+                                <ChevronUp size={14} />
+                              </button>
+                              <button 
+                                onClick={() => handleReorderHistory('presidents', idx, 'down')}
+                                disabled={idx === arr.length - 1}
+                                title="تحريك لأسفل"
+                                className="ds-control p-1 rounded-lg text-slate-400 hover:text-primary hover:bg-white dark:hover:bg-card-dark disabled:opacity-20 disabled:pointer-events-none transition-all"
+                              >
+                                <ChevronDown size={14} />
+                              </button>
+                            </div>
+
+                            {item.imageUrl && item.imageUrl.trim() !== '' ? (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.name}
+                                className="w-11 h-11 rounded-lg object-cover border border-border-light dark:border-border-dark flex-shrink-0"
+                                referrerPolicy="no-referrer"
+                              />
+                            ) : (
+                              <div className="ds-content-card w-11 h-11 rounded-lg bg-slate-50 dark:bg-surface-dark flex items-center justify-center text-primary flex-shrink-0">
+                                <User size={18} />
+                              </div>
+                            )}
+
+                            <div className="overflow-hidden min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                <p className="text-xs font-bold truncate">{item.name}</p>
+                                {item.period && item.period.trim() !== '' && (
+                                  <span className="inline-flex items-center gap-1 bg-primary/10 text-primary text-[11px] font-bold px-2 py-0.5 rounded-md">
+                                    <Calendar size={11} />
+                                    {item.period}
+                                  </span>
+                                )}
+                                {item.hidden && <span className="bg-slate-100 dark:bg-surface-dark text-[12px] font-bold px-1.5 py-0.5 rounded text-slate-500">مخفي</span>}
+                              </div>
+                              <p className="text-[12px] text-slate-400 font-bold truncate mt-0.5">{item.bio || 'بدون نبذة'}</p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-border-light dark:border-border-dark flex-shrink-0">
+                            {item.imageUrl && item.imageUrl.trim() !== '' && (
+                              <button
+                                type="button"
+                                onClick={() => handleClearPresidentImage(item)}
+                                title="حذف الصورة فقط"
+                                className="ds-control inline-flex items-center gap-1 px-2.5 py-2 text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/20 hover:bg-amber-100 rounded-lg transition-all"
+                              >
+                                <Trash2 size={12} />
+                                <span>حذف الصورة</span>
+                              </button>
+                            )}
+                            <button onClick={() => handleTogglePresidentVisibility(item)} title={item.hidden ? 'إظهار' : 'إخفاء'} className="ds-control p-2 text-slate-400 hover:text-primary transition-all">
+                              {item.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                            <button onClick={() => openEditModal(item, item.id)} title="تعديل" className="ds-control p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><Edit2 size={16} /></button>
+                            <button onClick={() => handleDeletePresident(item.id)} title="حذف" className="ds-control p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={16} /></button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </>
+                )}
 
                 {historySubTab === 'stadiums' && sortHistoryList(stadiums).map((item, idx, arr) => (
                   <div key={item.id} className={`ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex items-center justify-between gap-2 ${item.hidden ? 'opacity-50 grayscale' : ''}`}>
@@ -6659,7 +7147,7 @@ export default function Admin() {
       {/* Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm"
           onClick={() => {
             setShowModal(false);
             setFormData({});
@@ -6671,10 +7159,10 @@ export default function Admin() {
           }}
         >
           <div
-            className="ds-content-card bg-white dark:bg-card-dark w-full max-w-md rounded-xl p-6 shadow-sm max-h-[90vh] overflow-y-auto custom-scrollbar no-pull"
+            className="ds-content-card bg-white dark:bg-card-dark w-full max-w-md rounded-xl p-4 sm:p-6 shadow-sm max-h-[92dvh] overflow-y-auto custom-scrollbar no-pull"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="space-y-4 max-h-[68vh] overflow-y-auto px-1 no-scrollbar text-right">
+            <div className="space-y-4 max-h-[68dvh] overflow-y-auto px-1 no-scrollbar text-right">
                 {activeTab === 'ai-studio' && (
                   <>
                     <div>
@@ -6752,16 +7240,140 @@ export default function Admin() {
                    {historySubTab === 'timeline' && (
                      <>
                         <div>
-                          <label className="text-[12px] font-bold text-slate-500 mb-1 block">السنة</label>
-                          <input type="text" className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-sm" value={formData.year || ''} onChange={(e) => setFormData({...formData, year: e.target.value})} />
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[12px] font-bold text-slate-500 block">السنة أو التاريخ (مثال: 1906 أو 5 إبريل 1914)</label>
+                            {formData.year && String(formData.year).trim() !== '' && (
+                              <button
+                                type="button"
+                                onClick={() => setFormData({ ...formData, year: '' })}
+                                className="ds-control text-[11px] font-bold text-red-500 hover:underline px-1.5 py-0.5"
+                              >
+                                مسح التاريخ
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="1906 أو 1973/74 أو 5 إبريل 1914"
+                            className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                            value={formData.year || ''}
+                            onChange={(e) => setFormData({...formData, year: e.target.value})}
+                          />
                         </div>
                         <div>
                           <label className="text-[12px] font-bold text-slate-500 mb-1 block">العنوان</label>
-                          <input type="text" className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-sm" value={formData.title || ''} onChange={(e) => setFormData({...formData, title: e.target.value})} />
+                          <input type="text" className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm" value={formData.title || ''} onChange={(e) => setFormData({...formData, title: e.target.value})} />
                         </div>
                         <div>
                           <label className="text-[12px] font-bold text-slate-500 mb-1 block">الوصف</label>
-                          <textarea className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-sm min-h-[100px]" value={formData.desc || ''} onChange={(e) => setFormData({...formData, desc: e.target.value})} />
+                          <textarea className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm min-h-[100px]" value={formData.desc || ''} onChange={(e) => setFormData({...formData, desc: e.target.value})} />
+                        </div>
+                        <div className="space-y-1.5">
+                          <UploadOrUrlField
+                            label="صورة الحدث (اختياري - رفع أو رابط)"
+                            fieldName="imageUrl"
+                            currentUrl={formData.imageUrl}
+                            formData={formData}
+                            setFormData={setFormData}
+                            uploading={uploading}
+                            handleFileUpload={handleFileUpload}
+                          />
+                          {formData.imageUrl && String(formData.imageUrl).trim() !== '' && (
+                            <button
+                              type="button"
+                              onClick={() => setFormData({ ...formData, imageUrl: '' })}
+                              className="ds-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 rounded-lg hover:bg-red-100"
+                            >
+                              <Trash2 size={13} />
+                              <span>حذف الصورة</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-1.5">
+                          <UploadOrUrlField
+                            label="فيديو الحدث (اختياري - رابط YouTube/Facebook أو رفع فيديو)"
+                            fieldName="videoUrl"
+                            type="video"
+                            currentUrl={formData.videoUrl}
+                            formData={formData}
+                            setFormData={setFormData}
+                            uploading={uploading}
+                            handleFileUpload={handleFileUpload}
+                          />
+                          {formData.videoUrl && String(formData.videoUrl).trim() !== '' && (
+                            <button
+                              type="button"
+                              onClick={() => setFormData({ ...formData, videoUrl: '' })}
+                              className="ds-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 rounded-lg hover:bg-red-100"
+                            >
+                              <Trash2 size={13} />
+                              <span>حذف الفيديو</span>
+                            </button>
+                          )}
+                        </div>
+                     </>
+                   )}
+                   {historySubTab === 'presidents' && (
+                     <>
+                        <div>
+                          <label className="text-[12px] font-bold text-slate-500 mb-1 block">اسم رئيس النادي</label>
+                          <input
+                            type="text"
+                            placeholder="مثال: حسن رسمي"
+                            className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                            value={formData.name || ''}
+                            onChange={(e) => setFormData({...formData, name: e.target.value})}
+                          />
+                        </div>
+                        <div>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[12px] font-bold text-slate-500 block">فترة الرئاسة / السنوات</label>
+                            {formData.period && String(formData.period).trim() !== '' && (
+                              <button
+                                type="button"
+                                onClick={() => setFormData({ ...formData, period: '' })}
+                                className="ds-control text-[11px] font-bold text-red-500 hover:underline px-1.5 py-0.5"
+                              >
+                                مسح الفترة
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="مثال: 1906 – 1918"
+                            className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm"
+                            value={formData.period || ''}
+                            onChange={(e) => setFormData({...formData, period: e.target.value})}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[12px] font-bold text-slate-500 mb-1 block">نبذة وأبرز الإنجازات (اختياري)</label>
+                          <textarea
+                            className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-base sm:text-sm min-h-[100px]"
+                            value={formData.bio || ''}
+                            onChange={(e) => setFormData({...formData, bio: e.target.value})}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <UploadOrUrlField
+                            label="صورة رئيس النادي (اختياري - رفع أو رابط)"
+                            fieldName="imageUrl"
+                            currentUrl={formData.imageUrl}
+                            formData={formData}
+                            setFormData={setFormData}
+                            uploading={uploading}
+                            handleFileUpload={handleFileUpload}
+                          />
+                          {formData.imageUrl && String(formData.imageUrl).trim() !== '' && (
+                            <button
+                              type="button"
+                              onClick={() => setFormData({ ...formData, imageUrl: '' })}
+                              className="ds-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 rounded-lg hover:bg-red-100"
+                            >
+                              <Trash2 size={13} />
+                              <span>حذف الصورة</span>
+                            </button>
+                          )}
                         </div>
                      </>
                    )}

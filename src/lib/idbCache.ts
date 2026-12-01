@@ -104,6 +104,7 @@ export async function loadAllCachedCollections(): Promise<{
   memberDiscounts?: any[];
   worldGroups?: any[];
   historyEvents?: any[];
+  clubPresidents?: any[];
   stadiums?: any[];
   fanPosts?: any[];
   sidebarMenuItems?: any[];
@@ -129,6 +130,7 @@ export async function loadAllCachedCollections(): Promise<{
       'memberDiscounts',
       'worldGroups',
       'historyEvents',
+      'clubPresidents',
       'stadiums',
       'fanPosts',
       'sidebarMenuItems',

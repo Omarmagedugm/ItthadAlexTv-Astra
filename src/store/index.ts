@@ -390,6 +390,18 @@ export interface HistoryEvent {
   year: string;
   title: string;
   desc: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  order?: number;
+  hidden?: boolean;
+}
+
+export interface ClubPresident {
+  id: string;
+  name: string;
+  period: string;
+  bio: string;
+  imageUrl?: string;
   order?: number;
   hidden?: boolean;
 }
@@ -814,6 +826,7 @@ interface AppState {
   clubTitles: ClubTitle[];
   clubStats: ClubStat[];
   historyEvents: HistoryEvent[];
+  clubPresidents: ClubPresident[];
   stadiums: StadiumItem[];
   newsCategories: string[];
   newsTags: NewsTag[];
@@ -884,6 +897,7 @@ interface AppState {
   setClubTitles: (titles: ClubTitle[]) => void;
   setClubStats: (stats: ClubStat[]) => void;
   setHistoryEvents: (events: HistoryEvent[]) => void;
+  setClubPresidents: (presidents: ClubPresident[]) => void;
   setStadiums: (stadiums: StadiumItem[]) => void;
   setNewsCategories: (categories: string[]) => void;
   setNewsTags: (tags: NewsTag[]) => void;
@@ -1096,6 +1110,7 @@ export const useAppStore = create<AppState>()(
       clubTitles: [],
       clubStats: [],
       historyEvents: [],
+      clubPresidents: [],
       stadiums: [],
       newsCategories: ['أخبار الفريق', 'كرة سلة', 'ألعاب أخرى', 'تقارير', 'انتقالات'],
       newsTags: [
@@ -1246,6 +1261,7 @@ export const useAppStore = create<AppState>()(
       setClubTitles: (clubTitles) => set({ clubTitles }),
       setClubStats: (clubStats) => set({ clubStats }),
       setHistoryEvents: (historyEvents) => set({ historyEvents }),
+      setClubPresidents: (clubPresidents) => set({ clubPresidents }),
       setStadiums: (stadiums) => set({ stadiums }),
       setNewsCategories: (newsCategories) => set({ newsCategories }),
       setNewsTags: (newsTags) => set({ newsTags }),
@@ -1360,6 +1376,7 @@ export const useAppStore = create<AppState>()(
         clubTitles: state.clubTitles || [],
         clubStats: state.clubStats || [],
         historyEvents: state.historyEvents || [],
+        clubPresidents: state.clubPresidents || [],
         stadiums: state.stadiums || [],
       }),
       onRehydrateStorage: () => (state) => {

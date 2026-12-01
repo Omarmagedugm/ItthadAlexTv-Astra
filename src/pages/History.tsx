@@ -1,290 +1,1862 @@
-import { motion, useInView, useMotionValue, useTransform, animate } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Trophy, History as HistoryIcon, MapPin, Calendar, Star, Award, Shield, ChevronRight, Search, X } from 'lucide-react';
-import { useAppStore, sortHistoryEventsChronologically } from '../store';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Award,
+  Building2,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  Crown,
+  ExternalLink,
+  Film,
+  History as HistoryIcon,
+  Image as ImageIcon,
+  Layers,
+  MapPin,
+  Play,
+  Rows3,
+  Search,
+  Shield,
+  Sparkles,
+  Star,
+  Trophy,
+  User,
+  X,
+} from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { getIdbItem, setIdbItem } from '../lib/idbCache';
+import {
+  useAppStore,
+  type ClubPresident,
+  type ClubStat,
+  type ClubTitle,
+  type StadiumItem,
+} from '../store';
+import { getOptimizedImage } from '../lib/cloudinary';
+import { fetchVideoThumbnail } from '../lib/videoUtils';
+import {
+  buildHistoryTimelineEntries,
+  buildMemoryArchiveEntries,
+  buildScrubberAnchors,
+  computeHistoryStatsSummary,
+  dedupeClubTitles,
+  DEFAULT_HISTORY_SECTION_LABELS,
+  filterHistoryEntries,
+  pickOldestVisualCandidateUrls,
+  resolveHistorySectionLabels,
+  resolveHistoryVideoPlayback,
+  type HistoryMediaFilter,
+  type HistorySectionLabels,
+  type HistoryTimelineEntry,
+} from '../lib/historyTimeline';
 
-const AnimatedCounter = ({ value, duration = 1.4 }: { value: number; duration?: number }) => {
-  const count = useMotionValue(0);
-  const rounded = useTransform(count, (latest) => Math.round(latest));
-  const ref = useRef<HTMLSpanElement | null>(null);
-  const isInView = useInView(ref, { once: true });
+type PrimarySectionTab = 'timeline' | 'archive' | 'titles' | 'presidents' | 'stadiums';
+type TimelineLayoutMode = 'zigzag' | 'horizontal';
+
+interface LightboxItem {
+  uid: string;
+  title: string;
+  description: string;
+  displayYear: string;
+  badgeLabel: string;
+  kind: 'milestone' | 'photo' | 'video' | 'stadium' | 'president';
+  imageUrl: string;
+  mediaUrl: string;
+  videoUrl: string;
+  mediaSource?: string;
+}
+
+function resolveStatIcon(iconName?: string) {
+  switch (iconName) {
+    case 'trophy':
+      return <Trophy aria-hidden="true" size={20} />;
+    case 'star':
+      return <Star aria-hidden="true" size={20} />;
+    case 'calendar':
+      return <Calendar aria-hidden="true" size={20} />;
+    case 'award':
+      return <Award aria-hidden="true" size={20} />;
+    default:
+      return <Shield aria-hidden="true" size={20} />;
+  }
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    if (!isInView) return;
-    const controls = animate(count, Number.isFinite(value) ? value : 0, { duration });
-    return () => controls.stop();
-  }, [isInView, value, count, duration]);
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
-  return <motion.span ref={ref}>{rounded}</motion.span>;
-};
+  return reduced;
+}
 
-type HistoryTab = 'titles' | 'timeline' | 'stadiums';
+function AnimatedCounter({
+  value,
+  reducedMotion,
+}: {
+  value: number;
+  reducedMotion: boolean;
+}) {
+  const [displayValue, setDisplayValue] = useState(reducedMotion ? value : 0);
+  const elRef = useRef<HTMLSpanElement | null>(null);
+  const hasAnimatedRef = useRef(false);
 
-export default function History() {
-  const [activeTab, setActiveTab] = useState<HistoryTab>('titles');
-  const [timelineQuery, setTimelineQuery] = useState('');
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-  const { clubStats: storeStats, clubTitles: storeTitles, historyEvents: storeEvents, stadiums: storeStadiums, dataLoaded } = useAppStore();
+  useEffect(() => {
+    if (reducedMotion || value <= 0) {
+      setDisplayValue(value);
+      return;
+    }
 
-  const sortHistoryItems = <T extends { order?: number }>(
-    items: T[],
-    fallbackSort?: (a: T, b: T) => number
-  ): T[] => [...items].sort((a, b) => {
-    const hasA = typeof a.order === 'number';
-    const hasB = typeof b.order === 'number';
-    if (hasA && hasB) return (a.order as number) - (b.order as number);
-    if (hasA) return -1;
-    if (hasB) return 1;
-    return fallbackSort ? fallbackSort(a, b) : 0;
-  });
+    const startAnimation = () => {
+      if (hasAnimatedRef.current) {
+        setDisplayValue(value);
+        return;
+      }
+      hasAnimatedRef.current = true;
+      let rafId = 0;
+      const durationMs = 950;
+      const startTs = performance.now();
 
-  const clubStats = sortHistoryItems((storeStats || []).filter(item => !item.hidden));
-  const clubTitles = sortHistoryItems(
-    (storeTitles || []).filter(item => !item.hidden),
-    (a, b) => b.count - a.count
-  );
-  const historyEvents = useMemo(
-    () => sortHistoryEventsChronologically((storeEvents || []).filter(item => !item.hidden)),
-    [storeEvents]
-  );
-  const stadiums = sortHistoryItems((storeStadiums || []).filter(item => !item.hidden));
-  const loading = !dataLoaded && clubTitles.length === 0 && historyEvents.length === 0 && stadiums.length === 0;
+      const step = (now: number) => {
+        const elapsed = now - startTs;
+        const progress = Math.min(elapsed / durationMs, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setDisplayValue(Math.round(eased * value));
+        if (progress < 1) {
+          rafId = window.requestAnimationFrame(step);
+        }
+      };
 
-  const filteredEvents = useMemo(() => {
-    const query = timelineQuery.trim().toLocaleLowerCase('ar');
-    if (!query) return historyEvents;
-    return historyEvents.filter(event =>
-      [event.year, event.title, event.desc].some(value =>
-        String(value || '').toLocaleLowerCase('ar').includes(query)
-      )
+      rafId = window.requestAnimationFrame(step);
+      return () => window.cancelAnimationFrame(rafId);
+    };
+
+    const node = elRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      return startAnimation();
+    }
+
+    let cleanupRaf: (() => void) | undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          cleanupRaf = startAnimation();
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
     );
-  }, [historyEvents, timelineQuery]);
+    observer.observe(node);
 
-  const selectedEvent = filteredEvents.find(event => event.id === selectedEventId) || filteredEvents[0] || null;
-  const footballTitles = clubTitles.filter(title => title.category === 'football');
-  const basketballTitles = clubTitles.filter(title => title.category === 'basketball');
-
-  const getStatIcon = (label: string) => {
-    if (label.includes('سنة')) return <Calendar aria-hidden="true" />;
-    if (label.includes('كأس')) return <Trophy aria-hidden="true" />;
-    if (label.includes('دوري')) return <Star aria-hidden="true" />;
-    if (label.includes('سلة')) return <Award aria-hidden="true" />;
-    return <Shield aria-hidden="true" />;
-  };
-
-  const getTitleIcon = (name: string) => {
-    if (name.includes('كأس')) return <Trophy aria-hidden="true" />;
-    if (name.includes('دوري')) return <Shield aria-hidden="true" />;
-    if (name.includes('دورة') || name.includes('بطولة')) return <Star aria-hidden="true" />;
-    return <Award aria-hidden="true" />;
-  };
-
-  const tabItems: { id: HistoryTab; title: string; subtitle: string; icon: typeof Trophy }[] = [
-    { id: 'titles', title: 'البطولات', subtitle: 'سجل الإنجازات', icon: Trophy },
-    { id: 'timeline', title: 'الخط الزمني', subtitle: 'محطات من الحكاية', icon: HistoryIcon },
-    { id: 'stadiums', title: 'الملاعب', subtitle: 'بيوت الاتحاد', icon: MapPin }
-  ];
-
-  const renderTitleGroup = (title: string, data: typeof clubTitles) => (
-    <section className="history-trophy-section" key={title}>
-      <header className="history-section-heading">
-        <div>
-          <span className="history-section-kicker">إنجازات النادي</span>
-          <h2>{title}</h2>
-        </div>
-        <span className="history-section-count">{data.length} سجل</span>
-      </header>
-      {data.length ? (
-        <div className="history-trophy-grid">
-          {data.map(item => (
-            <article className="history-trophy-card" key={item.id}>
-              <div className="history-trophy-icon">{getTitleIcon(item.name)}</div>
-              <div className="history-trophy-count">{item.count}</div>
-              <h3>{item.name}</h3>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="history-empty">
-          <Trophy aria-hidden="true" />
-          <p>سيتم عرض الإنجازات هنا عند إضافتها.</p>
-        </div>
-      )}
-    </section>
-  );
+    return () => {
+      observer.disconnect();
+      cleanupRaf?.();
+    };
+  }, [value, reducedMotion]);
 
   return (
-    <main className="history-page-modern" dir="rtl">
-      <header className="history-hero">
-        <div className="history-hero-copy">
-          <span className="history-eyebrow"><HistoryIcon size={15} /> أرشيف زعيم الثغر</span>
-          <h2>حكاية الاتحاد</h2>
-          <p>منذ 1906، حكاية مدينة وجمهور وإنجازات تنتقل من جيل إلى جيل.</p>
-          <button type="button" className="history-hero-action" onClick={() => setActiveTab('timeline')}>
-            اكتشف محطات الحكاية <ChevronRight size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <div className="history-hero-mark" aria-label="تأسس النادي عام 1906">
-          <span>1906</span>
-          <small>عام التأسيس</small>
-          <div aria-hidden="true"><span /><span /><span /><span /><span /></div>
-        </div>
-      </header>
+    <span ref={elRef} dir="ltr" className="history-counter-num">
+      {displayValue.toLocaleString('en-US')}
+    </span>
+  );
+}
 
-      <section className="history-summary-grid" aria-label="أرقام من تاريخ النادي">
-        {clubStats.length ? clubStats.map(stat => (
-          <article className="history-summary-card" key={stat.id}>
-            <span className="history-summary-icon">{getStatIcon(stat.label)}</span>
-            <strong><AnimatedCounter value={Number(stat.value) || 0} /></strong>
-            <span>{stat.label}</span>
-          </article>
-        )) : (
-          <div className="history-summary-empty">
-            {loading ? 'جارٍ تحميل أرقام النادي…' : 'تظهر الأرقام التاريخية هنا عند إضافتها.'}
+function TimelineRevealCard({
+  index,
+  children,
+  className = '',
+  reducedMotion,
+}: {
+  index: number;
+  children: React.ReactNode;
+  className?: string;
+  reducedMotion: boolean;
+}) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  // First 2 items paint immediately to protect LCP; deeper items reveal on scroll
+  const [visible, setVisible] = useState(reducedMotion || index < 2);
+
+  useEffect(() => {
+    if (visible || reducedMotion) {
+      setVisible(true);
+      return;
+    }
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.04, rootMargin: '220px 0px 220px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible, reducedMotion]);
+
+  return (
+    <div
+      ref={ref}
+      className={`history-reveal ${visible ? 'is-visible' : ''} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function entryToLightboxItem(entry: HistoryTimelineEntry): LightboxItem {
+  return {
+    uid: entry.uid,
+    title: entry.title,
+    description: entry.description,
+    displayYear: entry.displayYear,
+    badgeLabel: entry.eraLabel,
+    kind: entry.kind,
+    imageUrl: entry.imageUrl,
+    mediaUrl: entry.mediaUrl,
+    videoUrl: entry.videoUrl,
+    mediaSource: entry.mediaSource,
+  };
+}
+
+function presidentToLightboxItem(
+  president: ClubPresident,
+  sectionTitle: string
+): LightboxItem {
+  return {
+    uid: `president:${president.id}`,
+    title: president.name,
+    description: president.bio || '',
+    displayYear: president.period || 'رئيس نادي الاتحاد السكندري',
+    badgeLabel: sectionTitle,
+    kind: 'president',
+    imageUrl: president.imageUrl || '',
+    mediaUrl: president.imageUrl || '',
+    videoUrl: '',
+  };
+}
+
+function stadiumToLightboxItem(stadium: StadiumItem): LightboxItem {
+  return {
+    uid: `stadium:${stadium.id}`,
+    title: stadium.name,
+    description: stadium.desc || '',
+    displayYear: stadium.type || 'ملعب تاريخي',
+    badgeLabel: 'الملاعب التاريخية',
+    kind: 'stadium',
+    imageUrl: stadium.imageUrl || '',
+    mediaUrl: stadium.imageUrl || '',
+    videoUrl: '',
+  };
+}
+
+function sortByOrder<T extends { order?: number }>(
+  list: T[],
+  fallback?: (a: T, b: T) => number
+): T[] {
+  return [...list].sort((a, b) => {
+    const hasA = typeof a.order === 'number';
+    const hasB = typeof b.order === 'number';
+    if (hasA && hasB && a.order !== b.order) return (a.order ?? 0) - (b.order ?? 0);
+    if (hasA && !hasB) return -1;
+    if (!hasA && hasB) return 1;
+    return fallback ? fallback(a, b) : 0;
+  });
+}
+
+function dedupeById<T extends { id: string }>(items: T[]): T[] {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of items) {
+    if (!item?.id || seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+}
+
+export default function History() {
+  const {
+    clubStats,
+    clubTitles,
+    historyEvents,
+    clubPresidents,
+    setClubPresidents,
+    stadiums,
+    media,
+    mediaPlaylists,
+  } = useAppStore();
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const reducedMotion = usePrefersReducedMotion();
+
+  const initialTabParam = searchParams.get('tab');
+  const resolvedInitialTab: PrimarySectionTab =
+    initialTabParam === 'archive' ||
+    initialTabParam === 'titles' ||
+    initialTabParam === 'presidents' ||
+    initialTabParam === 'stadiums'
+      ? initialTabParam
+      : 'timeline';
+
+  const [activeTab, setActiveTab] = useState<PrimarySectionTab>(resolvedInitialTab);
+  const [mediaFilter, setMediaFilter] = useState<HistoryMediaFilter>('all');
+  const [archiveMediaFilter, setArchiveMediaFilter] = useState<HistoryMediaFilter>('all');
+  const [archiveSearchQuery, setArchiveSearchQuery] = useState('');
+  const [presidentSearchQuery, setPresidentSearchQuery] = useState('');
+  const [trophyFilter, setTrophyFilter] = useState<'all' | 'football' | 'basketball'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [layoutMode, setLayoutMode] = useState<TimelineLayoutMode>('zigzag');
+  const [activeAnchorUid, setActiveAnchorUid] = useState<string>('');
+  const [sectionLabels, setSectionLabels] = useState<HistorySectionLabels>(
+    DEFAULT_HISTORY_SECTION_LABELS
+  );
+  const [heroImgIdx, setHeroImgIdx] = useState(0);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [refreshedThumbs, setRefreshedThumbs] = useState<Record<string, string>>({});
+  const refreshAttemptedRef = useRef<Set<string>>(new Set());
+  const [lightboxState, setLightboxState] = useState<{
+    items: LightboxItem[];
+    index: number;
+  } | null>(null);
+  const [lightboxVideoFallback, setLightboxVideoFallback] = useState(false);
+
+  const timelineSectionRef = useRef<HTMLDivElement | null>(null);
+  const scrubberScrollRef = useRef<HTMLDivElement | null>(null);
+  const horizontalTrackRef = useRef<HTMLDivElement | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    if (
+      paramTab === 'timeline' ||
+      paramTab === 'archive' ||
+      paramTab === 'titles' ||
+      paramTab === 'presidents' ||
+      paramTab === 'stadiums'
+    ) {
+      setActiveTab(paramTab);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    let active = true;
+    void getIdbItem<ClubPresident[]>('clubPresidents').then((cached) => {
+      if (active && Array.isArray(cached) && cached.length > 0) {
+        setClubPresidents(cached);
+      }
+    });
+    const unsub = onSnapshot(
+      doc(db, 'settings', 'club_presidents'),
+      (snap) => {
+        if (!active) return;
+        const fromCache = snap.metadata.fromCache;
+        if (snap.exists()) {
+          const data = snap.data() as { items?: ClubPresident[] };
+          const items = Array.isArray(data?.items) ? data.items : [];
+          setClubPresidents(items);
+          void setIdbItem('clubPresidents', items);
+        } else if (!fromCache) {
+          setClubPresidents([]);
+          void setIdbItem('clubPresidents', []);
+        }
+      },
+      () => {}
+    );
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [setClubPresidents]);
+
+  useEffect(() => {
+    let active = true;
+    void getIdbItem<Partial<HistorySectionLabels>>('historySectionLabels').then((cached) => {
+      if (active && cached) {
+        setSectionLabels(resolveHistorySectionLabels(cached));
+      }
+    });
+    const unsub = onSnapshot(
+      doc(db, 'settings', 'history_sections'),
+      (snap) => {
+        if (!active) return;
+        if (snap.exists()) {
+          const resolved = resolveHistorySectionLabels(snap.data() as Partial<HistorySectionLabels>);
+          setSectionLabels(resolved);
+          void setIdbItem('historySectionLabels', resolved);
+        }
+      },
+      () => {}
+    );
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, []);
+
+  const handleTabSwitch = (nextTab: PrimarySectionTab) => {
+    setActiveTab(nextTab);
+    if (nextTab === 'timeline') {
+      setSearchParams({}, { replace: true });
+    } else {
+      setSearchParams({ tab: nextTab }, { replace: true });
+    }
+  };
+
+  // Deduplicated visible records from existing Firestore collections (zero loss, zero duplicates)
+  const visibleStats = useMemo<ClubStat[]>(
+    () => sortByOrder(dedupeById((clubStats || []).filter((s) => !s.hidden))),
+    [clubStats]
+  );
+
+  const visibleTitles = useMemo<ClubTitle[]>(
+    () => sortByOrder(dedupeClubTitles(clubTitles || []), (a, b) => b.count - a.count),
+    [clubTitles]
+  );
+
+  const footballTitles = useMemo(
+    () => visibleTitles.filter((t) => t.category === 'football'),
+    [visibleTitles]
+  );
+  const basketballTitles = useMemo(
+    () => visibleTitles.filter((t) => t.category === 'basketball'),
+    [visibleTitles]
+  );
+
+  const visibleStadiums = useMemo<StadiumItem[]>(
+    () => sortByOrder(dedupeById((stadiums || []).filter((s) => !s.hidden))),
+    [stadiums]
+  );
+
+  // Chronological timeline strictly for "التأسيس والبدايات" (from `club_timeline`)
+  const allTimelineEntries = useMemo(
+    () => buildHistoryTimelineEntries(historyEvents || []),
+    [historyEvents]
+  );
+
+  // Separate standalone section for "أرشيف الذاكرة والنجوم" (from `"تاريخ النادي"` playlist)
+  const allArchiveEntries = useMemo(
+    () => buildMemoryArchiveEntries(media || [], mediaPlaylists || []),
+    [media, mediaPlaylists]
+  );
+
+  const filteredArchiveEntries = useMemo(
+    () =>
+      filterHistoryEntries(allArchiveEntries, {
+        mediaFilter: archiveMediaFilter,
+        eraFilter: 'all',
+        searchQuery: archiveSearchQuery,
+      }),
+    [allArchiveEntries, archiveMediaFilter, archiveSearchQuery]
+  );
+
+  // Club Presidents strictly from Firestore (`settings/club_presidents`)
+  const visiblePresidents = useMemo<ClubPresident[]>(
+    () => sortByOrder(dedupeById((clubPresidents || []).filter((p) => !p.hidden))),
+    [clubPresidents]
+  );
+
+  const filteredPresidents = useMemo(() => {
+    const q = presidentSearchQuery.trim().toLowerCase();
+    if (!q) return visiblePresidents;
+    return visiblePresidents.filter((p) =>
+      `${p.name} ${p.period} ${p.bio}`.toLowerCase().includes(q)
+    );
+  }, [visiblePresidents, presidentSearchQuery]);
+
+  const statsSummary = useMemo(
+    () => computeHistoryStatsSummary(allTimelineEntries),
+    [allTimelineEntries]
+  );
+
+  const filteredEntries = useMemo(
+    () =>
+      filterHistoryEntries(allTimelineEntries, {
+        mediaFilter,
+        eraFilter: 'all',
+        searchQuery,
+      }),
+    [allTimelineEntries, mediaFilter, searchQuery]
+  );
+
+  const scrubberAnchors = useMemo(
+    () => buildScrubberAnchors(filteredEntries),
+    [filteredEntries]
+  );
+
+  const handleEntryThumbError = useCallback((entry: HistoryTimelineEntry) => {
+    setBrokenImages((prev) => ({ ...prev, [entry.uid]: true }));
+    if (
+      entry.hasVideo &&
+      entry.videoUrl &&
+      !refreshAttemptedRef.current.has(entry.uid)
+    ) {
+      refreshAttemptedRef.current.add(entry.uid);
+      void fetchVideoThumbnail(entry.videoUrl).then((res) => {
+        if (res?.thumbnailUrl) {
+          setRefreshedThumbs((prev) => ({ ...prev, [entry.uid]: res.thumbnailUrl }));
+          setBrokenImages((prev) => {
+            const copy = { ...prev };
+            delete copy[entry.uid];
+            return copy;
+          });
+        }
+      });
+    }
+  }, []);
+
+  const heroCandidateUrls = useMemo(
+    () =>
+      pickOldestVisualCandidateUrls(
+        allTimelineEntries,
+        visibleStadiums,
+        allArchiveEntries,
+        mediaPlaylists || []
+      ),
+    [allTimelineEntries, visibleStadiums, allArchiveEntries, mediaPlaylists]
+  );
+  const heroImageUrl = heroCandidateUrls[heroImgIdx] || '';
+
+  useEffect(() => {
+    setHeroImgIdx(0);
+  }, [heroCandidateUrls.length]);
+
+  // Keep active scrubber anchor synchronized with visible timeline cards while scrolling
+  useEffect(() => {
+    if (activeTab !== 'timeline' || layoutMode !== 'zigzag' || scrubberAnchors.length === 0) {
+      return;
+    }
+
+    const targets = scrubberAnchors
+      .map((anchor) => document.getElementById(`history-card-${anchor.targetUid}`))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    if (targets.length === 0 || typeof IntersectionObserver === 'undefined') {
+      setActiveAnchorUid(scrubberAnchors[0]?.targetUid || '');
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          const uid = visible[0].target.getAttribute('data-history-uid') || '';
+          if (uid) setActiveAnchorUid(uid);
+        }
+      },
+      { rootMargin: '-22% 0px -62% 0px', threshold: 0.05 }
+    );
+
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [activeTab, layoutMode, scrubberAnchors]);
+
+  // Center active pill inside sticky horizontal scrubber without scrolling main window
+  useEffect(() => {
+    if (!activeAnchorUid || !scrubberScrollRef.current) return;
+    const activeBtn = scrubberScrollRef.current.querySelector<HTMLButtonElement>(
+      `[data-scrubber-uid="${CSS.escape(activeAnchorUid)}"]`
+    );
+    if (!activeBtn) return;
+    const container = scrubberScrollRef.current;
+    const targetLeft =
+      activeBtn.offsetLeft - container.clientWidth / 2 + activeBtn.clientWidth / 2;
+    container.scrollTo({
+      left: targetLeft,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  }, [activeAnchorUid, reducedMotion]);
+
+  const scrollToTimelineCard = (uid: string) => {
+    setActiveAnchorUid(uid);
+    const el = document.getElementById(`history-card-${uid}`);
+    if (!el) return;
+    el.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: layoutMode === 'horizontal' ? 'nearest' : 'center',
+      inline: 'center',
+    });
+  };
+
+  const scrollHeroToTimeline = () => {
+    if (activeTab !== 'timeline') {
+      handleTabSwitch('timeline');
+      window.setTimeout(() => {
+        timelineSectionRef.current?.scrollIntoView({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }, 60);
+      return;
+    }
+    timelineSectionRef.current?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+  };
+
+  const openEntryLightbox = useCallback(
+    (entryUid: string) => {
+      const idx = filteredEntries.findIndex((e) => e.uid === entryUid);
+      if (idx === -1) return;
+      setLightboxVideoFallback(false);
+      setLightboxState({
+        items: filteredEntries.map(entryToLightboxItem),
+        index: idx,
+      });
+    },
+    [filteredEntries]
+  );
+
+  const openArchiveLightbox = useCallback(
+    (entryUid: string) => {
+      const idx = filteredArchiveEntries.findIndex((e) => e.uid === entryUid);
+      if (idx === -1) return;
+      setLightboxVideoFallback(false);
+      setLightboxState({
+        items: filteredArchiveEntries.map(entryToLightboxItem),
+        index: idx,
+      });
+    },
+    [filteredArchiveEntries]
+  );
+
+  const openPresidentLightbox = useCallback(
+    (presidentId: string) => {
+      const idx = filteredPresidents.findIndex((p) => p.id === presidentId);
+      if (idx === -1) return;
+      setLightboxVideoFallback(false);
+      setLightboxState({
+        items: filteredPresidents.map((p) =>
+          presidentToLightboxItem(p, sectionLabels.presidentsTabTitle)
+        ),
+        index: idx,
+      });
+    },
+    [filteredPresidents, sectionLabels.presidentsTabTitle]
+  );
+
+  const openStadiumLightbox = useCallback(
+    (stadiumId: string) => {
+      const idx = visibleStadiums.findIndex((s) => s.id === stadiumId);
+      if (idx === -1) return;
+      setLightboxVideoFallback(false);
+      setLightboxState({
+        items: visibleStadiums.map(stadiumToLightboxItem),
+        index: idx,
+      });
+    },
+    [visibleStadiums]
+  );
+
+  const closeLightbox = useCallback(() => {
+    setLightboxState(null);
+    setLightboxVideoFallback(false);
+  }, []);
+
+  const stepLightbox = useCallback((delta: number) => {
+    setLightboxVideoFallback(false);
+    setLightboxState((prev) => {
+      if (!prev || prev.items.length === 0) return prev;
+      const nextIdx = prev.index + delta;
+      if (nextIdx < 0 || nextIdx >= prev.items.length) return prev;
+      return { ...prev, index: nextIdx };
+    });
+  }, []);
+
+  // Lightbox keyboard shortcuts & body scroll lock
+  useEffect(() => {
+    if (!lightboxState) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeLightbox();
+      } else if (e.key === 'ArrowRight') {
+        // In RTL reading flow, right arrow goes back to previous item
+        e.preventDefault();
+        stepLightbox(-1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepLightbox(1);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightboxState, closeLightbox, stepLightbox]);
+
+  const currentLightboxItem = lightboxState
+    ? lightboxState.items[lightboxState.index] || null
+    : null;
+
+  const currentVideoPlayback = useMemo(() => {
+    if (!currentLightboxItem || !currentLightboxItem.videoUrl) {
+      return null;
+    }
+    return resolveHistoryVideoPlayback(
+      currentLightboxItem.videoUrl,
+      currentLightboxItem.mediaSource as any
+    );
+  }, [currentLightboxItem]);
+
+  const scrollHorizontalTrack = (dir: 'prev' | 'next') => {
+    const el = horizontalTrackRef.current;
+    if (!el) return;
+    const distance = Math.min(el.clientWidth * 0.72, 420);
+    // RTL containers scroll negative along X when moving forward (left)
+    el.scrollBy({
+      left: dir === 'next' ? -distance : distance,
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
+  };
+
+  const resetFilters = () => {
+    setMediaFilter('all');
+    setSearchQuery('');
+  };
+
+  const oldestTimelineTitle = useMemo(() => {
+    const earliest = allTimelineEntries.find((e) => e.parsedYear !== null);
+    return earliest ? `${earliest.title} (${earliest.displayYear})` : '';
+  }, [allTimelineEntries]);
+
+  return (
+    <div dir="rtl" className="history-page-modern history-redesign">
+      {/* 1. Hero Section: تاريخ سيد البلد */}
+      <section className="history-hero-v2" aria-labelledby="history-hero-heading">
+        <div className="history-hero-grid">
+          <div className="history-hero-copy-v2">
+            <span className="history-eyebrow-v2">
+              <Sparkles size={14} aria-hidden="true" />
+              منذ {statsSummary.oldestYear ?? 1906} • ذاكرة زعيم الثغر
+            </span>
+            <h2 id="history-hero-heading">{sectionLabels.heroTitle}</h2>
+            <p>
+              رحلة عبر أكثر من قرن من الكفاح والشغف والانتصارات في الإسكندرية: محطات التأسيس،
+              الأساطير، الصور النادرة، والملاعب التي صنعت مجد نادي الاتحاد السكندري.
+              {oldestTimelineTitle ? ` تبدأ الحكاية من «${oldestTimelineTitle}».` : ''}
+            </p>
+
+            <div className="history-hero-actions">
+              <button
+                type="button"
+                onClick={scrollHeroToTimeline}
+                className="history-hero-primary-btn"
+              >
+                <HistoryIcon size={17} aria-hidden="true" />
+                <span>{sectionLabels.timelineTabTitle}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('titles')}
+                className="history-hero-secondary-btn"
+              >
+                <Trophy size={16} aria-hidden="true" />
+                <span>{sectionLabels.titlesTabTitle}</span>
+              </button>
+            </div>
           </div>
-        )}
+
+          <div className="history-hero-visual">
+            {heroImageUrl ? (
+              <div className="history-hero-frame">
+                <img
+                  src={getOptimizedImage(heroImageUrl, 900)}
+                  alt="صورة تاريخية من أرشيف نادي الاتحاد السكندري"
+                  className="history-hero-img"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => {
+                    if (heroImgIdx + 1 < heroCandidateUrls.length) {
+                      setHeroImgIdx((idx) => idx + 1);
+                    }
+                  }}
+                />
+                <div className="history-hero-frame-badge">
+                  <span>{statsSummary.oldestYear ?? 1906}</span>
+                  <small>الإسكندرية</small>
+                </div>
+              </div>
+            ) : (
+              <div className="history-hero-mark" aria-hidden="true">
+                <span dir="ltr">{statsSummary.oldestYear ?? 1906}</span>
+                <small>تأسيس نادي الاتحاد السكندري</small>
+                <div>
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </section>
 
-      <nav className="history-tabs" role="tablist" aria-label="أقسام تاريخ النادي">
-        {tabItems.map(tab => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
-            <button
-              type="button"
-              role="tab"
-              id={'history-tab-' + tab.id}
-              aria-controls={'history-panel-' + tab.id}
-              aria-selected={active}
-              className={active ? 'history-tab is-active' : 'history-tab'}
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <span className="history-tab-icon"><Icon size={20} aria-hidden="true" /></span>
-              <span className="history-tab-copy"><strong>{tab.title}</strong><small>{tab.subtitle}</small></span>
-              <ChevronRight className="history-tab-arrow" size={17} aria-hidden="true" />
-            </button>
-          );
-        })}
-      </nav>
-
-      <motion.section
-        key={activeTab}
-        id={'history-panel-' + activeTab}
-        role="tabpanel"
-        aria-labelledby={'history-tab-' + activeTab}
-        className="history-panel"
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-      >
-        {activeTab === 'titles' && (
-          <div className="history-title-groups">
-            {renderTitleGroup('كرة القدم', footballTitles)}
-            {renderTitleGroup('كرة السلة', basketballTitles)}
-          </div>
-        )}
-
-        {activeTab === 'timeline' && (
-          <div className="history-timeline-shell">
-            <header className="history-section-heading history-timeline-heading">
+      {/* Preserve club_stats collection cards when available */}
+      {visibleStats.length > 0 && (
+        <section className="history-club-stats-row" aria-label="أرقام النادي">
+          {visibleStats.map((stat) => (
+            <div key={stat.id} className="history-club-stat-chip">
+              <span className="history-club-stat-icon">{resolveStatIcon(stat.icon)}</span>
               <div>
-                <span className="history-section-kicker">ذاكرة النادي</span>
-                <h2>محطات صنعت الحكاية</h2>
-                <p>اختر محطة لعرض تفاصيلها، أو ابحث باسمها أو عامها.</p>
+                <strong>
+                  <AnimatedCounter value={Number(stat.value) || 0} reducedMotion={reducedMotion} />
+                </strong>
+                <small>{stat.label}</small>
               </div>
-              <label className="history-search">
-                <Search size={18} aria-hidden="true" />
-                <span className="sr-only">ابحث في محطات التاريخ</span>
-                <input
-                  type="search"
-                  value={timelineQuery}
-                  onChange={event => setTimelineQuery(event.target.value)}
-                  placeholder="ابحث في المحطات..."
-                />
-                {timelineQuery && (
-                  <button type="button" onClick={() => setTimelineQuery('')} aria-label="مسح البحث">
-                    <X size={16} aria-hidden="true" />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {/* 3. Separated 5-Section Switcher */}
+      <div className="history-tabs history-tabs-5" role="tablist" aria-label="أقسام تاريخ النادي">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'timeline'}
+          onClick={() => handleTabSwitch('timeline')}
+          className={`history-tab ${activeTab === 'timeline' ? 'is-active' : ''}`}
+        >
+          <span className="history-tab-icon">
+            <HistoryIcon size={18} aria-hidden="true" />
+          </span>
+          <span className="history-tab-copy">
+            <strong>{sectionLabels.timelineTabTitle}</strong>
+            <small>المعالم والأحداث التاريخية</small>
+          </span>
+          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'archive'}
+          onClick={() => handleTabSwitch('archive')}
+          className={`history-tab ${activeTab === 'archive' ? 'is-active' : ''}`}
+        >
+          <span className="history-tab-icon">
+            <ImageIcon size={18} aria-hidden="true" />
+          </span>
+          <span className="history-tab-copy">
+            <strong>{sectionLabels.archiveTabTitle}</strong>
+            <small>صور وفيديوهات نادرة</small>
+          </span>
+          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'titles'}
+          onClick={() => handleTabSwitch('titles')}
+          className={`history-tab ${activeTab === 'titles' ? 'is-active' : ''}`}
+        >
+          <span className="history-tab-icon">
+            <Trophy size={18} aria-hidden="true" />
+          </span>
+          <span className="history-tab-copy">
+            <strong>{sectionLabels.titlesTabTitle}</strong>
+            <small>خزانة ألقاب القدم والسلة</small>
+          </span>
+          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'presidents'}
+          onClick={() => handleTabSwitch('presidents')}
+          className={`history-tab ${activeTab === 'presidents' ? 'is-active' : ''}`}
+        >
+          <span className="history-tab-icon">
+            <Crown size={18} aria-hidden="true" />
+          </span>
+          <span className="history-tab-copy">
+            <strong>{sectionLabels.presidentsTabTitle}</strong>
+            <small>قيادات النادي عبر العصور</small>
+          </span>
+          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'stadiums'}
+          onClick={() => handleTabSwitch('stadiums')}
+          className={`history-tab ${activeTab === 'stadiums' ? 'is-active' : ''}`}
+        >
+          <span className="history-tab-icon">
+            <MapPin size={18} aria-hidden="true" />
+          </span>
+          <span className="history-tab-copy">
+            <strong>{sectionLabels.stadiumsTabTitle}</strong>
+            <small>الشاطبي والمنشية وسموحة</small>
+          </span>
+          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* 4. Interactive Timeline Panel */}
+      {activeTab === 'timeline' && (
+        <section ref={timelineSectionRef} className="history-panel history-timeline-panel" aria-label="الخط الزمني لتاريخ نادي الاتحاد السكندري">
+          {/* Top Filters & Controls */}
+          <div className="history-controls-bar">
+            <div className="history-controls-top">
+              {/* Media type filter: الكل / صور / فيديوهات */}
+              <div className="history-media-filter" role="group" aria-label="تصفية حسب نوع المحتوى">
+                <button
+                  type="button"
+                  onClick={() => setMediaFilter('all')}
+                  className={`history-filter-pill ${mediaFilter === 'all' ? 'is-active' : ''}`}
+                >
+                  <Layers size={14} aria-hidden="true" />
+                  <span>الكل</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaFilter('photo')}
+                  className={`history-filter-pill ${mediaFilter === 'photo' ? 'is-active' : ''}`}
+                >
+                  <ImageIcon size={14} aria-hidden="true" />
+                  <span>صور</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMediaFilter('video')}
+                  className={`history-filter-pill ${mediaFilter === 'video' ? 'is-active' : ''}`}
+                >
+                  <Film size={14} aria-hidden="true" />
+                  <span>فيديوهات</span>
+                </button>
+              </div>
+
+              <div className="history-controls-right">
+                {/* Search */}
+                <label className="history-search" aria-label="ابحث في تاريخ النادي">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="ابحث بالسنة أو الحدث أو اللاعب…"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="مسح البحث"
+                    >
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+
+                {/* Desktop Layout Mode Switcher (Zigzag / Horizontal) */}
+                <div className="history-layout-switch" role="group" aria-label="طريقة العرض على الشاشات الكبيرة">
+                  <button
+                    type="button"
+                    onClick={() => setLayoutMode('zigzag')}
+                    className={layoutMode === 'zigzag' ? 'is-active' : ''}
+                    title="عرض متعرج عمودي"
+                    aria-label="عرض متعرج عمودي"
+                  >
+                    <Rows3 size={15} aria-hidden="true" />
+                    <span>متعرج</span>
                   </button>
-                )}
-              </label>
-            </header>
-
-            {filteredEvents.length ? (
-              <div className="history-timeline-layout">
-                <div className="history-event-list" aria-label="قائمة المحطات">
-                  {filteredEvents.map((event, index) => {
-                    const active = selectedEvent?.id === event.id;
-                    return (
-                      <button
-                        type="button"
-                        className={active ? 'history-event-choice is-active' : 'history-event-choice'}
-                        key={event.id}
-                        aria-pressed={active}
-                        onClick={() => setSelectedEventId(event.id)}
-                      >
-                        <span className="history-event-year">{event.year}</span>
-                        <span className="history-event-copy"><strong>{event.title}</strong><small>محطة {String(index + 1).padStart(2, '0')}</small></span>
-                        <ChevronRight size={17} aria-hidden="true" />
-                      </button>
-                    );
-                  })}
+                  <button
+                    type="button"
+                    onClick={() => setLayoutMode('horizontal')}
+                    className={layoutMode === 'horizontal' ? 'is-active' : ''}
+                    title="عرض أفقي"
+                    aria-label="عرض أفقي"
+                  >
+                    <Columns2 size={15} aria-hidden="true" />
+                    <span>أفقي</span>
+                  </button>
                 </div>
-                {selectedEvent && (
-                  <article className="history-event-detail" aria-live="polite">
-                    <span className="history-event-detail-year">{selectedEvent.year}</span>
-                    <h3>{selectedEvent.title}</h3>
-                    <p>{selectedEvent.desc}</p>
-                  </article>
-                )}
               </div>
-            ) : (
-              <div className="history-empty history-empty-large">
-                <HistoryIcon aria-hidden="true" />
-                <h3>لا توجد محطات مطابقة</h3>
-                <p>{historyEvents.length ? 'جرّب كلمة بحث أخرى.' : 'ستظهر المحطات التاريخية هنا عند إضافتها.'}</p>
-              </div>
-            )}
+            </div>
           </div>
-        )}
 
-        {activeTab === 'stadiums' && (
-          <div className="history-stadiums-shell">
-            <header className="history-section-heading">
-              <div>
-                <span className="history-section-kicker">أماكن لها حكاية</span>
-                <h2>ملاعب الاتحاد</h2>
-                <p>تعرف على الملاعب المرتبطة بتاريخ النادي.</p>
-              </div>
-              <span className="history-section-count">{stadiums.length} ملعب</span>
-            </header>
-            {stadiums.length ? (
-              <div className="history-stadium-grid">
-                {stadiums.map(stadium => (
-                  <article className="history-stadium-card" key={stadium.id}>
-                    <div className="history-stadium-image">
-                      {stadium.imageUrl ? (
-                        <img src={stadium.imageUrl} alt={stadium.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-                      ) : <MapPin size={42} aria-hidden="true" />}
-                      <span>{stadium.type}</span>
-                    </div>
-                    <div className="history-stadium-copy">
-                      <h3>{stadium.name}</h3>
-                      <p>{stadium.desc}</p>
-                    </div>
-                  </article>
+          {/* Sticky Year Scrubber */}
+          {scrubberAnchors.length > 0 && (
+            <nav className="history-scrubber-sticky" aria-label="شريط التنقل السريع عبر السنوات">
+              <span className="history-scrubber-label">
+                <Calendar size={14} aria-hidden="true" />
+                <span>الانتقال السريع</span>
+              </span>
+              <div ref={scrubberScrollRef} className="history-scrubber-track">
+                {scrubberAnchors.map((anchor) => (
+                  <button
+                    key={anchor.key}
+                    type="button"
+                    data-scrubber-uid={anchor.targetUid}
+                    onClick={() => scrollToTimelineCard(anchor.targetUid)}
+                    className={`history-scrubber-pill ${
+                      activeAnchorUid === anchor.targetUid ? 'is-active' : ''
+                    } ${anchor.isYear ? 'is-year' : 'is-era'}`}
+                  >
+                    {anchor.label}
+                  </button>
                 ))}
               </div>
-            ) : (
-              <div className="history-empty history-empty-large">
-                <MapPin aria-hidden="true" />
-                <h3>ملاعبنا</h3>
-                <p>لا توجد ملاعب مضافة حالياً.</p>
+            </nav>
+          )}
+
+          {/* Empty state when filters return 0 */}
+          {filteredEntries.length === 0 ? (
+            <div className="history-empty">
+              <HistoryIcon aria-hidden="true" />
+              <h3>لا توجد نتائج مطابقة لهذا الفلتر</h3>
+              <p>جرّب تغيير نوع المحتوى أو مسح كلمة البحث لعرض جميع الأحداث التاريخية.</p>
+              {(mediaFilter !== 'all' || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="history-reset-btn"
+                >
+                  إعادة ضبط الفلاتر
+                </button>
+              )}
+            </div>
+          ) : layoutMode === 'horizontal' ? (
+            /* Horizontal Desktop Timeline Rail */
+            <div className="history-horizontal-shell">
+              <div className="history-horizontal-header">
+                <div>
+                  <strong>الشريط الزمني الأفقي</strong>
+                  <span>الأحداث التاريخية مرتبة زمنيًا</span>
+                </div>
+                <div className="history-horizontal-nav">
+                  <button
+                    type="button"
+                    onClick={() => scrollHorizontalTrack('prev')}
+                    aria-label="التمرير لليمين"
+                    className="history-hnav-btn"
+                  >
+                    <ChevronRight size={18} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollHorizontalTrack('next')}
+                    aria-label="التمرير لليسار"
+                    className="history-hnav-btn"
+                  >
+                    <ChevronLeft size={18} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
-            )}
+
+              <div ref={horizontalTrackRef} className="history-horizontal-track">
+                {filteredEntries.map((entry) => {
+                  const thumbSrc = refreshedThumbs[entry.uid] || entry.imageUrl;
+                  const hasValidThumb = Boolean(thumbSrc) && !brokenImages[entry.uid];
+                  return (
+                    <article
+                      key={entry.uid}
+                      id={`history-card-${entry.uid}`}
+                      data-history-uid={entry.uid}
+                      className="history-hcard"
+                    >
+                      <div className="history-hcard-node">
+                        <span className="history-hcard-year" dir="auto">
+                          {entry.displayYear}
+                        </span>
+                        <span className="history-node-dot" aria-hidden="true" />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEntryLightbox(entry.uid)}
+                        className="history-card-button history-card-inner"
+                      >
+                        {hasValidThumb ? (
+                          <div className="history-card-thumb">
+                            <img
+                              src={getOptimizedImage(thumbSrc, 560)}
+                              alt={entry.title}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={() => handleEntryThumbError(entry)}
+                            />
+                            {entry.hasVideo && (
+                              <span className="history-play-badge" aria-label="فيديو">
+                                <Play size={16} fill="currentColor" aria-hidden="true" />
+                              </span>
+                            )}
+                          </div>
+                        ) : entry.hasVideo ? (
+                          <div className="history-card-thumb history-video-poster">
+                            <span className="history-play-badge" aria-label="فيديو">
+                              <Play size={18} fill="currentColor" aria-hidden="true" />
+                            </span>
+                            <span className="history-era-tag">{entry.displayYear}</span>
+                          </div>
+                        ) : (
+                          <div className="history-milestone-banner">
+                            <span className="history-milestone-year">{entry.displayYear}</span>
+                            <small>{sectionLabels.timelineTabTitle}</small>
+                          </div>
+                        )}
+
+                        <div className="history-card-body">
+                          <div className="history-card-meta">
+                            <span className={`history-type-chip is-${entry.kind}`}>
+                              {entry.kind === 'video'
+                                ? 'فيديو تاريخي'
+                                : entry.kind === 'photo'
+                                  ? 'صورة أرشيفية'
+                                  : 'محطة تاريخية'}
+                            </span>
+                            <span className="history-gold-year">{entry.displayYear}</span>
+                          </div>
+                          <h3>{entry.title}</h3>
+                          {entry.shortDescription ? (
+                            <p>{entry.shortDescription}</p>
+                          ) : (
+                            <p className="is-subtle">اضغط لعرض التفاصيل الكاملة بالحجم الكامل</p>
+                          )}
+                        </div>
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            /* Unified Chronological Timeline (Vertical on Mobile, Zigzag on Desktop) */
+            <div className="history-zigzag-list">
+              <div className="history-spine-line" aria-hidden="true" />
+              {filteredEntries.map((entry, idx) => {
+                const sideClass = idx % 2 === 0 ? 'is-right' : 'is-left';
+                const thumbSrc = refreshedThumbs[entry.uid] || entry.imageUrl;
+                const hasValidThumb = Boolean(thumbSrc) && !brokenImages[entry.uid];
+                return (
+                  <TimelineRevealCard
+                    key={entry.uid}
+                    index={idx}
+                    reducedMotion={reducedMotion}
+                    className={`history-zigzag-row ${sideClass}`}
+                  >
+                    <div
+                      id={`history-card-${entry.uid}`}
+                      data-history-uid={entry.uid}
+                      className="history-zigzag-slot"
+                    >
+                      <div className="history-spine-node" aria-hidden="true">
+                        <span />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEntryLightbox(entry.uid)}
+                        className={`history-card-button history-card-inner ${
+                          entry.source === 'timeline' ? 'is-landmark' : ''
+                        }`}
+                      >
+                        {hasValidThumb ? (
+                          <div className="history-card-thumb">
+                            <img
+                              src={getOptimizedImage(thumbSrc, 640)}
+                              alt={entry.title}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={() => handleEntryThumbError(entry)}
+                            />
+                            {entry.hasVideo && (
+                              <span className="history-play-badge" aria-label="فيديو">
+                                <Play size={16} fill="currentColor" aria-hidden="true" />
+                              </span>
+                            )}
+                          </div>
+                        ) : entry.hasVideo ? (
+                          <div className="history-card-thumb history-video-poster">
+                            <span className="history-play-badge" aria-label="فيديو">
+                              <Play size={18} fill="currentColor" aria-hidden="true" />
+                            </span>
+                            <span className="history-era-tag">{entry.displayYear}</span>
+                          </div>
+                        ) : (
+                          <div className="history-milestone-banner">
+                            <span className="history-milestone-year">{entry.displayYear}</span>
+                            <small>{sectionLabels.timelineTabTitle}</small>
+                          </div>
+                        )}
+
+                        <div className="history-card-body">
+                          <div className="history-card-meta">
+                            <span className="history-gold-year">{entry.displayYear}</span>
+                            <span className={`history-type-chip is-${entry.kind}`}>
+                              {entry.kind === 'video'
+                                ? 'فيديو'
+                                : entry.kind === 'photo'
+                                  ? 'صورة'
+                                  : 'محطة تاريخية'}
+                            </span>
+                          </div>
+                          <h3>{entry.title}</h3>
+                          {entry.shortDescription ? (
+                            <p>{entry.shortDescription}</p>
+                          ) : (
+                            <p className="is-subtle">
+                              اضغط لفتح البطاقة وعرض التفاصيل في ملء الشاشة
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    </div>
+                  </TimelineRevealCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 4B. Separate Section: أرشيف الذاكرة والنجوم */}
+      {activeTab === 'archive' && (
+        <section className="history-panel history-archive-panel" aria-label={sectionLabels.archiveTabTitle}>
+          <div className="history-controls-bar">
+            <div className="history-controls-top">
+              <div>
+                <span className="history-section-kicker">صور نادرة وفيديوهات وثائقية من ذاكرة النادي</span>
+                <h2 className="history-archive-heading">{sectionLabels.archiveTabTitle}</h2>
+              </div>
+
+              <div className="history-controls-right">
+                <div className="history-media-filter" role="group" aria-label="تصفية أرشيف الذاكرة">
+                  <button
+                    type="button"
+                    onClick={() => setArchiveMediaFilter('all')}
+                    className={`history-filter-pill ${archiveMediaFilter === 'all' ? 'is-active' : ''}`}
+                  >
+                    <Layers size={14} aria-hidden="true" />
+                    <span>الكل</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArchiveMediaFilter('photo')}
+                    className={`history-filter-pill ${archiveMediaFilter === 'photo' ? 'is-active' : ''}`}
+                  >
+                    <ImageIcon size={14} aria-hidden="true" />
+                    <span>صور</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setArchiveMediaFilter('video')}
+                    className={`history-filter-pill ${archiveMediaFilter === 'video' ? 'is-active' : ''}`}
+                  >
+                    <Film size={14} aria-hidden="true" />
+                    <span>فيديوهات</span>
+                  </button>
+                </div>
+
+                <label className="history-search" aria-label="ابحث في أرشيف الذاكرة والنجوم">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={archiveSearchQuery}
+                    onChange={(e) => setArchiveSearchQuery(e.target.value)}
+                    placeholder="ابحث بالاسم أو السنة أو النجم…"
+                  />
+                  {archiveSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setArchiveSearchQuery('')}
+                      aria-label="مسح البحث"
+                    >
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+              </div>
+            </div>
           </div>
-        )}
-      </motion.section>
-    </main>
+
+          {filteredArchiveEntries.length === 0 ? (
+            <div className="history-empty">
+              <ImageIcon aria-hidden="true" />
+              <h3>لا توجد عناصر مطابقة في {sectionLabels.archiveTabTitle}</h3>
+              <p>جرّب تغيير نوع المحتوى أو مسح كلمة البحث لعرض جميع الصور والفيديوهات التاريخية.</p>
+              {(archiveMediaFilter !== 'all' || archiveSearchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setArchiveMediaFilter('all');
+                    setArchiveSearchQuery('');
+                  }}
+                  className="history-reset-btn"
+                >
+                  إعادة ضبط الفلاتر
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="history-archive-grid">
+              {filteredArchiveEntries.map((entry, idx) => {
+                const thumbSrc = refreshedThumbs[entry.uid] || entry.imageUrl;
+                const hasValidThumb = Boolean(thumbSrc) && !brokenImages[entry.uid];
+                return (
+                  <TimelineRevealCard
+                    key={entry.uid}
+                    index={idx}
+                    reducedMotion={reducedMotion}
+                    className="history-archive-cell"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => openArchiveLightbox(entry.uid)}
+                      className="history-card-button history-card-inner"
+                    >
+                      {hasValidThumb ? (
+                        <div className="history-card-thumb">
+                          <img
+                            src={getOptimizedImage(thumbSrc, 640)}
+                            alt={entry.title}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={() => handleEntryThumbError(entry)}
+                          />
+                          {entry.hasVideo && (
+                            <span className="history-play-badge" aria-label="فيديو">
+                              <Play size={16} fill="currentColor" aria-hidden="true" />
+                            </span>
+                          )}
+                          <span className="history-era-tag">{entry.displayYear}</span>
+                        </div>
+                      ) : entry.hasVideo ? (
+                        <div className="history-card-thumb history-video-poster">
+                          <span className="history-play-badge" aria-label="فيديو">
+                            <Play size={18} fill="currentColor" aria-hidden="true" />
+                          </span>
+                          <span className="history-era-tag">{entry.displayYear}</span>
+                        </div>
+                      ) : (
+                        <div className="history-milestone-banner">
+                          <span className="history-milestone-year">{entry.displayYear}</span>
+                          <small>{sectionLabels.archiveTabTitle}</small>
+                        </div>
+                      )}
+
+                      <div className="history-card-body">
+                        <div className="history-card-meta">
+                          <span className="history-gold-year">{entry.displayYear}</span>
+                          <span className={`history-type-chip is-${entry.kind}`}>
+                            {entry.hasVideo ? 'فيديو' : 'صورة'}
+                          </span>
+                        </div>
+                        <h3>{entry.title}</h3>
+                        {entry.shortDescription ? (
+                          <p>{entry.shortDescription}</p>
+                        ) : null}
+                      </div>
+                    </button>
+                  </TimelineRevealCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 5. Redesigned Compact Rectangular Trophies Tab (club_titles) */}
+      {activeTab === 'titles' && (
+        <section className="history-panel history-titles-panel" aria-label="سجل البطولات">
+          {footballTitles.length === 0 && basketballTitles.length === 0 ? (
+            <div className="history-empty">
+              <Trophy aria-hidden="true" />
+              <h3>لا توجد بطولات مسجلة بعد</h3>
+              <p>تُعرض ألقاب كرة القدم وكرة السلة هنا فور إضافتها من لوحة التحكم.</p>
+            </div>
+          ) : (
+            <>
+              <div className="history-titles-toolbar">
+                <div className="history-titles-headline">
+                  <span className="history-section-kicker">خزانة بطولات زعيم الثغر</span>
+                  <h2>{sectionLabels.titlesTabTitle}</h2>
+                </div>
+
+                <div className="history-titles-filter" role="group" aria-label="تصفية البطولات حسب اللعبة">
+                  <button
+                    type="button"
+                    onClick={() => setTrophyFilter('all')}
+                    className={`history-filter-pill ${trophyFilter === 'all' ? 'is-active' : ''}`}
+                  >
+                    <Layers size={14} aria-hidden="true" />
+                    <span>الكل</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrophyFilter('football')}
+                    className={`history-filter-pill ${trophyFilter === 'football' ? 'is-active' : ''}`}
+                  >
+                    <Trophy size={14} aria-hidden="true" />
+                    <span>{sectionLabels.titlesFootballTitle}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrophyFilter('basketball')}
+                    className={`history-filter-pill ${trophyFilter === 'basketball' ? 'is-active' : ''}`}
+                  >
+                    <Award size={14} aria-hidden="true" />
+                    <span>{sectionLabels.titlesBasketballTitle}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className={`history-title-groups ${trophyFilter !== 'all' ? 'is-single' : ''}`}>
+                {(trophyFilter === 'all' || trophyFilter === 'football') && (
+                  <section className="history-trophy-section-v2" aria-label={sectionLabels.titlesFootballTitle}>
+                    <header className="history-trophy-banner is-football">
+                      <div className="history-trophy-banner-copy">
+                        <span className="history-trophy-banner-badge">
+                          <Trophy size={16} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <small>ألعاب القدم</small>
+                          <h3>{sectionLabels.titlesFootballTitle}</h3>
+                        </div>
+                      </div>
+                      <div className="history-trophy-banner-total">
+                        <strong>{footballTitles.reduce((acc, item) => acc + item.count, 0)}</strong>
+                        <span>لقب</span>
+                      </div>
+                    </header>
+
+                    <div className={`history-trophy-rect-grid ${trophyFilter === 'football' ? 'is-wide' : ''}`}>
+                      {footballTitles.map((title) => (
+                        <article key={title.id} className="history-trophy-rect is-football">
+                          <span className="history-trophy-rect-icon">
+                            <Trophy size={16} aria-hidden="true" />
+                          </span>
+                          <h4 className="history-trophy-rect-name">{title.name}</h4>
+                          <div className="history-trophy-rect-count">
+                            <strong>{title.count}</strong>
+                            <span>لقب</span>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {(trophyFilter === 'all' || trophyFilter === 'basketball') && (
+                  <section className="history-trophy-section-v2" aria-label={sectionLabels.titlesBasketballTitle}>
+                    <header className="history-trophy-banner is-basketball">
+                      <div className="history-trophy-banner-copy">
+                        <span className="history-trophy-banner-badge is-gold">
+                          <Award size={16} aria-hidden="true" />
+                        </span>
+                        <div>
+                          <small>ملوك السلة</small>
+                          <h3>{sectionLabels.titlesBasketballTitle}</h3>
+                        </div>
+                      </div>
+                      <div className="history-trophy-banner-total">
+                        <strong>{basketballTitles.reduce((acc, item) => acc + item.count, 0)}</strong>
+                        <span>لقب</span>
+                      </div>
+                    </header>
+
+                    <div className={`history-trophy-rect-grid ${trophyFilter === 'basketball' ? 'is-wide' : ''}`}>
+                      {basketballTitles.map((title) => (
+                        <article key={title.id} className="history-trophy-rect is-basketball">
+                          <span className="history-trophy-rect-icon is-gold">
+                            <Award size={16} aria-hidden="true" />
+                          </span>
+                          <h4 className="history-trophy-rect-name">{title.name}</h4>
+                          <div className="history-trophy-rect-count is-gold">
+                            <strong>{title.count}</strong>
+                            <span>لقب</span>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
+      {/* 5B. Dedicated Section: رؤساء النادي */}
+      {activeTab === 'presidents' && (
+        <section className="history-panel history-presidents-shell" aria-label={sectionLabels.presidentsTabTitle}>
+          <div className="history-controls-top history-presidents-bar">
+            <div>
+              <span className="history-section-kicker">قيادات صنعت تاريخ زعيم الثغر</span>
+              <h2 className="history-archive-heading">{sectionLabels.presidentsTabTitle}</h2>
+            </div>
+
+            <div className="history-controls-right">
+              {visiblePresidents.length > 0 && (
+                <label className="history-search" aria-label="ابحث في رؤساء النادي">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={presidentSearchQuery}
+                    onChange={(e) => setPresidentSearchQuery(e.target.value)}
+                    placeholder="ابحث بالاسم أو الفترة…"
+                  />
+                  {presidentSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setPresidentSearchQuery('')}
+                      aria-label="مسح البحث"
+                    >
+                      <X size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+              )}
+            </div>
+          </div>
+
+          {filteredPresidents.length === 0 ? (
+            <div className="history-empty">
+              <Crown aria-hidden="true" />
+              <h3>
+                {visiblePresidents.length === 0
+                  ? 'لم تُضف بيانات رؤساء النادي بعد'
+                  : 'لا توجد نتائج مطابقة للبحث'}
+              </h3>
+              <p>
+                {visiblePresidents.length === 0
+                  ? 'يمكن إضافة رؤساء نادي الاتحاد السكندري وصورهم وفترات رئاستهم من لوحة التحكم ← إدارة البيانات التاريخية ← رؤساء النادي.'
+                  : 'جرّب مسح كلمة البحث لعرض جميع الرؤساء المسجلين.'}
+              </p>
+              {presidentSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setPresidentSearchQuery('')}
+                  className="history-reset-btn"
+                >
+                  عرض الكل
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="history-presidents-grid">
+              {filteredPresidents.map((president, idx) => {
+                const hasImg = Boolean(president.imageUrl) && !brokenImages[`pres:${president.id}`];
+                return (
+                  <TimelineRevealCard
+                    key={president.id}
+                    index={idx}
+                    reducedMotion={reducedMotion}
+                    className="history-president-cell"
+                  >
+                    <article className="history-president-card">
+                      <button
+                        type="button"
+                        onClick={() => openPresidentLightbox(president.id)}
+                        className="history-president-trigger"
+                      >
+                        <div className="history-president-portrait">
+                          {hasImg ? (
+                            <img
+                              src={getOptimizedImage(president.imageUrl, 520)}
+                              alt={president.name}
+                              loading="lazy"
+                              decoding="async"
+                              referrerPolicy="no-referrer"
+                              onError={() =>
+                                setBrokenImages((prev) => ({
+                                  ...prev,
+                                  [`pres:${president.id}`]: true,
+                                }))
+                              }
+                            />
+                          ) : (
+                            <div className="history-president-fallback">
+                              <User size={36} aria-hidden="true" />
+                            </div>
+                          )}
+                          <span className="history-president-order" dir="ltr">
+                            #{idx + 1}
+                          </span>
+                          {president.period && president.period.trim() !== '' && (
+                            <span className="history-president-period">{president.period}</span>
+                          )}
+                        </div>
+                        <div className="history-president-copy">
+                          <h3>{president.name}</h3>
+                          {president.bio ? (
+                            <p>{president.bio}</p>
+                          ) : (
+                            <p className="is-subtle">رئيس نادي الاتحاد السكندري</p>
+                          )}
+                        </div>
+                      </button>
+                    </article>
+                  </TimelineRevealCard>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 6. Preserved Stadiums Tab (club_stadiums) */}
+      {activeTab === 'stadiums' && (
+        <section className="history-panel history-stadiums-shell" aria-label={sectionLabels.stadiumsTabTitle}>
+          <div className="history-section-heading">
+            <div>
+              <span className="history-section-kicker">الشاطبي والمنشية والحضرة وسموحة</span>
+              <h2>{sectionLabels.stadiumsTabTitle}</h2>
+            </div>
+          </div>
+
+          {visibleStadiums.length === 0 ? (
+            <div className="history-empty">
+              <Building2 aria-hidden="true" />
+              <h3>لا توجد ملاعب أو فروع مسجلة</h3>
+              <p>الملاعب والفروع التاريخية ستظهر هنا بمجرد إضافتها.</p>
+            </div>
+          ) : (
+            <div className="history-stadium-grid">
+              {visibleStadiums.map((stadium) => {
+                const hasImg = Boolean(stadium.imageUrl) && !brokenImages[`stadium:${stadium.id}`];
+                return (
+                  <article key={stadium.id} className="history-stadium-card">
+                    <button
+                      type="button"
+                      onClick={() => openStadiumLightbox(stadium.id)}
+                      className="history-stadium-trigger"
+                    >
+                      <div className="history-stadium-image">
+                        {hasImg ? (
+                          <img
+                            src={getOptimizedImage(stadium.imageUrl, 720)}
+                            alt={stadium.name}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                [`stadium:${stadium.id}`]: true,
+                              }))
+                            }
+                          />
+                        ) : (
+                          <Building2 size={34} aria-hidden="true" />
+                        )}
+                        <span>{stadium.type || 'ملعب تاريخي'}</span>
+                      </div>
+                      <div className="history-stadium-copy">
+                        <h3>{stadium.name}</h3>
+                        <p>{stadium.desc}</p>
+                      </div>
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 7. Fullscreen Lightbox Modal with Prev/Next & Mobile Touch Swipe */}
+      {lightboxState && currentLightboxItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="history-lightbox-title"
+          className="history-lightbox-backdrop"
+          onClick={closeLightbox}
+          onTouchStart={(e) => {
+            if (e.touches.length === 1) {
+              touchStartRef.current = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              };
+            }
+          }}
+          onTouchEnd={(e) => {
+            const start = touchStartRef.current;
+            touchStartRef.current = null;
+            if (!start || e.changedTouches.length === 0) return;
+            const dx = e.changedTouches[0].clientX - start.x;
+            const dy = e.changedTouches[0].clientY - start.y;
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
+              // Swipe left -> next, swipe right -> prev (matching RTL timeline progression)
+              stepLightbox(dx < 0 ? 1 : -1);
+            }
+          }}
+        >
+          <div
+            className="history-lightbox-shell"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header Bar */}
+            <header className="history-lightbox-header">
+              <div className="history-lightbox-badges">
+                <span className="history-lightbox-year">{currentLightboxItem.displayYear}</span>
+                <span className="history-lightbox-era">{currentLightboxItem.badgeLabel}</span>
+                <span className="history-lightbox-counter" dir="ltr">
+                  {lightboxState.index + 1} / {lightboxState.items.length}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={closeLightbox}
+                className="history-lightbox-close"
+                aria-label="إغلاق العرض"
+              >
+                <X size={20} aria-hidden="true" />
+              </button>
+            </header>
+
+            {/* Media / Visual Stage */}
+            <div className="history-lightbox-stage">
+              <button
+                type="button"
+                onClick={() => stepLightbox(-1)}
+                disabled={lightboxState.index <= 0}
+                className="history-lightbox-nav is-prev"
+                aria-label="العنصر السابق"
+              >
+                <ChevronRight size={24} aria-hidden="true" />
+              </button>
+
+              <div className="history-lightbox-media">
+                {currentLightboxItem.kind === 'video' &&
+                currentVideoPlayback &&
+                !lightboxVideoFallback ? (
+                  currentVideoPlayback.mode === 'iframe' ? (
+                    <div className="history-lightbox-video-box">
+                      <iframe
+                        src={currentVideoPlayback.src}
+                        title={currentLightboxItem.title}
+                        allow="autoplay; encrypted-media; picture-in-picture"
+                        allowFullScreen
+                        onError={() => setLightboxVideoFallback(true)}
+                      />
+                    </div>
+                  ) : currentVideoPlayback.mode === 'video' ? (
+                    <video
+                      key={currentLightboxItem.uid}
+                      src={currentVideoPlayback.src}
+                      poster={currentLightboxItem.imageUrl || undefined}
+                      controls
+                      autoPlay
+                      playsInline
+                      className="history-lightbox-video-el"
+                      onError={() => setLightboxVideoFallback(true)}
+                    />
+                  ) : null
+                ) : currentLightboxItem.imageUrl &&
+                  !brokenImages[`lb:${currentLightboxItem.uid}`] ? (
+                  <img
+                    key={currentLightboxItem.uid}
+                    src={getOptimizedImage(
+                      currentLightboxItem.mediaUrl || currentLightboxItem.imageUrl,
+                      1400
+                    )}
+                    alt={currentLightboxItem.title}
+                    className="history-lightbox-img"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setBrokenImages((prev) => ({
+                        ...prev,
+                        [`lb:${currentLightboxItem.uid}`]: true,
+                      }))
+                    }
+                  />
+                ) : (
+                  <div className="history-lightbox-landmark-card">
+                    <span>{currentLightboxItem.displayYear}</span>
+                    <small>{currentLightboxItem.badgeLabel}</small>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => stepLightbox(1)}
+                disabled={lightboxState.index >= lightboxState.items.length - 1}
+                className="history-lightbox-nav is-next"
+                aria-label="العنصر التالي"
+              >
+                <ChevronLeft size={24} aria-hidden="true" />
+              </button>
+            </div>
+
+            {/* Caption & Full Details */}
+            <footer className="history-lightbox-caption">
+              <div className="history-lightbox-caption-text">
+                <h3 id="history-lightbox-title">{currentLightboxItem.title}</h3>
+                {currentLightboxItem.description ? (
+                  <p>{currentLightboxItem.description}</p>
+                ) : null}
+              </div>
+
+              <div className="history-lightbox-footer-actions">
+                {currentVideoPlayback?.externalUrl && (
+                  <a
+                    href={currentVideoPlayback.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="history-lightbox-ext"
+                  >
+                    <ExternalLink size={15} aria-hidden="true" />
+                    <span>فتح المصدر الأصلي</span>
+                  </a>
+                )}
+                <div className="history-lightbox-mobile-nav">
+                  <button
+                    type="button"
+                    onClick={() => stepLightbox(-1)}
+                    disabled={lightboxState.index <= 0}
+                  >
+                    <ChevronRight size={17} aria-hidden="true" />
+                    <span>السابق</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepLightbox(1)}
+                    disabled={lightboxState.index >= lightboxState.items.length - 1}
+                  >
+                    <span>التالي</span>
+                    <ChevronLeft size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </footer>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
