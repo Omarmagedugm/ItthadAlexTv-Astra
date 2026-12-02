@@ -70,7 +70,8 @@ html.dark{--ds-bg:#072418;--ds-surface:#0d3324;--ds-soft:#134230;--ds-line:#1f54
 .club-match {min-height:44px;}
 .club-teams strong {line-height:1.8;}
 .ds-home-section--hero > section {padding:20px;}
-.ds-home-section--city {margin-top:0;min-height:220px;contain:layout style;}
+.ds-home-section--city {margin-top:0;min-height:340px;contain:layout style;}
+@media(min-width:768px){.ds-home-section--city{min-height:240px;}}
 .glass-nav {background:color-mix(in srgb,var(--ds-surface) 94%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
 @media(min-width:768px) and (max-width:1023px) {
   nav[aria-label="شريط التنقل السفلي"] {display:block;}
