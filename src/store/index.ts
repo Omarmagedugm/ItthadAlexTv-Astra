@@ -402,6 +402,7 @@ export interface ClubPresident {
   period: string;
   bio: string;
   imageUrl?: string;
+  images?: string[];
   order?: number;
   hidden?: boolean;
 }

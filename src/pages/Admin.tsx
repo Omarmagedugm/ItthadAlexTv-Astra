@@ -1960,6 +1960,9 @@ export default function Admin() {
             period: String(formData.period || '').trim(),
             bio: String(formData.bio || '').trim(),
             imageUrl: String(formData.imageUrl || '').trim(),
+            images: Array.isArray(formData.images)
+              ? Array.from(new Set(formData.images.map((u: any) => String(u || '').trim()).filter(Boolean)))
+              : [],
             order:
               formData.order !== undefined && formData.order !== ''
                 ? Number(formData.order)
@@ -2955,7 +2958,7 @@ export default function Admin() {
       if (historySubTab === 'timeline') {
         initialData = { year: '', title: '', desc: '', imageUrl: '', videoUrl: '', order: historyEvents.length, hidden: false };
       } else if (historySubTab === 'presidents') {
-        initialData = { name: '', period: '', bio: '', imageUrl: '', order: clubPresidents.length, hidden: false };
+        initialData = { name: '', period: '', bio: '', imageUrl: '', images: [], order: clubPresidents.length, hidden: false };
       } else if (historySubTab === 'titles') {
         initialData = { name: '', count: '', category: 'football', order: clubTitles.length, hidden: false };
       } else if (historySubTab === 'stadiums') {
@@ -7366,6 +7369,74 @@ export default function Admin() {
                             </button>
                           )}
                         </div>
+                        <div className="space-y-2 pt-2 border-t border-border-light dark:border-border-dark">
+                          <label className="text-[12px] font-bold text-slate-500 block">
+                            صور إضافية للسلايد (اختياري)
+                          </label>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex-1">
+                              <UploadOrUrlField
+                                label="إضافة صورة جديدة للسلايد (رفع أو رابط)"
+                                fieldName="_extraPresidentImage"
+                                currentUrl={formData._extraPresidentImage || ''}
+                                formData={formData}
+                                setFormData={setFormData}
+                                uploading={uploading}
+                                handleFileUpload={handleFileUpload}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!String(formData._extraPresidentImage || '').trim()}
+                              onClick={() => {
+                                const nextUrl = String(formData._extraPresidentImage || '').trim();
+                                if (!nextUrl) return;
+                                const existing = Array.isArray(formData.images) ? formData.images : [];
+                                if (!existing.includes(nextUrl)) {
+                                  setFormData({
+                                    ...formData,
+                                    images: [...existing, nextUrl],
+                                    _extraPresidentImage: '',
+                                  });
+                                } else {
+                                  setFormData({ ...formData, _extraPresidentImage: '' });
+                                }
+                              }}
+                              className="ds-control self-end px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold whitespace-nowrap"
+                            >
+                              + إضافة للسلايد
+                            </button>
+                          </div>
+                          {Array.isArray(formData.images) && formData.images.length > 0 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
+                              {formData.images.map((imgUrl: string, imgIdx: number) => (
+                                <div
+                                  key={`${imgUrl}-${imgIdx}`}
+                                  className="relative group rounded-lg overflow-hidden border border-border-light dark:border-border-dark bg-slate-100 dark:bg-surface-dark aspect-square"
+                                >
+                                  <img
+                                    src={imgUrl}
+                                    alt={`صورة إضافية ${imgIdx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setFormData({
+                                        ...formData,
+                                        images: formData.images.filter((_: string, i: number) => i !== imgIdx),
+                                      })
+                                    }
+                                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600/90 text-white flex items-center justify-center text-xs font-bold shadow hover:bg-red-700"
+                                    title="حذف الصورة"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                         <div className="space-y-1.5">
                           <UploadOrUrlField
                             label="فيديو الحدث (اختياري - رابط YouTube/Facebook أو رفع فيديو)"
@@ -7450,6 +7521,74 @@ export default function Admin() {
                               <Trash2 size={13} />
                               <span>حذف الصورة</span>
                             </button>
+                          )}
+                        </div>
+                        <div className="space-y-2 pt-2 border-t border-border-light dark:border-border-dark">
+                          <label className="text-[12px] font-bold text-slate-500 block">
+                            صور إضافية للسلايد (اختياري)
+                          </label>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex-1">
+                              <UploadOrUrlField
+                                label="إضافة صورة جديدة للسلايد (رفع أو رابط)"
+                                fieldName="_extraPresidentImage"
+                                currentUrl={formData._extraPresidentImage || ''}
+                                formData={formData}
+                                setFormData={setFormData}
+                                uploading={uploading}
+                                handleFileUpload={handleFileUpload}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!String(formData._extraPresidentImage || '').trim()}
+                              onClick={() => {
+                                const nextUrl = String(formData._extraPresidentImage || '').trim();
+                                if (!nextUrl) return;
+                                const existing = Array.isArray(formData.images) ? formData.images : [];
+                                if (!existing.includes(nextUrl)) {
+                                  setFormData({
+                                    ...formData,
+                                    images: [...existing, nextUrl],
+                                    _extraPresidentImage: '',
+                                  });
+                                } else {
+                                  setFormData({ ...formData, _extraPresidentImage: '' });
+                                }
+                              }}
+                              className="ds-control self-end px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold whitespace-nowrap"
+                            >
+                              + إضافة للسلايد
+                            </button>
+                          </div>
+                          {Array.isArray(formData.images) && formData.images.length > 0 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
+                              {formData.images.map((imgUrl: string, imgIdx: number) => (
+                                <div
+                                  key={`${imgUrl}-${imgIdx}`}
+                                  className="relative group rounded-lg overflow-hidden border border-border-light dark:border-border-dark bg-slate-100 dark:bg-surface-dark aspect-square"
+                                >
+                                  <img
+                                    src={imgUrl}
+                                    alt={`صورة إضافية ${imgIdx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setFormData({
+                                        ...formData,
+                                        images: formData.images.filter((_: string, i: number) => i !== imgIdx),
+                                      })
+                                    }
+                                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600/90 text-white flex items-center justify-center text-xs font-bold shadow hover:bg-red-700"
+                                    title="حذف الصورة"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
                      </>

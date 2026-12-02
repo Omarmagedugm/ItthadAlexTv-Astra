@@ -63,6 +63,7 @@ interface LightboxItem {
   badgeLabel: string;
   kind: 'milestone' | 'photo' | 'video' | 'stadium' | 'president';
   imageUrl: string;
+  images?: string[];
   mediaUrl: string;
   videoUrl: string;
   mediaSource?: string;
@@ -237,6 +238,14 @@ function presidentToLightboxItem(
   president: ClubPresident,
   sectionTitle: string
 ): LightboxItem {
+  const allImages = Array.from(
+    new Set(
+      [president.imageUrl, ...(president.images || [])]
+        .map((u) => String(u || '').trim())
+        .filter(Boolean)
+    )
+  );
+  const primaryImage = allImages[0] || '';
   return {
     uid: `president:${president.id}`,
     title: president.name,
@@ -244,8 +253,9 @@ function presidentToLightboxItem(
     displayYear: president.period || 'رئيس نادي الاتحاد السكندري',
     badgeLabel: sectionTitle,
     kind: 'president',
-    imageUrl: president.imageUrl || '',
-    mediaUrl: president.imageUrl || '',
+    imageUrl: primaryImage,
+    images: allImages,
+    mediaUrl: primaryImage,
     videoUrl: '',
   };
 }
@@ -333,6 +343,18 @@ export default function History() {
     items: LightboxItem[];
     index: number;
   } | null>(null);
+  const [lightboxSlideIndex, setLightboxSlideIndex] = useState(0);
+
+  useEffect(() => {
+    setLightboxSlideIndex(0);
+    const activeItem = lightboxState ? lightboxState.items[lightboxState.index] : null;
+    const totalSlides = activeItem?.images?.length || 0;
+    if (totalSlides <= 1) return;
+    const timer = window.setInterval(() => {
+      setLightboxSlideIndex((prev) => (prev + 1) % totalSlides);
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, [lightboxState]);
   const [lightboxVideoFallback, setLightboxVideoFallback] = useState(false);
 
   const timelineSectionRef = useRef<HTMLDivElement | null>(null);
@@ -1727,6 +1749,61 @@ export default function History() {
                       onError={() => setLightboxVideoFallback(true)}
                     />
                   ) : null
+                ) : currentLightboxItem.images && currentLightboxItem.images.length > 1 ? (
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    {(() => {
+                      const slides = currentLightboxItem.images!;
+                      const safeIdx = lightboxSlideIndex % slides.length;
+                      const slideSrc = slides[safeIdx] || currentLightboxItem.imageUrl;
+                      const slideKey = `lb:${currentLightboxItem.uid}:slide:${safeIdx}`;
+                      return !brokenImages[slideKey] ? (
+                        <img
+                          key={slideKey}
+                          src={getOptimizedImage(slideSrc, 1400)}
+                          alt={`${currentLightboxItem.title} - صورة ${safeIdx + 1}`}
+                          className="history-lightbox-img transition-opacity duration-300"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setBrokenImages((prev) => ({
+                              ...prev,
+                              [slideKey]: true,
+                            }))
+                          }
+                        />
+                      ) : (
+                        <div className="history-lightbox-landmark-card">
+                          <span>{currentLightboxItem.displayYear}</span>
+                          <small>{currentLightboxItem.badgeLabel}</small>
+                        </div>
+                      );
+                    })()}
+                    <div
+                      className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-sm z-10"
+                      role="tablist"
+                      aria-label="صور رئيس النادي"
+                    >
+                      {currentLightboxItem.images.map((_, sIdx) => {
+                        const isActive = (lightboxSlideIndex % currentLightboxItem.images!.length) === sIdx;
+                        return (
+                          <button
+                            key={sIdx}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            aria-label={`صورة ${sIdx + 1}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLightboxSlideIndex(sIdx);
+                            }}
+                            className={`h-2 rounded-full transition-all ${
+                              isActive ? 'w-6 bg-emerald-400' : 'w-2 bg-white/50 hover:bg-white/80'
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
                 ) : currentLightboxItem.imageUrl &&
                   !brokenImages[`lb:${currentLightboxItem.uid}`] ? (
                   <img

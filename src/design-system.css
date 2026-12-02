@@ -65,10 +65,12 @@ html.dark{--ds-bg:#072418;--ds-surface:#0d3324;--ds-soft:#134230;--ds-line:#1f54
 .club-intro h1 {margin-top:10px;}
 .club-destinations h2,.club-destinations h3 {line-height:1.8;}
 .club-destinations p {margin-top:6px;}
-.club-match-meta {line-height:1.8;gap:12px;}
+.club-match-meta {line-height:1.8;gap:12px;color:var(--ds-text);}
+.club-match-panel .club-match-meta span {color:var(--ds-text);opacity:0.88;}
+.club-match {min-height:44px;}
 .club-teams strong {line-height:1.8;}
 .ds-home-section--hero > section {padding:20px;}
-.ds-home-section--city {margin-top:0;}
+.ds-home-section--city {margin-top:0;min-height:220px;contain:layout style;}
 .glass-nav {background:color-mix(in srgb,var(--ds-surface) 94%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
 @media(min-width:768px) and (max-width:1023px) {
   nav[aria-label="شريط التنقل السفلي"] {display:block;}
