@@ -1955,8 +1955,31 @@ export default function History() {
                           </div>
                         )}
                         {term.titles && (
-                          <div className="text-xs text-amber-300 font-semibold leading-relaxed">
-                            🏆 {term.titles}
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            {term.titles
+                              .split(/[،,\n•|]+/)
+                              .map((t) => t.trim())
+                              .filter(Boolean)
+                              .map((titleItem, titleIdx) => {
+                                const lower = titleItem.toLowerCase();
+                                const isCup = /كأس|كاس|cup/.test(lower);
+                                const isLeague = /دوري|league|ممتاز|منطقة/.test(lower);
+                                return (
+                                  <div
+                                    key={titleIdx}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/20 text-xs font-semibold text-amber-200"
+                                  >
+                                    {isCup ? (
+                                      <Trophy size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
+                                    ) : isLeague ? (
+                                      <Crown size={14} className="text-emerald-400 shrink-0" aria-hidden="true" />
+                                    ) : (
+                                      <Award size={14} className="text-amber-300 shrink-0" aria-hidden="true" />
+                                    )}
+                                    <span>{titleItem}</span>
+                                  </div>
+                                );
+                              })}
                           </div>
                         )}
                         {term.notes && !term.titles && (
