@@ -247,7 +247,7 @@ function parsePresidentBioTerms(
   }
   const hasExplicitTerms = /الفترة\s+\S+\s*:|[—\-–]?\s*البطولات\s*:/.test(cleanBio);
   if (!hasExplicitTerms) {
-    return [{ period: fallbackPeriod, titles: '', notes: cleanBio }];
+    return fallbackPeriod ? [{ period: fallbackPeriod, titles: '', notes: '' }] : [];
   }
   const chunks = cleanBio
     .split(/(?=الفترة\s+[^\n:—\-]+\s*:)/)
@@ -284,13 +284,15 @@ function presidentToLightboxItem(
     )
   );
   const primaryImage = allImages[0] || '';
-  const hasStructuredTerms =
+  const bioText = String(president.bio || '').trim();
+  const bioParsedIntoTermTitles =
+    /الفترة\s+\S+\s*:|[—\-–]?\s*البطولات\s*:/.test(bioText) &&
     Array.isArray(president.terms) &&
-    president.terms.some((t) => Boolean(t.titles?.trim()) || Boolean(t.notes?.trim()));
+    president.terms.some((t) => Boolean(t.titles?.trim()));
   return {
     uid: `president:${president.id}`,
     title: president.name,
-    description: hasStructuredTerms ? '' : president.bio || '',
+    description: bioParsedIntoTermTitles ? '' : bioText,
     displayYear: president.period || 'رئيس نادي الاتحاد السكندري',
     badgeLabel: sectionTitle,
     kind: 'president',
@@ -1813,7 +1815,7 @@ export default function History() {
           }}
         >
           <div
-            className="history-lightbox-shell"
+            className={`history-lightbox-shell${currentLightboxItem.kind === 'president' ? ' is-president' : ''}`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Bar */}
@@ -2013,8 +2015,9 @@ export default function History() {
                               })}
                           </div>
                         )}
-                        {term.notes && !term.titles && (
-                          <div className="text-xs text-slate-300 leading-relaxed">
+                        {term.notes &&
+                          term.notes.trim() !== String(currentLightboxItem.description || '').trim() && (
+                          <div className="text-xs text-slate-300 leading-relaxed mt-1">
                             {term.notes}
                           </div>
                         )}
