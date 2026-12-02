@@ -30,6 +30,7 @@ import { getIdbItem, setIdbItem } from '../lib/idbCache';
 import {
   useAppStore,
   type ClubPresident,
+  type ClubPresidentTerm,
   type ClubStat,
   type ClubTitle,
   type StadiumItem,
@@ -64,6 +65,7 @@ interface LightboxItem {
   kind: 'milestone' | 'photo' | 'video' | 'stadium' | 'president';
   imageUrl: string;
   images?: string[];
+  terms?: ClubPresidentTerm[];
   mediaUrl: string;
   videoUrl: string;
   mediaSource?: string;
@@ -255,6 +257,7 @@ function presidentToLightboxItem(
     kind: 'president',
     imageUrl: primaryImage,
     images: allImages,
+    terms: president.terms,
     mediaUrl: primaryImage,
     videoUrl: '',
   };
@@ -486,11 +489,58 @@ export default function History() {
     [allArchiveEntries, archiveMediaFilter, archiveSearchQuery]
   );
 
-  // Club Presidents strictly from Firestore (`settings/club_presidents`)
-  const visiblePresidents = useMemo<ClubPresident[]>(
-    () => sortByOrder(dedupeById((clubPresidents || []).filter((p) => !p.hidden))),
-    [clubPresidents]
-  );
+  // Club Presidents strictly from Firestore (`settings/club_presidents`),
+  // merging multiple terms for the same president into a single unified profile.
+  const visiblePresidents = useMemo<ClubPresident[]>(() => {
+    const raw = sortByOrder(dedupeById((clubPresidents || []).filter((p) => !p.hidden)));
+    const byName = new Map<string, ClubPresident>();
+    for (const p of raw) {
+      const key = String(p.name || '').trim().toLowerCase();
+      if (!key) continue;
+      const pImages = Array.from(
+        new Set([p.imageUrl, ...(p.images || [])].map((u) => String(u || '').trim()).filter(Boolean))
+      );
+      const pTerms: ClubPresidentTerm[] =
+        Array.isArray(p.terms) && p.terms.length > 0
+          ? p.terms
+          : p.period || p.bio
+            ? [{ period: p.period || '', titles: '', notes: p.bio || '' }]
+            : [];
+      const existing = byName.get(key);
+      if (!existing) {
+        byName.set(key, {
+          ...p,
+          imageUrl: pImages[0] || '',
+          images: pImages,
+          terms: pTerms,
+        });
+      } else {
+        const mergedImages = Array.from(
+          new Set([...(existing.images || []), ...pImages].filter(Boolean))
+        );
+        const mergedTerms = [...(existing.terms || []), ...pTerms];
+        const mergedPeriods = Array.from(
+          new Set(
+            [existing.period, p.period, ...mergedTerms.map((t) => t.period)]
+              .map((s) => String(s || '').trim())
+              .filter(Boolean)
+          )
+        );
+        const mergedBios = Array.from(
+          new Set([existing.bio, p.bio].map((s) => String(s || '').trim()).filter(Boolean))
+        );
+        byName.set(key, {
+          ...existing,
+          period: mergedPeriods.join(' • '),
+          bio: mergedBios.join('\n\n'),
+          imageUrl: mergedImages[0] || '',
+          images: mergedImages,
+          terms: mergedTerms,
+        });
+      }
+    }
+    return Array.from(byName.values());
+  }, [clubPresidents]);
 
   const filteredPresidents = useMemo(() => {
     const q = presidentSearchQuery.trim().toLowerCase();
@@ -1862,6 +1912,32 @@ export default function History() {
                     <ExternalLink size={15} aria-hidden="true" />
                     <span>فتح المصدر الأصلي</span>
                   </a>
+                )}
+                {currentLightboxItem.terms && currentLightboxItem.terms.length > 0 && (
+                  <div className="mt-3 space-y-2 text-right">
+                    {currentLightboxItem.terms.map((term, tIdx) => (
+                      <div
+                        key={tIdx}
+                        className="p-2.5 rounded-xl bg-white/5 border border-white/10"
+                      >
+                        {term.period && (
+                          <div className="text-xs font-extrabold text-emerald-400 mb-1">
+                            {term.period}
+                          </div>
+                        )}
+                        {term.titles && (
+                          <div className="text-xs text-amber-300 font-semibold leading-relaxed">
+                            🏆 {term.titles}
+                          </div>
+                        )}
+                        {term.notes && !term.titles && (
+                          <div className="text-xs text-slate-300 leading-relaxed">
+                            {term.notes}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
                 )}
                 <div className="history-lightbox-mobile-nav">
                   <button

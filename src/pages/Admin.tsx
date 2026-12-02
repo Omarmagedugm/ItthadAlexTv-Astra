@@ -1963,6 +1963,15 @@ export default function Admin() {
             images: Array.isArray(formData.images)
               ? Array.from(new Set(formData.images.map((u: any) => String(u || '').trim()).filter(Boolean)))
               : [],
+            terms: Array.isArray(formData.terms)
+              ? formData.terms
+                  .map((t: any) => ({
+                    period: String(t?.period || '').trim(),
+                    titles: String(t?.titles || '').trim(),
+                    notes: String(t?.notes || '').trim(),
+                  }))
+                  .filter((t: any) => t.period || t.titles || t.notes)
+              : [],
             order:
               formData.order !== undefined && formData.order !== ''
                 ? Number(formData.order)
@@ -2958,7 +2967,7 @@ export default function Admin() {
       if (historySubTab === 'timeline') {
         initialData = { year: '', title: '', desc: '', imageUrl: '', videoUrl: '', order: historyEvents.length, hidden: false };
       } else if (historySubTab === 'presidents') {
-        initialData = { name: '', period: '', bio: '', imageUrl: '', images: [], order: clubPresidents.length, hidden: false };
+        initialData = { name: '', period: '', bio: '', imageUrl: '', images: [], terms: [], order: clubPresidents.length, hidden: false };
       } else if (historySubTab === 'titles') {
         initialData = { name: '', count: '', category: 'football', order: clubTitles.length, hidden: false };
       } else if (historySubTab === 'stadiums') {
@@ -7501,6 +7510,75 @@ export default function Admin() {
                             value={formData.bio || ''}
                             onChange={(e) => setFormData({...formData, bio: e.target.value})}
                           />
+                        </div>
+                        <div className="space-y-2 pt-2 border-t border-border-light dark:border-border-dark">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[12px] font-bold text-slate-500 block">
+                              فترات الرئاسة وبطولات كل فترة (اختياري)
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const existing = Array.isArray(formData.terms) ? formData.terms : [];
+                                setFormData({
+                                  ...formData,
+                                  terms: [...existing, { period: '', titles: '' }],
+                                });
+                              }}
+                              className="ds-control px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                            >
+                              + إضافة فترة
+                            </button>
+                          </div>
+                          {Array.isArray(formData.terms) && formData.terms.length > 0 && (
+                            <div className="space-y-2">
+                              {formData.terms.map((term: any, tIdx: number) => (
+                                <div
+                                  key={tIdx}
+                                  className="p-3 rounded-xl border border-border-light dark:border-border-dark bg-slate-50/70 dark:bg-surface-dark/60 space-y-2"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                      الفترة {tIdx + 1}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setFormData({
+                                          ...formData,
+                                          terms: formData.terms.filter((_: any, i: number) => i !== tIdx),
+                                        })
+                                      }
+                                      className="text-xs font-bold text-red-500 hover:underline"
+                                    >
+                                      حذف الفترة
+                                    </button>
+                                  </div>
+                                  <input
+                                    type="text"
+                                    placeholder="المدة (مثال: 1950 – 1954)"
+                                    className="ds-form-control w-full p-2.5 rounded-lg border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-sm"
+                                    value={term.period || ''}
+                                    onChange={(e) => {
+                                      const next = [...formData.terms];
+                                      next[tIdx] = { ...next[tIdx], period: e.target.value };
+                                      setFormData({ ...formData, terms: next });
+                                    }}
+                                  />
+                                  <textarea
+                                    placeholder="بطولات وإنجازات هذه الفترة (مثال: كأس مصر 1948، الدوري...)"
+                                    className="ds-form-control w-full p-2.5 rounded-lg border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-sm min-h-[64px]"
+                                    value={term.titles || ''}
+                                    onChange={(e) => {
+                                      const next = [...formData.terms];
+                                      next[tIdx] = { ...next[tIdx], titles: e.target.value };
+                                      setFormData({ ...formData, terms: next });
+                                    }}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
                         <div className="space-y-1.5">
                           <UploadOrUrlField
