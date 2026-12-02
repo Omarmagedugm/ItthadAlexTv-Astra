@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   Building2,
@@ -236,6 +237,41 @@ function entryToLightboxItem(entry: HistoryTimelineEntry): LightboxItem {
   };
 }
 
+function parsePresidentBioTerms(
+  bio: string,
+  fallbackPeriod: string
+): ClubPresidentTerm[] {
+  const cleanBio = String(bio || '').trim();
+  if (!cleanBio) {
+    return fallbackPeriod ? [{ period: fallbackPeriod, titles: '', notes: '' }] : [];
+  }
+  const hasExplicitTerms = /الفترة\s+\S+\s*:|[—\-–]?\s*البطولات\s*:/.test(cleanBio);
+  if (!hasExplicitTerms) {
+    return [{ period: fallbackPeriod, titles: '', notes: cleanBio }];
+  }
+  const chunks = cleanBio
+    .split(/(?=الفترة\s+[^\n:—\-]+\s*:)/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  return chunks.map((chunk) => {
+    const [headPart, ...restParts] = chunk.split(/\s*[—\-–]+\s*البطولات\s*:\s*|\s*البطولات\s*:\s*/);
+    const titlesRaw = restParts.join('؛ ').replace(/\.\s*$/, '').trim();
+    const headClean = String(headPart || '').trim();
+    if (titlesRaw) {
+      return {
+        period: headClean || fallbackPeriod,
+        titles: titlesRaw,
+        notes: '',
+      };
+    }
+    return {
+      period: fallbackPeriod,
+      titles: '',
+      notes: headClean,
+    };
+  });
+}
+
 function presidentToLightboxItem(
   president: ClubPresident,
   sectionTitle: string
@@ -248,10 +284,13 @@ function presidentToLightboxItem(
     )
   );
   const primaryImage = allImages[0] || '';
+  const hasStructuredTerms =
+    Array.isArray(president.terms) &&
+    president.terms.some((t) => Boolean(t.titles?.trim()) || Boolean(t.notes?.trim()));
   return {
     uid: `president:${president.id}`,
     title: president.name,
-    description: president.bio || '',
+    description: hasStructuredTerms ? '' : president.bio || '',
     displayYear: president.period || 'رئيس نادي الاتحاد السكندري',
     badgeLabel: sectionTitle,
     kind: 'president',
@@ -503,9 +542,7 @@ export default function History() {
       const pTerms: ClubPresidentTerm[] =
         Array.isArray(p.terms) && p.terms.length > 0
           ? p.terms
-          : p.period || p.bio
-            ? [{ period: p.period || '', titles: '', notes: p.bio || '' }]
-            : [];
+          : parsePresidentBioTerms(p.bio || '', p.period || '');
       const existing = byName.get(key);
       if (!existing) {
         byName.set(key, {
@@ -1631,7 +1668,13 @@ export default function History() {
                           {(() => {
                             const rawPeriods =
                               Array.isArray(president.terms) && president.terms.length > 0
-                                ? president.terms.map((t) => String(t.period || '').trim()).filter(Boolean)
+                                ? president.terms
+                                    .map((t) =>
+                                      String(t.period || '')
+                                        .replace(/^الفترة\s+\S+\s*:\s*/, '')
+                                        .trim()
+                                    )
+                                    .filter(Boolean)
                                 : [String(president.period || '').trim()].filter(Boolean);
                             const termBadges = Array.from(
                               new Set(
@@ -1740,12 +1783,14 @@ export default function History() {
       )}
 
       {/* 7. Fullscreen Lightbox Modal with Prev/Next & Mobile Touch Swipe */}
-      {lightboxState && currentLightboxItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="history-lightbox-title"
-          className="history-lightbox-backdrop"
+      {lightboxState &&
+        currentLightboxItem &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="history-lightbox-title"
+            className="history-lightbox-backdrop"
           onClick={closeLightbox}
           onTouchStart={(e) => {
             if (e.touches.length === 1) {
@@ -1928,20 +1973,6 @@ export default function History() {
                 {currentLightboxItem.description ? (
                   <p>{currentLightboxItem.description}</p>
                 ) : null}
-              </div>
-
-              <div className="history-lightbox-footer-actions">
-                {currentVideoPlayback?.externalUrl && (
-                  <a
-                    href={currentVideoPlayback.externalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="history-lightbox-ext"
-                  >
-                    <ExternalLink size={15} aria-hidden="true" />
-                    <span>فتح المصدر الأصلي</span>
-                  </a>
-                )}
                 {currentLightboxItem.terms && currentLightboxItem.terms.length > 0 && (
                   <div className="mt-3 space-y-2 text-right">
                     {currentLightboxItem.terms.map((term, tIdx) => (
@@ -1957,8 +1988,8 @@ export default function History() {
                         {term.titles && (
                           <div className="flex flex-wrap gap-1.5 mt-1">
                             {term.titles
-                              .split(/[،,\n•|]+/)
-                              .map((t) => t.trim())
+                              .split(/[،,;؛\n•|]+/)
+                              .map((t) => t.replace(/\.\s*$/, '').trim())
                               .filter(Boolean)
                               .map((titleItem, titleIdx) => {
                                 const lower = titleItem.toLowerCase();
@@ -1991,6 +2022,20 @@ export default function History() {
                     ))}
                   </div>
                 )}
+              </div>
+
+              <div className="history-lightbox-footer-actions">
+                {currentVideoPlayback?.externalUrl && (
+                  <a
+                    href={currentVideoPlayback.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="history-lightbox-ext"
+                  >
+                    <ExternalLink size={15} aria-hidden="true" />
+                    <span>فتح المصدر الأصلي</span>
+                  </a>
+                )}
                 <div className="history-lightbox-mobile-nav">
                   <button
                     type="button"
@@ -2012,8 +2057,9 @@ export default function History() {
               </div>
             </footer>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
