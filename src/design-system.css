@@ -1880,7 +1880,7 @@ html.dark .history-trophy-rect-count {
 }
 .history-president-portrait {
   position: relative;
-  aspect-ratio: 4 / 3;
+  height: 220px;
   overflow: hidden;
   background: linear-gradient(135deg, #07291f, #0B3D2E);
   display: flex;
@@ -1890,8 +1890,8 @@ html.dark .history-trophy-rect-count {
 .history-president-portrait img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  object-position: center;
   display: block;
 }
 .history-president-fallback {
@@ -2073,7 +2073,7 @@ html.dark .history-trophy-rect-count {
   .history-lightbox-dialog { max-height: 92dvh; overflow-y: auto; }
   .history-lightbox-media,
   .history-lightbox-img,
-  .history-lightbox-video-el { max-height: 36dvh; }
+  .history-lightbox-video-el { max-height: 36dvh; max-width: 100%; width: auto; height: auto; object-fit: contain; }
   .history-lightbox-caption { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; }
   .history-lightbox-caption-text h3 { font-size: 15px; }
   .history-lightbox-caption-text p { font-size: 12px; }
@@ -2118,6 +2118,7 @@ html.dark .history-trophy-rect-count {
     display: none;
   }
   .history-presidents-grid { grid-template-columns: 1fr; gap: 12px; }
+  .history-president-portrait { height: 200px; width: 100%; }
 }
 
 @media (max-width: 420px) {
