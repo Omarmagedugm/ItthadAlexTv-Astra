@@ -1628,9 +1628,38 @@ export default function History() {
                           <span className="history-president-order" dir="ltr">
                             #{idx + 1}
                           </span>
-                          {president.period && president.period.trim() !== '' && (
-                            <span className="history-president-period">{president.period}</span>
-                          )}
+                          {(() => {
+                            const rawPeriods =
+                              Array.isArray(president.terms) && president.terms.length > 0
+                                ? president.terms.map((t) => String(t.period || '').trim()).filter(Boolean)
+                                : [String(president.period || '').trim()].filter(Boolean);
+                            const termBadges = Array.from(
+                              new Set(
+                                rawPeriods.flatMap((p) =>
+                                  p
+                                    .split(/(?:[،,•]+|\s+و\s*)/)
+                                    .map((s) => s.trim())
+                                    .filter(Boolean)
+                                )
+                              )
+                            );
+                            if (termBadges.length === 0) return null;
+                            if (termBadges.length === 1) {
+                              return <span className="history-president-period">{termBadges[0]}</span>;
+                            }
+                            return (
+                              <div className="absolute bottom-2.5 right-2.5 left-2.5 flex flex-wrap gap-1.5 justify-end pointer-events-none">
+                                {termBadges.map((badge, bIdx) => (
+                                  <span
+                                    key={bIdx}
+                                    className="history-president-period !static !m-0"
+                                  >
+                                    {badge}
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </div>
                         <div className="history-president-copy">
                           <h3>{president.name}</h3>
