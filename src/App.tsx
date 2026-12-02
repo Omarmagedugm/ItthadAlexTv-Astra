@@ -10,7 +10,6 @@ import { useAppStore } from './store';
 import { useFirestoreSync } from './hooks/useFirestore';
 import { auth, db } from './lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { initOneSignal, requestNotificationPermission } from './lib/onesignal';
 import { preloadImages } from './lib/imageCache';
 
 import Home from './pages/Home';
@@ -356,35 +355,48 @@ function AppContent() {
   const lastMatchStatus = useRef<Record<string, string>>({});
   const isInitialized = useRef(false);
 
-  // Pre-cache key club branding assets & initialize OneSignal smoothly when online
+  // Pre-cache key club branding assets & initialize OneSignal smoothly when online (deferred past mobile TTI)
   useEffect(() => {
-    const startOnlineServices = () => {
+    const startOnlineServices = async () => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       preloadImages([
         '/icon.png',
         'https://res.cloudinary.com/dqj6gzwfg/image/upload/v1777841244/admin_logo/fpjoepth9okjaedlcj97.png',
         'https://res.cloudinary.com/dqj6gzwfg/image/upload/v1786266811/admin_logo/nuzc32cczrp3mczzwbj4.png'
       ]);
-      initOneSignal();
-      // If permission is already granted, refresh the token and update metadata
-      if ('Notification' in window && Notification.permission === 'granted') {
-        setTimeout(() => {
-          if (navigator.onLine) requestNotificationPermission();
-        }, 2000);
+      try {
+        const { initOneSignal, requestNotificationPermission } = await import('./lib/onesignal');
+        await initOneSignal();
+        // If permission is already granted, refresh the token and update metadata
+        if ('Notification' in window && Notification.permission === 'granted') {
+          setTimeout(() => {
+            if (navigator.onLine) requestNotificationPermission();
+          }, 2000);
+        }
+      } catch {
+        // Ignore push SDK errors on unsupported browsers
       }
     };
 
-    const timer = setTimeout(startOnlineServices, 5000);
+    const timer = setTimeout(() => {
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(() => { void startOnlineServices(); }, { timeout: 3000 });
+      } else {
+        void startOnlineServices();
+      }
+    }, 6500);
     window.addEventListener('online', startOnlineServices);
 
-    // Defer route prefetches well past initial TTI so heavy subpages (e.g. HLS player) don't bloat startup
+    // Defer route prefetches well past initial TTI and skip on constrained mobile networks
     const prefetchCoreRoutes = () => {
-      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (typeof navigator !== 'undefined') {
+        if (navigator.onLine === false) return;
+        const conn = (navigator as any).connection;
+        if (conn?.saveData || conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') return;
+      }
       import('./pages/News').catch(() => {});
       import('./pages/Matches').catch(() => {});
-      import('./pages/Live').catch(() => {});
       import('./pages/FanZone').catch(() => {});
-      import('./pages/Library').catch(() => {});
     };
 
     let idleId: any;
@@ -395,7 +407,7 @@ function AppContent() {
         } else {
           prefetchCoreRoutes();
         }
-      }, 8000);
+      }, 9000);
     }
 
     return () => {

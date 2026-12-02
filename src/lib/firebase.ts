@@ -4,7 +4,6 @@ import { getAuth } from 'firebase/auth';
 import { initializeFirestore, doc, getDoc, getDocFromServer, setDoc, serverTimestamp, persistentLocalCache, persistentMultipleTabManager, setLogLevel } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import firebaseConfigJson from '../../firebase-applet-config.json';
-import { requestNotificationPermission as requestOneSignalPermission } from './onesignal';
 import { compressImageIfNeeded, saveImageToFirestore } from './firestoreImageStorage';
 import { autoCompressImageForUpload, isLogoAsset } from './imageCompressor';
 
@@ -145,6 +144,7 @@ if (typeof window !== 'undefined') {
 export const messaging = null;
 
 export const requestNotificationPermission = async (): Promise<string | null> => {
+  const { requestNotificationPermission: requestOneSignalPermission } = await import('./onesignal');
   const res = await requestOneSignalPermission();
   return res.subscriptionId || (res.success ? 'granted' : null);
 };

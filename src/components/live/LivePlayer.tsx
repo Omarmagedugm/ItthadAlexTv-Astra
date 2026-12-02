@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import Hls from 'hls.js';
-import * as dashjs from 'dashjs';
+import type Hls from 'hls.js';
 import { parseLiveStreamUrl, getVideoMimeType, getProxiedStreamUrl, getProxiedIframeUrl } from '../../lib/videoUtils';
 import { 
   Play, 
@@ -120,60 +119,69 @@ const LivePlayer = React.memo(function LivePlayer({
     };
   }, [url, isAudio, isActive, reloadKey, useProxyMode, parsed.embedUrl, parsed.proxiedUrl, isWebViewMode]);
 
-  // MPEG-DASH (.mpd) stream setup
+  // MPEG-DASH (.mpd) stream setup (dynamically imports ~900KB dashjs only when needed)
   useEffect(() => {
     if (!url || parsed.type !== 'dash' || !isActive || isAudio || isWebViewMode) return;
 
     const video = videoRef.current;
     if (!video) return;
 
+    let cancelled = false;
     destroyPlayers();
 
     const streamSrc = useProxyMode && parsed.proxiedUrl ? parsed.proxiedUrl : (parsed.embedUrl || url);
 
-    try {
-      const player = dashjs.MediaPlayer().create();
-      dashRef.current = player;
-      player.initialize(video, streamSrc, true);
-      player.updateSettings({
-        streaming: {
-          abr: {
-            autoSwitchBitrate: { video: true, audio: true }
+    (async () => {
+      try {
+        const dashjs = await import('dashjs');
+        if (cancelled) return;
+        const player = dashjs.MediaPlayer().create();
+        dashRef.current = player;
+        player.initialize(video, streamSrc, true);
+        player.updateSettings({
+          streaming: {
+            abr: {
+              autoSwitchBitrate: { video: true, audio: true }
+            }
           }
-        }
-      });
+        });
 
-      player.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
-        setIsLoading(false);
-        setHasError(false);
-      });
+        player.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
+          if (cancelled) return;
+          setIsLoading(false);
+          setHasError(false);
+        });
 
-      player.on(dashjs.MediaPlayer.events.ERROR, (e: any) => {
-        console.warn('[LivePlayer] DASH error event:', e);
+        player.on(dashjs.MediaPlayer.events.ERROR, (e: any) => {
+          if (cancelled) return;
+          console.warn('[LivePlayer] DASH error event:', e);
+          if (!useProxyMode && !autoRetriedProxy) {
+            console.log('[LivePlayer] Auto failover DASH stream to proxy...');
+            setAutoRetriedProxy(true);
+            setUseProxyMode(true);
+            return;
+          }
+          setHasError(true);
+          setErrorDetails('تعذر قراءة بث DASH من المصدر مباشرة');
+          setIsLoading(false);
+        });
+      } catch (err: any) {
+        if (cancelled) return;
+        console.error('[LivePlayer] Failed to initialize DASH player:', err);
         if (!useProxyMode && !autoRetriedProxy) {
-          console.log('[LivePlayer] Auto failover DASH stream to proxy...');
           setAutoRetriedProxy(true);
           setUseProxyMode(true);
-          return;
+        } else {
+          setHasError(true);
+          setIsLoading(false);
         }
-        setHasError(true);
-        setErrorDetails('تعذر قراءة بث DASH من المصدر مباشرة');
-        setIsLoading(false);
-      });
-
-      return () => {
-        destroyPlayers();
-      };
-    } catch (err: any) {
-      console.error('[LivePlayer] Failed to initialize DASH player:', err);
-      if (!useProxyMode && !autoRetriedProxy) {
-        setAutoRetriedProxy(true);
-        setUseProxyMode(true);
-      } else {
-        setHasError(true);
-        setIsLoading(false);
       }
-    }
+    })();
+
+    return () => {
+      cancelled = true;
+      destroyPlayers();
+    };
   }, [url, parsed.type, parsed.embedUrl, parsed.proxiedUrl, isActive, reloadKey, isAudio, useProxyMode, autoRetriedProxy, destroyPlayers, isWebViewMode]);
 
   // Direct Video Stream / Recorded File setup (MP4, WebM, MOV, MKV, AVI, FLV, WMV, OGV, TS, 3GP, Cloud)
@@ -215,111 +223,131 @@ const LivePlayer = React.memo(function LivePlayer({
     };
   }, [url, parsed.type, parsed.embedUrl, parsed.proxiedUrl, isActive, reloadKey, isAudio, useProxyMode, destroyPlayers, isWebViewMode]);
 
-  // HLS stream setup (.m3u8, .m3u, IPTV, manifests)
+  // HLS stream setup (.m3u8, .m3u, IPTV, manifests — dynamically imports hls.js only when needed)
   useEffect(() => {
     if (!url || parsed.type !== 'hls' || !isActive || isAudio || isWebViewMode) return;
 
     const video = videoRef.current;
     if (!video) return;
 
+    let cancelled = false;
     destroyPlayers();
 
     const streamSrc = useProxyMode && parsed.proxiedUrl ? parsed.proxiedUrl : (parsed.embedUrl || url);
 
-    if (Hls.isSupported()) {
-      const hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: true,
-        backBufferLength: 90,
-        maxBufferLength: 30,
-        maxMaxBufferLength: 120,
-        maxBufferSize: 60 * 1000 * 1000,
-        autoStartLoad: true,
-        fragLoadingMaxRetry: 5,
-        manifestLoadingMaxRetry: 5,
-        levelLoadingMaxRetry: 5,
-      });
-      hlsRef.current = hls;
+    const onNativeMetadata = () => {
+      if (cancelled) return;
+      setIsLoading(false);
+      setHasError(false);
+      const playPromise = video.play();
+      if (playPromise !== undefined) {
+        playPromise.catch(() => {
+          video.muted = true;
+          video.play().catch(() => {});
+        });
+      }
+    };
 
-      hls.loadSource(streamSrc);
-      hls.attachMedia(video);
-
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+    const onNativeError = () => {
+      if (cancelled) return;
+      if (!useProxyMode && !autoRetriedProxy) {
+        setAutoRetriedProxy(true);
+        setUseProxyMode(true);
+      } else {
+        setHasError(true);
         setIsLoading(false);
-        setHasError(false);
-        const playPromise = video.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
-            // Autoplay with audio was blocked by browser policy - mute and retry
-            video.muted = true;
-            video.play().catch(() => {});
-          });
-        }
-      });
+      }
+    };
 
-      hls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) {
-          switch (data.type) {
-            case Hls.ErrorTypes.NETWORK_ERROR:
-              console.warn('[LivePlayer] HLS Network Error:', data);
-              // Auto-failover to proxy on network/CORS/hotlink failure!
-              if (!useProxyMode && !autoRetriedProxy) {
-                console.log('[LivePlayer] Auto failover HLS stream to proxy to bypass anti-embedding...');
-                setAutoRetriedProxy(true);
-                setUseProxyMode(true);
-                hls.destroy();
-                return;
-              }
-              hls.startLoad();
-              break;
-            case Hls.ErrorTypes.MEDIA_ERROR:
-              console.warn('[LivePlayer] HLS Media Error, recovering...', data);
-              hls.recoverMediaError();
-              break;
-            default:
-              console.error('[LivePlayer] HLS Fatal unrecoverable error:', data);
-              if (!useProxyMode && !autoRetriedProxy) {
-                setAutoRetriedProxy(true);
-                setUseProxyMode(true);
-              } else {
-                setHasError(true);
-                setErrorDetails('تعذر الاتصال بسيرفر البث أو تم رفض التضمين من المصدر');
-                setIsLoading(false);
-              }
-              hls.destroy();
-              break;
-          }
-        }
-      });
+    (async () => {
+      const { default: HlsLib } = await import('hls.js');
+      if (cancelled) return;
 
-      return () => {
-        destroyPlayers();
-      };
-    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      // Native Apple HLS (Safari on iOS / macOS)
-      video.src = streamSrc;
-      video.addEventListener('loadedmetadata', () => {
-        setIsLoading(false);
-        setHasError(false);
-        const playPromise = video.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(() => {
-            video.muted = true;
-            video.play().catch(() => {});
-          });
-        }
-      });
-      video.addEventListener('error', () => {
-        if (!useProxyMode && !autoRetriedProxy) {
-          setAutoRetriedProxy(true);
-          setUseProxyMode(true);
-        } else {
-          setHasError(true);
-          setErrorDetails('تعذر تشغيل البث في مشغل المتصفح');
+      if (HlsLib.isSupported()) {
+        const hls = new HlsLib({
+          enableWorker: true,
+          lowLatencyMode: true,
+          backBufferLength: 90,
+          maxBufferLength: 30,
+          maxMaxBufferLength: 120,
+          maxBufferSize: 60 * 1000 * 1000,
+          autoStartLoad: true,
+          fragLoadingMaxRetry: 5,
+          manifestLoadingMaxRetry: 5,
+          levelLoadingMaxRetry: 5,
+        });
+        hlsRef.current = hls;
+
+        hls.loadSource(streamSrc);
+        hls.attachMedia(video);
+
+        hls.on(HlsLib.Events.MANIFEST_PARSED, () => {
+          if (cancelled) return;
           setIsLoading(false);
-        }
-      });
-    }
+          setHasError(false);
+          const playPromise = video.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(() => {
+              // Autoplay with audio was blocked by browser policy - mute and retry
+              video.muted = true;
+              video.play().catch(() => {});
+            });
+          }
+        });
+
+        hls.on(HlsLib.Events.ERROR, (_, data) => {
+          if (cancelled) return;
+          if (data.fatal) {
+            switch (data.type) {
+              case HlsLib.ErrorTypes.NETWORK_ERROR:
+                console.warn('[LivePlayer] HLS Network Error:', data);
+                // Auto-failover to proxy on network/CORS/hotlink failure!
+                if (!useProxyMode && !autoRetriedProxy) {
+                  console.log('[LivePlayer] Auto failover HLS stream to proxy to bypass anti-embedding...');
+                  setAutoRetriedProxy(true);
+                  setUseProxyMode(true);
+                  hls.destroy();
+                  return;
+                }
+                hls.startLoad();
+                break;
+              case HlsLib.ErrorTypes.MEDIA_ERROR:
+                console.warn('[LivePlayer] HLS Media Error, recovering...', data);
+                hls.recoverMediaError();
+                break;
+              default:
+                console.error('[LivePlayer] HLS Fatal unrecoverable error:', data);
+                if (!useProxyMode && !autoRetriedProxy) {
+                  setAutoRetriedProxy(true);
+                  setUseProxyMode(true);
+                } else {
+                  setHasError(true);
+                  setErrorDetails('تعذر الاتصال بسيرفر البث أو تم رفض التضمين من المصدر');
+                  setIsLoading(false);
+                }
+                hls.destroy();
+                break;
+            }
+          }
+        });
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        // Native Apple HLS (Safari on iOS / macOS)
+        video.src = streamSrc;
+        video.addEventListener('loadedmetadata', onNativeMetadata);
+        video.addEventListener('error', onNativeError);
+      } else {
+        setHasError(true);
+        setErrorDetails('المتصفح لا يدعم تشغيل هذا النوع من البث');
+        setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      video.removeEventListener('loadedmetadata', onNativeMetadata);
+      video.removeEventListener('error', onNativeError);
+      destroyPlayers();
+    };
   }, [url, parsed.type, parsed.embedUrl, parsed.proxiedUrl, isActive, reloadKey, isAudio, useProxyMode, autoRetriedProxy, destroyPlayers, isWebViewMode]);
 
   const toggleAudioPlay = () => {

@@ -926,58 +926,10 @@ export default function History() {
       {/* 4. Interactive Timeline Panel */}
       {activeTab === 'timeline' && (
         <section ref={timelineSectionRef} className="history-panel history-timeline-panel" aria-label="الخط الزمني لتاريخ نادي الاتحاد السكندري">
-          {/* Top Filters & Controls */}
+          {/* Top Controls */}
           <div className="history-controls-bar">
             <div className="history-controls-top">
-              {/* Media type filter: الكل / صور / فيديوهات */}
-              <div className="history-media-filter" role="group" aria-label="تصفية حسب نوع المحتوى">
-                <button
-                  type="button"
-                  onClick={() => setMediaFilter('all')}
-                  className={`history-filter-pill ${mediaFilter === 'all' ? 'is-active' : ''}`}
-                >
-                  <Layers size={14} aria-hidden="true" />
-                  <span>الكل</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMediaFilter('photo')}
-                  className={`history-filter-pill ${mediaFilter === 'photo' ? 'is-active' : ''}`}
-                >
-                  <ImageIcon size={14} aria-hidden="true" />
-                  <span>صور</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMediaFilter('video')}
-                  className={`history-filter-pill ${mediaFilter === 'video' ? 'is-active' : ''}`}
-                >
-                  <Film size={14} aria-hidden="true" />
-                  <span>فيديوهات</span>
-                </button>
-              </div>
-
               <div className="history-controls-right">
-                {/* Search */}
-                <label className="history-search" aria-label="ابحث في تاريخ النادي">
-                  <Search size={15} aria-hidden="true" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ابحث بالسنة أو الحدث أو اللاعب…"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery('')}
-                      aria-label="مسح البحث"
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  )}
-                </label>
-
                 {/* Desktop Layout Mode Switcher (Zigzag / Horizontal) */}
                 <div className="history-layout-switch" role="group" aria-label="طريقة العرض على الشاشات الكبيرة">
                   <button

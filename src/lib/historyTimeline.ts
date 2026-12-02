@@ -667,21 +667,83 @@ export function resolveHistoryVideoPlayback(
 }
 
 /**
- * Deduplicates visible `club_titles` records that share the same normalized sport category + name
- * (e.g. accidental duplicate rows for the same championship), preserving the entry with highest count / lowest order.
+ * Canonicalizes Arabic/Latin championship names so spelling variants
+ * (e.g. كأس مصر vs كاس مصر، البطولة العربية vs البطوله العربيه، extra spaces/diacritics)
+ * resolve to the same deduplication key.
  */
-export function dedupeClubTitles(titles: ClubTitle[]): ClubTitle[] {
-  const visible = (titles || []).filter((t) => Boolean(t?.id) && !t.hidden);
-  const ordered = [...visible].sort((a, b) => {
+export function normalizeClubTitleName(name: string): string {
+  return normalizeDigits(name || '')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '') // strip tashkeel + tatweel
+    .replace(/[إأآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[^\u0621-\u064Aa-zA-Z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+export function getClubTitleDedupeKey(title: Pick<ClubTitle, 'name' | 'category'>): string {
+  const normalizedName = normalizeClubTitleName(title.name || '');
+  const category = (title.category || 'football').trim().toLowerCase();
+  return `${category}::${normalizedName}`;
+}
+
+function sortTitlesForCanonicalKeep(titles: ClubTitle[]): ClubTitle[] {
+  return [...titles].sort((a, b) => {
+    // Prefer visible records over hidden ones
+    const hiddenDiff = Number(Boolean(a.hidden)) - Number(Boolean(b.hidden));
+    if (hiddenDiff !== 0) return hiddenDiff;
+    // Prefer higher trophy count
     const countDiff = (Number(b.count) || 0) - (Number(a.count) || 0);
     if (countDiff !== 0) return countDiff;
+    // Prefer explicit lower order
     const hasA = typeof a.order === 'number';
     const hasB = typeof b.order === 'number';
     if (hasA && hasB && a.order !== b.order) return (a.order ?? 0) - (b.order ?? 0);
     if (hasA && !hasB) return -1;
     if (!hasA && hasB) return 1;
-    return 0;
+    return String(a.id || '').localeCompare(String(b.id || ''));
   });
+}
+
+/**
+ * Returns the Firestore document IDs of duplicate `club_titles` records
+ * (keeping the best canonical record per normalized category + Arabic name).
+ */
+export function findDuplicateClubTitleIds(titles: ClubTitle[]): string[] {
+  const ordered = sortTitlesForCanonicalKeep((titles || []).filter((t) => Boolean(t?.id)));
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  const duplicateIds: string[] = [];
+
+  for (const title of ordered) {
+    if (seenIds.has(title.id)) continue;
+    seenIds.add(title.id);
+
+    const normalizedName = normalizeClubTitleName(title.name || '');
+    if (!normalizedName) continue;
+
+    const key = getClubTitleDedupeKey(title);
+    if (seenKeys.has(key)) {
+      duplicateIds.push(title.id);
+    } else {
+      seenKeys.add(key);
+    }
+  }
+
+  return duplicateIds;
+}
+
+/**
+ * Deduplicates visible `club_titles` records that share the same normalized sport category + name
+ * (e.g. accidental duplicate rows for the same championship), preserving the entry with highest count / lowest order.
+ */
+export function dedupeClubTitles(titles: ClubTitle[]): ClubTitle[] {
+  const visible = (titles || []).filter((t) => Boolean(t?.id) && !t.hidden);
+  const ordered = sortTitlesForCanonicalKeep(visible);
 
   const seenIds = new Set<string>();
   const seenKeys = new Set<string>();
@@ -691,11 +753,8 @@ export function dedupeClubTitles(titles: ClubTitle[]): ClubTitle[] {
     if (seenIds.has(title.id)) continue;
     seenIds.add(title.id);
 
-    const normalizedName = normalizeDigits(title.name || '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-    const key = `${title.category || 'football'}::${normalizedName}`;
+    const normalizedName = normalizeClubTitleName(title.name || '');
+    const key = getClubTitleDedupeKey(title);
     if (normalizedName && seenKeys.has(key)) continue;
     if (normalizedName) seenKeys.add(key);
 

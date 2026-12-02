@@ -17,6 +17,8 @@ import { getIdbItem, setIdbItem } from '../lib/idbCache';
 import {
   DEFAULT_HISTORY_SECTION_LABELS,
   resolveHistorySectionLabels,
+  findDuplicateClubTitleIds,
+  getClubTitleDedupeKey,
   type HistorySectionLabels,
 } from '../lib/historyTimeline';
 import { 
@@ -1881,7 +1883,7 @@ export default function Admin() {
           }
         } else if (historySubTab === 'titles') {
           const payload = {
-            name: formData.name || '',
+            name: String(formData.name || '').trim(),
             count: Number(formData.count || 0),
             icon: formData.icon || 'trophy',
             category: formData.category || 'football',
@@ -1897,11 +1899,26 @@ export default function Admin() {
               handleFirestoreError(err, OperationType.UPDATE, `club_titles/${editingId}`);
             }
           } else {
-            try {
-              const res = await addDoc(collection(db, 'club_titles'), cleanPayload(payload));
-              pushToUndoStack({ collection: 'club_titles', action: 'add', data: { id: res.id } });
-            } catch (err) {
-              handleFirestoreError(err, OperationType.CREATE, 'club_titles');
+            const incomingKey = getClubTitleDedupeKey(payload);
+            const existingMatch = clubTitles.find(t => getClubTitleDedupeKey(t) === incomingKey);
+            if (existingMatch) {
+              pushToUndoStack({ collection: 'club_titles', action: 'update', data: { ...existingMatch } });
+              try {
+                await updateDoc(doc(db, 'club_titles', existingMatch.id), cleanPayload({
+                  ...payload,
+                  order: existingMatch.order ?? payload.order,
+                }));
+                toast.success('تم تحديث البطولة الموجودة بدلاً من تكرارها');
+              } catch (err) {
+                handleFirestoreError(err, OperationType.UPDATE, `club_titles/${existingMatch.id}`);
+              }
+            } else {
+              try {
+                const res = await addDoc(collection(db, 'club_titles'), cleanPayload(payload));
+                pushToUndoStack({ collection: 'club_titles', action: 'add', data: { id: res.id } });
+              } catch (err) {
+                handleFirestoreError(err, OperationType.CREATE, 'club_titles');
+              }
             }
           }
         } else if (historySubTab === 'timeline') {
@@ -2793,6 +2810,37 @@ export default function Admin() {
       if (fallbackSort) return fallbackSort(a, b);
       return 0;
     });
+  };
+
+  const handleDeleteDuplicateTitles = async () => {
+    const duplicateIds = findDuplicateClubTitleIds(clubTitles);
+    if (duplicateIds.length === 0) {
+      toast.success('لا توجد بطولات مكررة حالياً');
+      return;
+    }
+
+    const dupSet = new Set(duplicateIds);
+    const remaining = clubTitles.filter(t => !dupSet.has(t.id));
+    setClubTitles(remaining);
+
+    try {
+      const batch = writeBatch(db);
+      duplicateIds.forEach((id) => {
+        batch.delete(doc(db, 'club_titles', id));
+      });
+      await batch.commit();
+      logAdminActivity({
+        action: 'delete',
+        collectionName: 'club_titles',
+        collectionLabel: 'بطولات النادي',
+        itemId: duplicateIds[0] || 'duplicates',
+        itemTitle: `مسح ${duplicateIds.length} بطولة مكررة`,
+        details: `تم حذف المعرفات المكررة: ${duplicateIds.join(', ')}`,
+      });
+      toast.success(`تم مسح ${duplicateIds.length} بطولة مكررة نهائياً 🗑️`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, 'club_titles');
+    }
   };
 
   const handleReorderHistory = async (sub: 'stats' | 'titles' | 'timeline' | 'presidents' | 'stadiums', index: number, direction: 'up' | 'down') => {
@@ -6104,49 +6152,78 @@ export default function Admin() {
                   </div>
                 ))}
 
-                {historySubTab === 'titles' && sortHistoryList(clubTitles, (a, b) => b.count - a.count).map((item, idx, arr) => (
-                  <div key={item.id} className={`ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex items-center justify-between gap-2 ${item.hidden ? 'opacity-50 grayscale' : ''}`}>
-                    <div className="flex items-center gap-3">
-                      <div className="ds-content-card flex items-center gap-1 bg-slate-50 dark:bg-surface-dark px-2 py-1 rounded-xl border border-border-light dark:border-border-dark">
-                        <span className="text-[12px] font-bold text-primary font-mono ml-1">#{idx + 1}</span>
-                        <button 
-                          onClick={() => handleReorderHistory('titles', idx, 'up')}
-                          disabled={idx === 0}
-                          title="تحريك لأعلى"
-                          className="ds-control p-1 rounded-lg text-slate-400 hover:text-primary hover:bg-white dark:hover:bg-card-dark disabled:opacity-20 disabled:pointer-events-none transition-all"
-                        >
-                          <ChevronUp size={14} />
-                        </button>
-                        <button 
-                          onClick={() => handleReorderHistory('titles', idx, 'down')}
-                          disabled={idx === arr.length - 1}
-                          title="تحريك لأسفل"
-                          className="ds-control p-1 rounded-lg text-slate-400 hover:text-primary hover:bg-white dark:hover:bg-card-dark disabled:opacity-20 disabled:pointer-events-none transition-all"
-                        >
-                          <ChevronDown size={14} />
-                        </button>
-                      </div>
-
-                      <div className="ds-content-card w-8 h-8 rounded-lg bg-slate-50 dark:bg-surface-dark flex items-center justify-center text-primary flex-shrink-0">
-                        <Trophy size={14} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="text-xs font-bold">{item.name}</p>
-                          {item.hidden && <span className="bg-slate-100 dark:bg-surface-dark text-[12px] font-bold px-1.5 py-0.5 rounded text-slate-500">مخفي</span>}
+                {historySubTab === 'titles' && (() => {
+                  const duplicateIds = findDuplicateClubTitleIds(clubTitles);
+                  const duplicateSet = new Set(duplicateIds);
+                  return (
+                    <>
+                      {duplicateIds.length > 0 && (
+                        <div className="ds-content-card bg-red-500/10 border border-red-500/30 p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <p className="text-xs font-bold text-red-600 dark:text-red-400">
+                              تم اكتشاف {duplicateIds.length} بطولة مكررة في سجل البطولات
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                              سيتم الاحتفاظ بالنسخة الأفضل لكل بطولة وحذف النسخ المكررة نهائياً من قاعدة البيانات.
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleDeleteDuplicateTitles}
+                            className="ds-control inline-flex items-center gap-1.5 px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm"
+                          >
+                            <Trash2 size={14} />
+                            <span>مسح البطولات المكررة نهائياً ({duplicateIds.length})</span>
+                          </button>
                         </div>
-                        <p className="text-[12px] text-slate-400 font-bold">{item.count} بطل • {item.category === 'football' ? 'قدم' : 'سلة'}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => handleToggleVisibility('club_titles', item)} className="ds-control p-2 text-slate-400 hover:text-primary transition-all">
-                        {item.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                      <button onClick={() => openEditModal(item, item.id)} className="ds-control p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><Edit2 size={16} /></button>
-                      <button onClick={() => handleDelete('club_titles', item.id)} className="ds-control p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={16} /></button>
-                    </div>
-                  </div>
-                ))}
+                      )}
+                      {sortHistoryList(clubTitles, (a, b) => b.count - a.count).map((item, idx, arr) => (
+                        <div key={item.id} className={`ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border ${duplicateSet.has(item.id) ? 'border-red-400/50 bg-red-500/5' : 'border-border-light dark:border-border-dark'} flex items-center justify-between gap-2 ${item.hidden ? 'opacity-50 grayscale' : ''}`}>
+                          <div className="flex items-center gap-3">
+                            <div className="ds-content-card flex items-center gap-1 bg-slate-50 dark:bg-surface-dark px-2 py-1 rounded-xl border border-border-light dark:border-border-dark">
+                              <span className="text-[12px] font-bold text-primary font-mono ml-1">#{idx + 1}</span>
+                              <button 
+                                onClick={() => handleReorderHistory('titles', idx, 'up')}
+                                disabled={idx === 0}
+                                title="تحريك لأعلى"
+                                className="ds-control p-1 rounded-lg text-slate-400 hover:text-primary hover:bg-white dark:hover:bg-card-dark disabled:opacity-20 disabled:pointer-events-none transition-all"
+                              >
+                                <ChevronUp size={14} />
+                              </button>
+                              <button 
+                                onClick={() => handleReorderHistory('titles', idx, 'down')}
+                                disabled={idx === arr.length - 1}
+                                title="تحريك لأسفل"
+                                className="ds-control p-1 rounded-lg text-slate-400 hover:text-primary hover:bg-white dark:hover:bg-card-dark disabled:opacity-20 disabled:pointer-events-none transition-all"
+                              >
+                                <ChevronDown size={14} />
+                              </button>
+                            </div>
+
+                            <div className="ds-content-card w-8 h-8 rounded-lg bg-slate-50 dark:bg-surface-dark flex items-center justify-center text-primary flex-shrink-0">
+                              <Trophy size={14} />
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className="text-xs font-bold">{item.name}</p>
+                                {duplicateSet.has(item.id) && <span className="bg-red-500/15 text-red-600 dark:text-red-400 text-[11px] font-bold px-1.5 py-0.5 rounded">مكررة</span>}
+                                {item.hidden && <span className="bg-slate-100 dark:bg-surface-dark text-[12px] font-bold px-1.5 py-0.5 rounded text-slate-500">مخفي</span>}
+                              </div>
+                              <p className="text-[12px] text-slate-400 font-bold">{item.count} بطل • {item.category === 'football' ? 'قدم' : 'سلة'}</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <button onClick={() => handleToggleVisibility('club_titles', item)} className="ds-control p-2 text-slate-400 hover:text-primary transition-all">
+                              {item.hidden ? <EyeOff size={16} /> : <Eye size={16} />}
+                            </button>
+                            <button onClick={() => openEditModal(item, item.id)} className="ds-control p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-all"><Edit2 size={16} /></button>
+                            <button onClick={() => handleDelete('club_titles', item.id)} className="ds-control p-2 text-red-500 hover:bg-red-50 rounded-lg transition-all"><Trash2 size={16} /></button>
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  );
+                })()}
 
                 {historySubTab === 'timeline' && (
                   <div className="ds-content-card bg-white dark:bg-card-dark p-3 rounded-xl border border-border-light dark:border-border-dark flex flex-wrap items-center justify-between gap-3">

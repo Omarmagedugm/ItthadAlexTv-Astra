@@ -47,6 +47,9 @@ export default defineConfig(async (): Promise<UserConfig> => {
           '**/Admin*',
           '**/vendor-charts*',
           '**/vendor-hls*',
+          '**/vendor-dash*',
+          '**/vendor-onesignal*',
+          '**/vendor-confetti*',
           '**/vendor-html2canvas*',
           '**/vendor-zip*',
           '**/Game-*',
@@ -104,6 +107,18 @@ export default defineConfig(async (): Promise<UserConfig> => {
               }
               if (id.includes('hls.js')) {
                 return 'vendor-hls';
+              }
+              if (id.includes('dashjs')) {
+                return 'vendor-dash';
+              }
+              if (id.includes('react-onesignal')) {
+                return 'vendor-onesignal';
+              }
+              if (id.includes('canvas-confetti')) {
+                return 'vendor-confetti';
+              }
+              if (id.includes('date-fns')) {
+                return 'vendor-date';
               }
               if (id.includes('html2canvas')) {
                 return 'vendor-html2canvas';
