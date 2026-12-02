@@ -1854,9 +1854,12 @@ html.dark .history-trophy-rect-count {
 }
 .history-president-cell {
   display: flex;
+  min-width: 0;
+  width: 100%;
 }
 .history-president-card {
   width: 100%;
+  min-width: 0;
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--ds-line);
@@ -1874,6 +1877,7 @@ html.dark .history-trophy-rect-count {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
   height: 100%;
   text-align: right;
   cursor: pointer;
@@ -1930,6 +1934,8 @@ html.dark .history-trophy-rect-count {
 }
 .history-president-copy {
   padding: 15px 17px 17px;
+  min-width: 0;
+  width: 100%;
 }
 .history-president-copy h3 {
   font-size: 15px;
@@ -2071,7 +2077,7 @@ html.dark .history-trophy-rect-count {
   .history-lightbox-stage { grid-template-columns: 1fr; }
   .history-lightbox-nav { display: none; }
   .history-lightbox-dialog { max-height: 92dvh; overflow-y: auto; }
-  .history-lightbox-media,
+  .history-lightbox-media { max-height: 36dvh; width: 100%; }
   .history-lightbox-img,
   .history-lightbox-video-el { max-height: 36dvh; max-width: 100%; width: auto; height: auto; object-fit: contain; }
   .history-lightbox-caption { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; }
@@ -2117,7 +2123,7 @@ html.dark .history-trophy-rect-count {
   .history-archive-grid .history-card-body p {
     display: none;
   }
-  .history-presidents-grid { grid-template-columns: 1fr; gap: 12px; }
+  .history-presidents-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .history-president-portrait { height: 200px; width: 100%; }
 }
 
