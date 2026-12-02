@@ -2070,9 +2070,10 @@ html.dark .history-trophy-rect-count {
   }
   .history-lightbox-stage { grid-template-columns: 1fr; }
   .history-lightbox-nav { display: none; }
+  .history-lightbox-dialog { max-height: 92dvh; overflow-y: auto; }
   .history-lightbox-media,
   .history-lightbox-img,
-  .history-lightbox-video-el { max-height: 50dvh; }
+  .history-lightbox-video-el { max-height: 36dvh; }
   .history-lightbox-caption { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; }
   .history-lightbox-caption-text h3 { font-size: 15px; }
   .history-lightbox-caption-text p { font-size: 12px; }
