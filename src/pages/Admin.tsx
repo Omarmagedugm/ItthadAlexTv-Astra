@@ -9232,15 +9232,7 @@ export default function Admin() {
 
             <div className="flex items-center gap-2.5 mt-6">
               <button 
-                onClick={() => {
-                  if (activeTab === 'media' || activeTab === 'news') {
-                    handleAdd();
-                    return;
-                  }
-                  if (window.confirm(isEditing ? 'هل أنت متأكد من حفظ التعديلات؟' : 'هل أنت متأكد من الإضافة؟')) {
-                    handleAdd();
-                  }
-                }} 
+                onClick={handleAdd} 
                 disabled={loading}
                 className="ds-control flex-1 bg-primary text-white py-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
               >
