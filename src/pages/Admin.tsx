@@ -3735,27 +3735,42 @@ export default function Admin() {
 
               <div className="flex flex-wrap gap-2 mb-6">
                 {newsCategories.map((cat, i) => (
-                  <div key={i} className="ds-content-card flex items-center gap-2 bg-slate-50 dark:bg-surface-dark px-3 py-2 rounded-xl border border-slate-100 dark:border-border-dark group">
+                  <div key={`${cat}-${i}`} className="ds-content-card flex items-center gap-2 bg-slate-50 dark:bg-surface-dark px-3 py-2 rounded-xl border border-slate-100 dark:border-border-dark group">
                     <span className="text-xs font-bold">{cat}</span>
                     <button 
-                      onClick={() => {
+                      type="button"
+                      onClick={async () => {
                         const newList = [...newsCategories];
                         const updatedName = prompt('تعديل اسم القسم:', cat);
                         if (updatedName && updatedName.trim() !== '') {
                           newList[i] = updatedName.trim();
-                          setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                          setNewsCategories(newList);
+                          try {
+                            await setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                            toast.success('تم تعديل اسم القسم بنجاح');
+                          } catch (err) {
+                            handleFirestoreError(err, OperationType.WRITE, 'settings/newsCategories');
+                          }
                         }
                       }}
-                      className="ds-control text-blue-400 hover:text-blue-600 transition-colors opacity-0 group-hover:opacity-100"
+                      className="ds-control text-blue-400 hover:text-blue-600 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100"
                     >
                       <Edit2 size={12} />
                     </button>
                     <button 
-                      onClick={() => {
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm(`هل أنت متأكد من حذف القسم "${cat}"؟`)) return;
                         const newList = newsCategories.filter((_, idx) => idx !== i);
-                        setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                        setNewsCategories(newList);
+                        try {
+                          await setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                          toast.success('تم حذف القسم');
+                        } catch (err) {
+                          handleFirestoreError(err, OperationType.WRITE, 'settings/newsCategories');
+                        }
                       }}
-                      className="ds-control text-red-400 hover:text-red-600 transition-colors opacity-0 group-hover:opacity-100 ml-1"
+                      className="ds-control text-red-400 hover:text-red-600 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 ml-1"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -3763,7 +3778,28 @@ export default function Admin() {
                 ))}
               </div>
 
-              <div className="flex gap-2">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const input = document.getElementById('new-category') as HTMLInputElement | null;
+                  const nextName = String(input?.value || '').trim();
+                  if (!nextName) return;
+                  if (newsCategories.includes(nextName)) {
+                    toast.error('هذا القسم موجود بالفعل');
+                    return;
+                  }
+                  const newList = [...newsCategories, nextName];
+                  setNewsCategories(newList);
+                  if (input) input.value = '';
+                  try {
+                    await setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                    toast.success(`تمت إضافة قسم "${nextName}" بنجاح`);
+                  } catch (err) {
+                    handleFirestoreError(err, OperationType.WRITE, 'settings/newsCategories');
+                  }
+                }}
+                className="flex gap-2"
+              >
                 <input 
                   type="text" 
                   id="new-category"
@@ -3771,19 +3807,12 @@ export default function Admin() {
                   className="ds-form-control flex-1 p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark text-xs font-bold" 
                 />
                 <button 
-                  onClick={() => {
-                    const input = document.getElementById('new-category') as HTMLInputElement;
-                    if (input.value.trim()) {
-                      const newList = [...newsCategories, input.value.trim()];
-                      setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
-                      input.value = '';
-                    }
-                  }}
+                  type="submit"
                   className="ds-control bg-primary text-white px-4 py-2 rounded-xl font-bold text-xs"
                 >
                   إضافة
                 </button>
-              </div>
+              </form>
             </div>
           )}
 
