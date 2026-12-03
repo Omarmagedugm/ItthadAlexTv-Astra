@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { 
@@ -192,6 +192,14 @@ export default function Library() {
   const [selectedBook, setSelectedBook] = useState<any | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<MediaItem | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<any | null>(null);
+  const [photoSlideDirection, setPhotoSlideDirection] = useState<1 | -1>(1);
+  const [photoDragOffsetX, setPhotoDragOffsetX] = useState<number>(0);
+  const viewedPhotoIdsRef = useRef<Set<string>>(new Set());
+  const closingPhotoIdRef = useRef<string | null>(null);
+  const pendingUrlPhotoIdRef = useRef<string | null>(null);
+  const selectedPhotoIdRef = useRef<string | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; time: number; isTouch: boolean; lockedHorizontal: boolean } | null>(null);
+  const photoThumbStripRef = useRef<HTMLDivElement>(null);
   const [videoOrientations, setVideoOrientations] = useState<Record<string, VideoOrientation>>({});
   const [modalVideoOrientation, setModalVideoOrientation] = useState<VideoOrientation | null>(null);
   const [isBookLoading, setIsBookLoading] = useState(true);
@@ -309,16 +317,60 @@ export default function Library() {
     }
   };
 
-  const handleOpenPhoto = (photoItem: any) => {
-    setSelectedPhoto(photoItem);
-    if (photoItem?.id && typeof photoItem.id === 'string' && !photoItem.id.startsWith('media_photo_')) {
+  const syncPhotoSearchParam = useCallback((photoId: string | null) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (photoId) {
+        if (!next.get('tab')) next.set('tab', 'photos');
+        if (next.get('photo') === photoId) return prev;
+        next.set('photo', photoId);
+      } else {
+        if (!next.has('photo')) return prev;
+        next.delete('photo');
+      }
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  const trackPhotoView = useCallback((photoItem: any) => {
+    if (
+      photoItem?.id &&
+      typeof photoItem.id === 'string' &&
+      !photoItem.id.startsWith('media_photo_') &&
+      !viewedPhotoIdsRef.current.has(photoItem.id)
+    ) {
+      viewedPhotoIdsRef.current.add(photoItem.id);
       try {
         updateDoc(doc(db, 'media', photoItem.id), {
           views: increment(1)
         }).catch(() => {});
       } catch (e) {}
     }
-  };
+  }, []);
+
+  const handleOpenPhoto = useCallback((photoItem: any, direction: 1 | -1 = 1) => {
+    if (!photoItem) return;
+    const nextId = photoItem?.id ? String(photoItem.id) : null;
+    closingPhotoIdRef.current = null;
+    pendingUrlPhotoIdRef.current = nextId;
+    selectedPhotoIdRef.current = nextId;
+    setPhotoDragOffsetX(0);
+    setPhotoSlideDirection(direction);
+    setSelectedPhoto(photoItem);
+    if (nextId) {
+      syncPhotoSearchParam(nextId);
+    }
+    trackPhotoView(photoItem);
+  }, [syncPhotoSearchParam, trackPhotoView]);
+
+  const handleClosePhoto = useCallback(() => {
+    closingPhotoIdRef.current = searchParams.get('photo') || selectedPhotoIdRef.current || null;
+    pendingUrlPhotoIdRef.current = null;
+    selectedPhotoIdRef.current = null;
+    setPhotoDragOffsetX(0);
+    setSelectedPhoto(null);
+    syncPhotoSearchParam(null);
+  }, [searchParams, syncPhotoSearchParam]);
 
   const handleLikeMedia = async (e: React.MouseEvent, item: any) => {
     e.stopPropagation();
@@ -355,24 +407,28 @@ export default function Library() {
   const effectiveAlbums = albums || [];
 
   // Photos strictly from Media section, sorted newest first
-  const mediaPhotos = effectiveMedia
-    .filter(m => m.type === 'photo' || (m.type as string) === 'image' || (m.type as string) === 'photos' || (!m.videoUrl && m.type !== 'video'))
-    .sort((a, b) => {
-      const timeA = a.date ? new Date(a.date).getTime() : ((a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0);
-      const timeB = b.date ? new Date(b.date).getTime() : ((b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0);
-      return timeB - timeA;
-    });
+  const mediaPhotos = useMemo(() => {
+    return effectiveMedia
+      .filter(m => m.type === 'photo' || (m.type as string) === 'image' || (m.type as string) === 'photos' || (!m.videoUrl && m.type !== 'video'))
+      .sort((a, b) => {
+        const timeA = a.date ? new Date(a.date).getTime() : ((a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0);
+        const timeB = b.date ? new Date(b.date).getTime() : ((b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0);
+        return timeB - timeA;
+      });
+  }, [effectiveMedia]);
 
   // Filter based on playlist selection or search query
-  const photos = mediaPhotos.filter(m => {
-    if (selectedPlaylistId && m.playlistId !== selectedPlaylistId) return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      const matchTitle = m.title?.toLowerCase().includes(q);
-      if (!matchTitle) return false;
-    }
-    return true;
-  });
+  const photos = useMemo(() => {
+    return mediaPhotos.filter(m => {
+      if (selectedPlaylistId && m.playlistId !== selectedPlaylistId) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        const matchTitle = m.title?.toLowerCase().includes(q);
+        if (!matchTitle) return false;
+      }
+      return true;
+    });
+  }, [mediaPhotos, selectedPlaylistId, searchQuery]);
 
   const videos = effectiveMedia.filter(m => 
     m.type === 'video' && 
@@ -383,6 +439,99 @@ export default function Library() {
   const featuredPhoto = !selectedPlaylistId && photos.length > 0 
     ? (photos.find(p => p.isFeatured) || null) 
     : null;
+
+  const photoIdParam = searchParams.get('photo');
+
+  // Auto-open photo when navigating directly via ?photo=<id> without fighting user swipes/clicks
+  useEffect(() => {
+    if (!photoIdParam) {
+      closingPhotoIdRef.current = null;
+      pendingUrlPhotoIdRef.current = null;
+      return;
+    }
+    if (closingPhotoIdRef.current === photoIdParam) return;
+    if (pendingUrlPhotoIdRef.current) {
+      if (photoIdParam === pendingUrlPhotoIdRef.current) {
+        pendingUrlPhotoIdRef.current = null;
+      }
+      return;
+    }
+    if (selectedPhotoIdRef.current === photoIdParam) return;
+    const match =
+      photos.find((p) => String(p.id) === photoIdParam) ||
+      mediaPhotos.find((p) => String(p.id) === photoIdParam);
+    if (match) {
+      selectedPhotoIdRef.current = String(match.id);
+      setPhotoDragOffsetX(0);
+      setPhotoSlideDirection(1);
+      setSelectedPhoto(match);
+      trackPhotoView(match);
+    }
+  }, [photoIdParam, photos, mediaPhotos, trackPhotoView]);
+
+  // Keep modal photo synced with live Firestore updates (e.g. likes/views)
+  const activeSelectedPhoto = useMemo(() => {
+    if (!selectedPhoto) return null;
+    return mediaPhotos.find((m) => m.id === selectedPhoto.id) || selectedPhoto;
+  }, [selectedPhoto, mediaPhotos]);
+
+  const navigablePhotos = useMemo(() => {
+    if (!activeSelectedPhoto) return photos;
+    const existsInFiltered = photos.some((p) => p.id === activeSelectedPhoto.id);
+    if (existsInFiltered) return photos;
+    return mediaPhotos.length > 0 ? mediaPhotos : [activeSelectedPhoto];
+  }, [activeSelectedPhoto, photos, mediaPhotos]);
+
+  const currentPhotoIndex = useMemo(() => {
+    if (!activeSelectedPhoto) return -1;
+    return navigablePhotos.findIndex((p) => p.id === activeSelectedPhoto.id);
+  }, [activeSelectedPhoto, navigablePhotos]);
+
+  const hasMultiplePhotos = navigablePhotos.length > 1 && currentPhotoIndex >= 0;
+
+  const navigatePhoto = useCallback((step: 1 | -1) => {
+    if (navigablePhotos.length <= 1 || currentPhotoIndex < 0) return;
+    const nextIndex = (currentPhotoIndex + step + navigablePhotos.length) % navigablePhotos.length;
+    const nextItem = navigablePhotos[nextIndex];
+    if (nextItem) {
+      handleOpenPhoto(nextItem, step);
+    }
+  }, [navigablePhotos, currentPhotoIndex, handleOpenPhoto]);
+
+  // Keyboard arrows & Escape support inside the photo viewer
+  useEffect(() => {
+    if (!activeSelectedPhoto) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleClosePhoto();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigatePhoto(1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigatePhoto(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeSelectedPhoto, handleClosePhoto, navigatePhoto]);
+
+  // Preload adjacent photos & scroll active thumbnail into view
+  useEffect(() => {
+    if (!activeSelectedPhoto || navigablePhotos.length <= 1 || currentPhotoIndex < 0) return;
+    const prevPhoto = navigablePhotos[(currentPhotoIndex - 1 + navigablePhotos.length) % navigablePhotos.length];
+    const nextPhoto = navigablePhotos[(currentPhotoIndex + 1) % navigablePhotos.length];
+    [prevPhoto, nextPhoto].forEach((item) => {
+      const src = item?.url || item?.thumbnailUrl || (item as any)?.imageUrl || (item as any)?.image;
+      if (src) {
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.src = src;
+      }
+    });
+    const activeThumb = photoThumbStripRef.current?.querySelector<HTMLElement>('[data-active-thumb="true"]');
+    activeThumb?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }, [activeSelectedPhoto?.id, currentPhotoIndex, navigablePhotos]);
 
   const filteredSongs = effectiveSongs.filter(s => {
     const matchesSearch = (s.title?.toLowerCase().includes(searchQuery.toLowerCase()) || s.artist?.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -771,7 +920,7 @@ export default function Library() {
                       <span>الصورة المميزة</span>
                     </div>
                     <div 
-                      onClick={() => setSelectedPhoto(featuredPhoto)}
+                      onClick={() => handleOpenPhoto(featuredPhoto)}
                       className="relative w-full aspect-[16/9] md:aspect-[21/9] max-h-[380px] rounded-xl overflow-hidden group shadow-sm border border-white/10 cursor-pointer bg-slate-900"
                     >
                       <img 
@@ -1525,51 +1674,58 @@ export default function Library() {
 
       {/* ---------------- MODALS ---------------- */}
 
-      {/* 1. Photo Fullscreen View Modal */}
+      {/* 1. Photo Fullscreen View Modal with Swipe & Arrows */}
       <AnimatePresence>
-        {selectedPhoto && (
+        {activeSelectedPhoto && (
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSelectedPhoto(null)}
-            className="fixed inset-0 z-[100] flex flex-col items-center bg-black/95 backdrop-blur-md px-4 pb-4 pt-0 overflow-hidden cursor-pointer"
+            onClick={handleClosePhoto}
+            className="fixed inset-0 z-[100] flex flex-col items-center bg-black/95 backdrop-blur-md px-3 sm:px-4 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-4 pt-0 overflow-hidden cursor-pointer"
           >
             <motion.div 
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
+              exit={{ scale: 0.94, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
               className="relative w-full max-w-5xl h-full flex flex-col cursor-default overflow-hidden"
             >
               <div className="z-20 shrink-0 flex items-center justify-between gap-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 border-b border-white/10 bg-black/95 backdrop-blur-md text-white">
                 <div className="min-w-0 flex-1">
-                  <h2 className="ds-content-heading text-base sm:text-lg md:text-xl font-bold leading-snug break-words">{selectedPhoto.title}</h2>
-                  {selectedPhoto.date && (
+                  <div className="flex items-center gap-2">
+                    <h2 className="ds-content-heading text-base sm:text-lg md:text-xl font-bold leading-snug break-words line-clamp-1">{activeSelectedPhoto.title}</h2>
+                    {hasMultiplePhotos && (
+                      <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-white/15 text-white/90 text-[11px] font-bold tabular-nums">
+                        {currentPhotoIndex + 1} / {navigablePhotos.length}
+                      </span>
+                    )}
+                  </div>
+                  {activeSelectedPhoto.date && (
                     <p className="text-xs text-slate-400 font-bold mt-0.5">
-                      {safeFormatDate(selectedPhoto.date)}
+                      {safeFormatDate(activeSelectedPhoto.date)}
                     </p>
                   )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button 
-                    onClick={(e) => handleLikeMedia(e, selectedPhoto)}
+                    onClick={(e) => handleLikeMedia(e, activeSelectedPhoto)}
                     className={`ds-control flex items-center gap-2 px-3 sm:px-4 py-2 rounded-xl font-bold text-xs transition-all ${
-                      isLikedByUser(selectedPhoto.likes, auth.currentUser?.uid) ? 'bg-primary text-white' : 'bg-white/10 text-white hover:bg-white/20'
+                      isLikedByUser(activeSelectedPhoto.likes, auth.currentUser?.uid) ? 'bg-primary text-white' : 'bg-white/10 text-white hover:bg-white/20'
                     }`}
                   >
-                    <Heart size={16} fill={isLikedByUser(selectedPhoto.likes, auth.currentUser?.uid) ? 'currentColor' : 'none'} />
-                    {getLikesCount(selectedPhoto.likes)}
+                    <Heart size={16} fill={isLikedByUser(activeSelectedPhoto.likes, auth.currentUser?.uid) ? 'currentColor' : 'none'} />
+                    {getLikesCount(activeSelectedPhoto.likes)}
                   </button>
                   <button 
-                    onClick={() => handleDownload(selectedPhoto.url || selectedPhoto.thumbnailUrl, selectedPhoto.title)}
+                    onClick={() => handleDownload(activeSelectedPhoto.url || activeSelectedPhoto.thumbnailUrl, activeSelectedPhoto.title)}
                     className="ds-control px-3 sm:px-4 py-2 bg-white/10 text-white rounded-xl font-bold text-xs flex items-center gap-2 hover:bg-white/20 transition-all"
                   >
                     <Download size={16} />
                     <span className="hidden sm:inline">تحميل</span>
                   </button>
                   <button 
-                    onClick={() => setSelectedPhoto(null)}
+                    onClick={handleClosePhoto}
                     className="ds-control p-2.5 bg-white/10 text-white hover:bg-red-500 rounded-xl transition-all"
                     aria-label="إغلاق"
                   >
@@ -1578,16 +1734,209 @@ export default function Library() {
                 </div>
               </div>
 
-              <div className="flex-1 min-h-0 py-4 flex items-center justify-center overflow-y-auto">
-                <div className="max-h-full w-full rounded-xl overflow-hidden bg-slate-900 flex items-center justify-center border border-white/10">
-                  <img 
-                    src={selectedPhoto.url || selectedPhoto.thumbnailUrl || (selectedPhoto as any).imageUrl || (selectedPhoto as any).image} 
-                    alt={selectedPhoto.title} 
-                    className="max-h-[calc(100dvh-7.5rem)] w-auto max-w-full object-contain"
-                    referrerPolicy="no-referrer"
-                  />
+              <div className="relative flex-1 min-h-0 py-3 sm:py-4 flex items-center justify-center overflow-hidden select-none">
+                {hasMultiplePhotos && (
+                  <>
+                    <button
+                      type="button"
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigatePhoto(-1);
+                      }}
+                      aria-label="الصورة السابقة"
+                      title="الصورة السابقة"
+                      className="ds-control absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/70 hover:bg-primary text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-all active:scale-90"
+                    >
+                      <ChevronRight size={24} />
+                    </button>
+                    <button
+                      type="button"
+                      onTouchStart={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigatePhoto(1);
+                      }}
+                      aria-label="الصورة التالية"
+                      title="الصورة التالية"
+                      className="ds-control absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/70 hover:bg-primary text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-all active:scale-90"
+                    >
+                      <ChevronLeft size={24} />
+                    </button>
+                  </>
+                )}
+
+                <div
+                  onTouchStart={(e) => {
+                    if (!hasMultiplePhotos || e.touches.length !== 1) return;
+                    const t = e.touches[0];
+                    swipeStartRef.current = { x: t.clientX, y: t.clientY, time: Date.now(), isTouch: true, lockedHorizontal: false };
+                  }}
+                  onTouchMove={(e) => {
+                    const start = swipeStartRef.current;
+                    if (!hasMultiplePhotos || !start || !start.isTouch || e.touches.length !== 1) return;
+                    const t = e.touches[0];
+                    const dx = t.clientX - start.x;
+                    const dy = t.clientY - start.y;
+                    if (!start.lockedHorizontal) {
+                      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+                        start.lockedHorizontal = true;
+                      } else if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+                        swipeStartRef.current = null;
+                        setPhotoDragOffsetX(0);
+                        return;
+                      }
+                    }
+                    if (start.lockedHorizontal) {
+                      setPhotoDragOffsetX(Math.max(-160, Math.min(160, dx)));
+                    }
+                  }}
+                  onTouchEnd={(e) => {
+                    const start = swipeStartRef.current;
+                    swipeStartRef.current = null;
+                    if (!hasMultiplePhotos || !start || !start.isTouch) {
+                      setPhotoDragOffsetX(0);
+                      return;
+                    }
+                    const t = e.changedTouches[0];
+                    const dx = t ? t.clientX - start.x : 0;
+                    const dy = t ? t.clientY - start.y : 0;
+                    const elapsed = Date.now() - start.time;
+                    setPhotoDragOffsetX(0);
+                    if (Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > 40 || (Math.abs(dx) > 20 && elapsed < 260))) {
+                      if (dx > 0) {
+                        navigatePhoto(1);
+                      } else {
+                        navigatePhoto(-1);
+                      }
+                    }
+                  }}
+                  onTouchCancel={() => {
+                    swipeStartRef.current = null;
+                    setPhotoDragOffsetX(0);
+                  }}
+                  onMouseDown={(e) => {
+                    if (!hasMultiplePhotos || e.button !== 0) return;
+                    swipeStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now(), isTouch: false, lockedHorizontal: true };
+                  }}
+                  onMouseMove={(e) => {
+                    const start = swipeStartRef.current;
+                    if (!hasMultiplePhotos || !start || start.isTouch) return;
+                    const dx = e.clientX - start.x;
+                    setPhotoDragOffsetX(Math.max(-160, Math.min(160, dx)));
+                  }}
+                  onMouseUp={(e) => {
+                    const start = swipeStartRef.current;
+                    swipeStartRef.current = null;
+                    if (!hasMultiplePhotos || !start || start.isTouch) {
+                      setPhotoDragOffsetX(0);
+                      return;
+                    }
+                    const dx = e.clientX - start.x;
+                    const elapsed = Date.now() - start.time;
+                    setPhotoDragOffsetX(0);
+                    if (Math.abs(dx) > 40 || (Math.abs(dx) > 20 && elapsed < 260)) {
+                      if (dx > 0) {
+                        navigatePhoto(1);
+                      } else {
+                        navigatePhoto(-1);
+                      }
+                    }
+                  }}
+                  onMouseLeave={() => {
+                    if (swipeStartRef.current && !swipeStartRef.current.isTouch) {
+                      swipeStartRef.current = null;
+                      setPhotoDragOffsetX(0);
+                    }
+                  }}
+                  className={`relative w-full h-full rounded-xl overflow-hidden bg-slate-900 flex items-center justify-center border border-white/10 ${
+                    hasMultiplePhotos ? 'cursor-grab active:cursor-grabbing touch-pan-y' : ''
+                  }`}
+                >
+                  <AnimatePresence initial={false} custom={photoSlideDirection}>
+                    <motion.div
+                      key={activeSelectedPhoto.id}
+                      custom={photoSlideDirection}
+                      variants={{
+                        enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? -90 : 90 }),
+                        center: { opacity: 1, x: 0 },
+                        exit: (dir: number) => ({ opacity: 0, x: dir > 0 ? 90 : -90 }),
+                      }}
+                      initial="enter"
+                      animate="center"
+                      exit="exit"
+                      transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+                      className="absolute inset-0 flex items-center justify-center p-2"
+                    >
+                      <div
+                        className="w-full h-full flex items-center justify-center transition-transform duration-100 ease-out"
+                        style={photoDragOffsetX !== 0 ? { transform: `translate3d(${photoDragOffsetX}px, 0, 0)` } : undefined}
+                      >
+                        <img 
+                          src={activeSelectedPhoto.url || activeSelectedPhoto.thumbnailUrl || (activeSelectedPhoto as any).imageUrl || (activeSelectedPhoto as any).image} 
+                          alt={activeSelectedPhoto.title} 
+                          draggable={false}
+                          className={`${
+                            hasMultiplePhotos
+                              ? 'max-h-[calc(100dvh-16.5rem)] lg:max-h-[calc(100dvh-12.5rem)]'
+                              : 'max-h-[calc(100dvh-12rem)] lg:max-h-[calc(100dvh-7.5rem)]'
+                          } w-auto max-w-full object-contain pointer-events-none select-none`}
+                          referrerPolicy="no-referrer"
+                        />
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
+
+              {hasMultiplePhotos && (
+                <div className="shrink-0 pt-2 pb-1">
+                  <div
+                    ref={photoThumbStripRef}
+                    className="flex items-center gap-2 overflow-x-auto no-scrollbar px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 justify-start sm:justify-center"
+                  >
+                    {navigablePhotos.map((photoItem, idx) => {
+                      const isActiveThumb = photoItem.id === activeSelectedPhoto.id;
+                      const thumbSrc =
+                        getOptimizedImage(
+                          photoItem.thumbnailUrl || photoItem.url || (photoItem as any).imageUrl || (photoItem as any).image,
+                          160
+                        ) ||
+                        photoItem.thumbnailUrl ||
+                        photoItem.url;
+                      return (
+                        <button
+                          key={photoItem.id}
+                          type="button"
+                          data-active-thumb={isActiveThumb ? 'true' : 'false'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!isActiveThumb) {
+                              handleOpenPhoto(photoItem, idx > currentPhotoIndex ? 1 : -1);
+                            }
+                          }}
+                          aria-label={photoItem.title || `صورة ${idx + 1}`}
+                          className={`relative h-12 w-16 sm:h-14 sm:w-20 shrink-0 rounded-lg overflow-hidden border transition-all ${
+                            isActiveThumb
+                              ? 'border-primary ring-2 ring-primary opacity-100 scale-105'
+                              : 'border-white/15 opacity-55 hover:opacity-90'
+                          }`}
+                        >
+                          <img
+                            src={thumbSrc}
+                            alt=""
+                            draggable={false}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

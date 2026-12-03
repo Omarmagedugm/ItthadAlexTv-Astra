@@ -787,9 +787,13 @@ export default function Home() {
             >
               <Link
                 to={
-                  item.playlistId
-                    ? `/library?tab=${mediaTab}&playlist=${encodeURIComponent(item.playlistId)}`
-                    : `/library?tab=${mediaTab}`
+                  mediaTab === "photos"
+                    ? selectedTab !== "all"
+                      ? `/library?tab=photos&playlist=${encodeURIComponent(selectedTab)}&photo=${encodeURIComponent(item.id)}`
+                      : `/library?tab=photos&photo=${encodeURIComponent(item.id)}`
+                    : item.playlistId
+                      ? `/library?tab=${mediaTab}&playlist=${encodeURIComponent(item.playlistId)}`
+                      : `/library?tab=${mediaTab}`
                 }
                 className={`relative flex ${
                   isCompactVideo
@@ -2108,7 +2112,7 @@ export default function Home() {
             className="p-1" // Add padding to prevent shadow clipping
           >
             <div
-              className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${cardBg} shadow-sm border min-h-[168px]`}
+              className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${cardBg} shadow-sm border`}
             >
               {/* Optional Background Image */}
               {displayCity.weatherBg && (

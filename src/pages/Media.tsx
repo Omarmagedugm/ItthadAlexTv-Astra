@@ -1,6 +1,11 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 
 export default function Media() {
-  return <Navigate to="/library?tab=videos" replace />;
+  const { search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (!params.get('tab')) {
+    params.set('tab', params.get('photo') ? 'photos' : 'videos');
+  }
+  return <Navigate to={`/library?${params.toString()}`} replace />;
 }
