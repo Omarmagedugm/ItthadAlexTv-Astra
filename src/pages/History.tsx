@@ -494,14 +494,21 @@ export default function History() {
     [clubTitles]
   );
 
-  const footballTitles = useMemo(
-    () => visibleTitles.filter((t) => t.category === 'football'),
-    [visibleTitles]
-  );
-  const basketballTitles = useMemo(
-    () => visibleTitles.filter((t) => t.category === 'basketball'),
-    [visibleTitles]
-  );
+  const footballTitles = useMemo(() => {
+    const items = visibleTitles.filter((t) => t.category === 'football');
+    const detailed = items.filter(
+      (t) => !/^بطول(?:ة|ه|ات)\s*(?:كرة\s*)?(?:ال)?قدم$/.test(String(t.name || '').trim())
+    );
+    return detailed.length > 0 ? detailed : items;
+  }, [visibleTitles]);
+
+  const basketballTitles = useMemo(() => {
+    const items = visibleTitles.filter((t) => t.category === 'basketball');
+    const detailed = items.filter(
+      (t) => !/^بطول(?:ة|ه|ات)\s*(?:كرة\s*)?(?:ال)?سلة$/.test(String(t.name || '').trim())
+    );
+    return detailed.length > 0 ? detailed : items;
+  }, [visibleTitles]);
 
   const visibleStadiums = useMemo<StadiumItem[]>(
     () => sortByOrder(dedupeById((stadiums || []).filter((s) => !s.hidden))),
@@ -630,7 +637,7 @@ export default function History() {
     }
   }, []);
 
-  const heroCandidateUrls = useMemo(
+  const autoHeroCandidateUrls = useMemo(
     () =>
       pickOldestVisualCandidateUrls(
         allTimelineEntries,
@@ -640,6 +647,11 @@ export default function History() {
       ),
     [allTimelineEntries, visibleStadiums, allArchiveEntries, mediaPlaylists]
   );
+  const heroCandidateUrls = useMemo(() => {
+    const customHero = String(sectionLabels.heroImageUrl || '').trim();
+    if (!customHero) return autoHeroCandidateUrls;
+    return [customHero, ...autoHeroCandidateUrls.filter((u) => u !== customHero)];
+  }, [sectionLabels.heroImageUrl, autoHeroCandidateUrls]);
   const heroImageUrl = heroCandidateUrls[heroImgIdx] || '';
 
   useEffect(() => {

@@ -1087,6 +1087,21 @@ export default function Admin() {
         .finally(() => setUploading(false));
       return;
     }
+    if (fieldName === 'historyHeroImageUrl') {
+      handleFileUploadFn(
+        e,
+        'heroImageUrl',
+        'history',
+        setUploading,
+        (nextOrUpdater: any) =>
+          setHistorySectionLabels((prev) => {
+            const nextObj = typeof nextOrUpdater === 'function' ? nextOrUpdater(prev) : nextOrUpdater;
+            return { ...prev, heroImageUrl: String(nextObj?.heroImageUrl || '') };
+          }),
+        type
+      );
+      return;
+    }
     handleFileUploadFn(e, fieldName, activeTab, setUploading, setFormData, type);
   };
 
@@ -6061,6 +6076,42 @@ export default function Admin() {
                         value={historySectionLabels.statsTabTitle}
                         onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, statsTabTitle: e.target.value })}
                       />
+                    </div>
+                    <div className="sm:col-span-2 pt-2 border-t border-border-light dark:border-border-dark space-y-2">
+                      <UploadOrUrlField
+                        label="الصورة الرئيسية لقسم تاريخ النادي (اختياري - رفع أو رابط)"
+                        fieldName="historyHeroImageUrl"
+                        currentUrl={historySectionLabels.heroImageUrl || ''}
+                        formData={{ historyHeroImageUrl: historySectionLabels.heroImageUrl || '' }}
+                        setFormData={(next: any) =>
+                          setHistorySectionLabels((prev) => {
+                            const resolved = typeof next === 'function' ? next(prev) : next;
+                            return {
+                              ...prev,
+                              heroImageUrl: String(resolved?.historyHeroImageUrl ?? resolved?.heroImageUrl ?? ''),
+                            };
+                          })
+                        }
+                        uploading={uploading}
+                        handleFileUpload={handleFileUpload}
+                      />
+                      {historySectionLabels.heroImageUrl && String(historySectionLabels.heroImageUrl).trim() !== '' && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <img
+                            src={historySectionLabels.heroImageUrl}
+                            alt="معاينة الصورة الرئيسية"
+                            className="w-20 h-14 object-cover rounded-lg border border-border-light dark:border-border-dark"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setHistorySectionLabels({ ...historySectionLabels, heroImageUrl: '' })}
+                            className="ds-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 rounded-lg hover:bg-red-100"
+                          >
+                            <Trash2 size={13} />
+                            <span>حذف واستخدام الصورة التلقائية</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
 
