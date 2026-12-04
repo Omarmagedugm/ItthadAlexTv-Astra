@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Cloud,
   CloudLightning,
   CloudMoon,
   CloudRain,
@@ -9,7 +8,6 @@ import {
   MapPin,
   Moon,
   Snowflake,
-  Sparkles,
   Sun,
   Sunrise,
   Sunset,
@@ -20,7 +18,7 @@ import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 import { getOptimizedImage } from '../lib/cloudinary';
 
-export type WeatherVisualMode = 'auto' | 'sun' | 'stars' | 'rain' | 'wind' | 'storm' | 'clouds' | 'snow';
+export type WeatherVisualMode = 'sun' | 'stars' | 'rain' | 'wind' | 'storm' | 'clouds' | 'snow';
 
 export interface AlexWeatherWidgetProps {
   cityName: string;
@@ -92,12 +90,10 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
   humidityPercent = 62,
   feelsLikeTemp,
 }) => {
-  const [previewMode, setPreviewMode] = useState<WeatherVisualMode>('auto');
-  const [showDetails, setShowDetails] = useState(false);
   const [pulseCount, setPulseCount] = useState(0);
 
-  // Determine natural visual mode from live weather + wind speed
-  const naturalMode: Exclude<WeatherVisualMode, 'auto'> = (() => {
+  // Automatic visual mode determined strictly from live weather + wind speed
+  const activeEffect: WeatherVisualMode = (() => {
     if (conditionKey === 'thunderstorm') return 'storm';
     if (conditionKey === 'rainy' || conditionKey === 'showers' || conditionKey === 'drizzle') return 'rain';
     if (conditionKey === 'snowy') return 'snow';
@@ -106,26 +102,10 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
     return isDay ? 'sun' : 'stars';
   })();
 
-  const activeEffect = previewMode === 'auto' ? naturalMode : previewMode;
   const activeIsDay =
     activeEffect === 'sun' ? true : activeEffect === 'stars' ? false : isDay;
 
-  const activeConditionLabel =
-    previewMode === 'auto'
-      ? conditionText
-      : previewMode === 'sun'
-        ? 'مشمس وصافي'
-        : previewMode === 'stars'
-          ? 'ليل هادئ ونجوم'
-          : previewMode === 'rain'
-            ? 'أجواء ممطرة'
-            : previewMode === 'wind'
-              ? 'رياح نشطة'
-              : previewMode === 'storm'
-                ? 'عواصف رعدية'
-                : previewMode === 'clouds'
-                  ? 'غائم جزئياً'
-                  : 'أجواء باردة';
+  const activeConditionLabel = conditionText;
 
   let cardBg = 'from-sky-500 via-blue-600 to-indigo-700 border-sky-300/35';
   let iconBg = 'bg-amber-300/20 backdrop-blur-xl ring-1 ring-amber-200/40';
@@ -175,30 +155,12 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
     IconElement = Sun;
   }
 
-  const effectModes: Array<{ id: WeatherVisualMode; label: string; icon: React.ReactNode }> = [
-    { id: 'auto', label: 'تلقائي', icon: <Sparkles size={12} /> },
-    { id: 'sun', label: 'شمس', icon: <Sun size={12} /> },
-    { id: 'stars', label: 'قمر', icon: <Moon size={12} /> },
-    { id: 'rain', label: 'مطر', icon: <CloudRain size={12} /> },
-    { id: 'wind', label: 'رياح', icon: <Wind size={12} /> },
-    { id: 'clouds', label: 'سحب', icon: <Cloud size={12} /> },
-  ];
-
   return (
     <div className="p-1">
       <div
-        onClick={() => setShowDetails((prev) => !prev)}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setShowDetails((prev) => !prev);
-          }
-        }}
-        aria-expanded={showDetails}
+        onClick={() => setPulseCount((c) => c + 1)}
         aria-label={`طقس ${cityName}: ${temperature} درجة، ${activeConditionLabel}`}
-        className={`alex-weather-card relative overflow-hidden rounded-2xl bg-gradient-to-br ${cardBg} shadow-md border cursor-pointer select-none transition-shadow duration-300 hover:shadow-lg`}
+        className={`alex-weather-card relative overflow-hidden rounded-2xl bg-gradient-to-br ${cardBg} shadow-md border select-none transition-shadow duration-300 hover:shadow-lg`}
       >
         {/* Optional Background Image */}
         {weatherBg && (
@@ -254,11 +216,58 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
             </>
           )}
 
-          {/* CLOUDS / FOG */}
+          {/* REALISTIC VOLUMETRIC CLOUDS */}
           {(activeEffect === 'clouds' || activeEffect === 'rain' || activeEffect === 'storm') && (
             <>
-              <div className="alex-cloud alex-cloud-1" />
-              <div className="alex-cloud alex-cloud-2" />
+              {[
+                { cls: 'alex-cloud alex-cloud-1', gradId: 'alexCloudG1' },
+                { cls: 'alex-cloud alex-cloud-2', gradId: 'alexCloudG2' },
+                { cls: 'alex-cloud alex-cloud-3', gradId: 'alexCloudG3' },
+              ].map(({ cls, gradId }, idx) => {
+                const isStormy = activeEffect === 'rain' || activeEffect === 'storm';
+                const topStop = isStormy
+                  ? activeIsDay
+                    ? 'rgba(226, 232, 240, 0.72)'
+                    : 'rgba(148, 163, 184, 0.52)'
+                  : activeIsDay
+                    ? 'rgba(255, 255, 255, 0.88)'
+                    : 'rgba(203, 213, 225, 0.52)';
+                const midStop = isStormy
+                  ? activeIsDay
+                    ? 'rgba(148, 163, 184, 0.55)'
+                    : 'rgba(71, 85, 105, 0.45)'
+                  : activeIsDay
+                    ? 'rgba(226, 232, 240, 0.62)'
+                    : 'rgba(100, 116, 139, 0.35)';
+                const botStop = isStormy
+                  ? 'rgba(51, 65, 85, 0.38)'
+                  : activeIsDay
+                    ? 'rgba(148, 163, 184, 0.25)'
+                    : 'rgba(30, 41, 59, 0.18)';
+                return (
+                  <svg
+                    key={idx}
+                    viewBox="0 0 220 96"
+                    className={cls}
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <defs>
+                      <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={topStop} />
+                        <stop offset="58%" stopColor={midStop} />
+                        <stop offset="100%" stopColor={botStop} />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d="M42 78C23.5 78 10 66.8 10 52.5C10 39.8 21.2 29.4 35.8 27.6C40.5 14.5 55.2 5 73 5C87.2 5 99.6 11.4 106.4 21.1C112.1 17.5 119.2 15.4 127 15.4C145.8 15.4 161.3 27.9 163.8 44.1C166.9 43.2 170.3 42.7 173.8 42.7C192.6 42.7 208 54.4 208 68.8C208 74.2 204.2 78 197.5 78H42Z"
+                      fill={`url(#${gradId})`}
+                    />
+                    <ellipse cx="75" cy="30" rx="28" ry="15" fill="rgba(255,255,255,0.22)" />
+                    <ellipse cx="129" cy="34" rx="22" ry="11" fill="rgba(255,255,255,0.16)" />
+                  </svg>
+                );
+              })}
             </>
           )}
 
@@ -328,9 +337,6 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
                   <h3 className="text-base sm:text-lg font-bold tracking-tight text-white drop-shadow-sm">
                     {cityName}
                   </h3>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/15 text-[10px] font-bold text-white/90">
-                    مباشر
-                  </span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-white/85 text-[11px] sm:text-[12px] font-bold mt-0.5">
@@ -349,18 +355,12 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPulseCount((c) => c + 1);
-                  setShowDetails((prev) => !prev);
-                }}
-                aria-label="تبديل تفاصيل الطقس"
+              <div
+                aria-hidden="true"
                 className={`sm:hidden h-11 w-11 shrink-0 rounded-2xl ${iconBg} flex items-center justify-center ${iconColor} shadow-md transition-transform duration-300 active:scale-95`}
               >
                 <IconElement size={22} strokeWidth={2.3} />
-              </button>
+              </div>
             </div>
 
             <div className="flex items-center justify-between sm:justify-end gap-3.5 shrink-0">
@@ -376,78 +376,34 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
                 </span>
               </div>
 
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPulseCount((c) => c + 1);
-                  setShowDetails((prev) => !prev);
-                }}
-                aria-label="تبديل تفاصيل الطقس"
-                className={`hidden sm:flex h-13 w-13 rounded-2xl ${iconBg} items-center justify-center ${iconColor} shadow-md transition-transform duration-300 hover:scale-110 active:scale-95`}
+              <div
+                aria-hidden="true"
+                className={`hidden sm:flex h-13 w-13 rounded-2xl ${iconBg} items-center justify-center ${iconColor} shadow-md transition-transform duration-300 hover:scale-110`}
               >
                 <IconElement size={26} strokeWidth={2.3} />
-              </button>
+              </div>
             </div>
           </div>
 
-          {/* Quick Interactive Atmosphere Metrics Bar */}
-          <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-white/90">
-            <div className="flex flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
-                <Droplets size={12} className="text-sky-200" />
-                رطوبة {humidityPercent}%
-              </span>
-              <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
-                <Thermometer size={12} className="text-amber-200" />
-                محسوسة {feelsLikeTemp || temperature}°
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
-                <Sunrise size={12} className="text-amber-200" />
-                {sunrise}
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
-                <Sunset size={12} className="text-orange-200" />
-                {sunset}
-              </span>
-            </div>
-
-            <span className="text-[10px] text-white/75 underline underline-offset-2">
-              {showDetails ? 'إخفاء أوضاع الجو ▲' : 'تجرِبة الأجواء ▼'}
+          {/* Atmosphere Metrics Bar */}
+          <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center gap-2.5 sm:gap-3 text-[11px] font-bold text-white/90">
+            <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
+              <Droplets size={12} className="text-sky-200" />
+              رطوبة {humidityPercent}%
+            </span>
+            <span className="inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
+              <Thermometer size={12} className="text-amber-200" />
+              الإحساس {feelsLikeTemp || temperature}°
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
+              <Sunrise size={12} className="text-amber-200" />
+              {sunrise}
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1 bg-black/15 px-2.5 py-1 rounded-lg">
+              <Sunset size={12} className="text-orange-200" />
+              {sunset}
             </span>
           </div>
-
-          {/* Interactive Weather Scene Switcher (Expandable on click) */}
-          {showDetails && (
-            <div
-              onClick={(e) => e.stopPropagation()}
-              className="mt-3 pt-3 border-t border-white/15 flex flex-wrap items-center gap-1.5"
-              role="group"
-              aria-label="اختيار عرض الأجواء التفاعلي"
-            >
-              {effectModes.map((mode) => {
-                const isSelected = previewMode === mode.id;
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    onClick={() => {
-                      setPreviewMode(mode.id);
-                      setPulseCount((c) => c + 1);
-                    }}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'bg-white/15 text-white hover:bg-white/25'
-                    }`}
-                  >
-                    {mode.icon}
-                    <span>{mode.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
       </div>
     </div>

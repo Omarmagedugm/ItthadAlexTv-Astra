@@ -2386,12 +2386,14 @@ html.dark .history-trophy-rect-count {
 
 .alex-cloud {
   position: absolute;
-  border-radius: 9999px;
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.08) 65%, transparent 100%);
-  animation: alex-cloud-drift 8s ease-in-out infinite;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.2));
+  animation: alex-cloud-drift 11s ease-in-out infinite;
+  will-change: transform;
 }
-.alex-cloud-1 { top: -18px; left: 8%; width: 170px; height: 64px; }
-.alex-cloud-2 { top: 20px; left: 36%; width: 130px; height: 48px; animation-delay: -3.5s; opacity: 0.7; }
+.alex-cloud-1 { top: -10px; left: 4%; width: 190px; height: auto; opacity: 0.92; }
+.alex-cloud-2 { top: 14px; left: 32%; width: 155px; height: auto; animation-duration: 14s; animation-delay: -4.5s; opacity: 0.78; }
+.alex-cloud-3 { top: 4px; left: 58%; width: 125px; height: auto; animation-duration: 16s; animation-delay: -8s; opacity: 0.62; }
 
 .alex-storm-flash {
   position: absolute;
