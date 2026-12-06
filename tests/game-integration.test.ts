@@ -427,20 +427,14 @@ test('Gamal, Adel and Hamido have separate opening clips',()=>{
  s.playOpening('lazo');assert.equal(s.gamalOpeningAudio.plays,1);assert.equal(adel.plays,1);
  s.muted=true;s.playOpening('adel');assert.equal(adel.plays,1);s.muted=false;s.playOpening('adel');assert.equal(adel.plays,2);
 });
-test('characters unlock at 25,000-point milestones or via account unlocked list',()=>{
+test('all playable characters are unlocked for everyone regardless of score or admin role',()=>{
  const fn=source.statements.find(n=>ts.isFunctionDeclaration(n)&&n.name?.text==='characterUnlocked')!;
  const account:any={};
  const unlocked=new Function('window','return '+fn.getText(source))(account);
- assert.equal(unlocked('gamal',0),true);
- assert.equal(unlocked('adel',0),false);
- assert.equal(unlocked('adel',25000),true);
- assert.equal(unlocked('hamido',50000),true);
- assert.equal(unlocked('lazo',75000),true);
- assert.equal(unlocked('islam',100000),false);
- account.__ittihadawyUnlockedCharacters=['gamal','adel','islam'];
- assert.equal(unlocked('islam',0),false);
- account.__ittihadawyIsAdmin=true;
- assert.equal(unlocked('islam',0),true);
+ for(const id of ['gamal','adel','hamido','lazo','islam']){
+  assert.equal(unlocked(id,0),true);
+ }
+ assert.equal(unlocked('unknown',100000),false);
 });
 
 test('Hadra taxis and Kom el Dikka food cart and cafe stay off the runner lanes',()=>{

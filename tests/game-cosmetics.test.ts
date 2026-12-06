@@ -4,20 +4,20 @@ import fs from 'node:fs';
 import ts from 'typescript';
 // @ts-ignore shared browser catalog
 import {CHARACTERS,REWARDS,purchaseItem,normalizeProfile,emptyOutfit,cleanOutfit} from '../public/games/ittihadawy/lobby/catalog.js';
-test('cosmetics and characters unlock at 25,000-point multiples',()=>{
+test('cosmetics unlock at 25,000-point multiples while all characters are unlocked for everyone',()=>{
  const original=normalizeProfile({},0);
  assert.deepEqual(original.unlocked,[]);
- assert.deepEqual(original.characters,['gamal']);
+ assert.deepEqual(original.characters,CHARACTERS);
  assert.equal(original.balance,0);
  const stage1=normalizeProfile({},25000);
- assert.deepEqual(stage1.characters,['gamal','adel']);
+ assert.deepEqual(stage1.characters,CHARACTERS);
  assert.deepEqual(stage1.unlocked,['green-cap']);
  const full=normalizeProfile({},175000);
- assert.deepEqual(full.characters,['gamal','adel','hamido','lazo']);
+ assert.deepEqual(full.characters,CHARACTERS);
  assert.deepEqual(full.unlocked,REWARDS.map((r:any)=>r.id));
  const adminFull=normalizeProfile({isAdmin:true},0);
  assert.deepEqual(adminFull.characters,CHARACTERS);
- assert.throws(()=>purchaseItem({...original,balance:500000},'character:islam'));
+ assert.deepEqual(purchaseItem({...original,balance:500000},'character:islam').characters,CHARACTERS);
  assert.throws(()=>purchaseItem(original,'unknown-item'));
 });
 test('saved clothes stay per character and reject invalid items',()=>{

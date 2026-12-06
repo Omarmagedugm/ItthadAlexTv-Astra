@@ -5,25 +5,26 @@ import {createLobby} from '../public/games/ittihadawy/lobby/menu.js';
 import {CHARACTERS,MOTORCYCLE_STAGE,REWARDS,emptyOutfit,normalizeProfile} from '../public/games/ittihadawy/lobby/catalog.js';
 // @ts-ignore shared model
 import {applyOutfit} from '../public/games/ittihadawy/lobby/model.js';
-test('characters appear directly on the home screen with 25,000-point milestone badges and 1,000,000-point motorcycle option',()=>{
+test('all characters appear unlocked on the home screen alongside 1,000,000-point motorcycle option',()=>{
  const Lobby=createLobby(React,{}) as any;const characters=[['gamal','جمال الدولي'],['adel','عادل شكل'],['hamido','حميدو'],['lazo','اللازو'],['islam','إسلام الفار']].map(([id,name])=>({id,name,ability:'القدرة'}));
  const html=renderToStaticMarkup(React.createElement(Lobby,{characters,selected:'gamal',engine:null}));
  for(const character of characters)assert.ok(html.includes(character.name));
- assert.ok(html.includes('🔒'));
- assert.ok(html.includes('🔒 قريباً'));
+ assert.ok(!html.includes('🔒 قريباً'));
+ assert.ok(!html.includes('🔒 ٢٥٬٠٠٠ نقطة'));
+ assert.equal((html.match(/<small>القدرة<\/small>/g)||[]).length,characters.length);
  assert.equal(MOTORCYCLE_STAGE,1000000);
  assert.ok(html.includes('اللعب بالموتوسيكل'));
  assert.ok(html.includes('اختيار الشخصية'));assert.equal((html.match(/>المتجر</g)||[]).length,1);assert.ok(!html.includes('غرفة الملابس'));assert.ok(!html.includes('>الشخصيات<'));
 });
-test('characters and store items unlock at 25,000-point multiples or via coins while islam stays admin-only',()=>{
+test('all characters are unlocked from start while store items unlock at 25,000-point multiples',()=>{
  const start=normalizeProfile({},0);
- assert.deepEqual(start.characters,['gamal']);
+ assert.deepEqual(start.characters,CHARACTERS);
  assert.deepEqual(start.unlocked,[]);
  const mid=normalizeProfile({},75000);
- assert.deepEqual(mid.characters,['gamal','adel','hamido','lazo']);
+ assert.deepEqual(mid.characters,CHARACTERS);
  assert.deepEqual(mid.unlocked,['green-cap','sunglasses','exclusive-shirt']);
  const all=normalizeProfile({},175000);
- assert.deepEqual(all.characters,['gamal','adel','hamido','lazo']);
+ assert.deepEqual(all.characters,CHARACTERS);
  assert.deepEqual(all.unlocked,REWARDS.map((r:any)=>r.id));
  const adminAtZero=normalizeProfile({isAdmin:true},0);
  assert.equal(adminAtZero.isAdmin,true);
