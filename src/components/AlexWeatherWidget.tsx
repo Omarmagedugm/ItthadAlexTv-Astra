@@ -327,11 +327,10 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
 
         {/* Main Content */}
         <div className="relative p-4 sm:p-5 z-20 text-white">
-          <div className="flex flex-col sm:grid sm:grid-cols-3 sm:items-center gap-3.5 sm:gap-4">
-            {/* Right side (RTL start): City + Date/Time/Wind strictly below it */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="flex items-start justify-between gap-3 min-w-0">
-              <div className="flex flex-col gap-1.5 min-w-0 text-right">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
                   <div className="p-1.5 rounded-xl bg-white/15 backdrop-blur-md border border-white/15 shrink-0">
                     <MapPin size={14} className="text-white" />
                   </div>
@@ -340,7 +339,7 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
                   </h3>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-white/85 text-[11px] sm:text-[12px] font-bold">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-white/85 text-[11px] sm:text-[12px] font-bold mt-0.5">
                   <span className="inline-flex items-center gap-1">
                     <span className="material-symbols-outlined !text-[13px]">calendar_today</span>
                     {format(new Date(), 'EEEE d MMMM', { locale: ar })}
@@ -358,32 +357,30 @@ export const AlexWeatherWidget: React.FC<AlexWeatherWidgetProps> = ({
 
               <div
                 aria-hidden="true"
-                className={`sm:hidden h-11 w-11 shrink-0 rounded-2xl ${iconBg} flex items-center justify-center ${iconColor} shadow-md`}
+                className={`sm:hidden h-11 w-11 shrink-0 rounded-2xl ${iconBg} flex items-center justify-center ${iconColor} shadow-md transition-transform duration-300 active:scale-95`}
               >
                 <IconElement size={22} strokeWidth={2.3} />
               </div>
             </div>
 
-            {/* Center of card: Temperature & condition centered */}
-            <div className="flex flex-col items-center justify-center text-center">
-              <div className="flex items-start justify-center" dir="ltr">
-                <span className="text-4xl sm:text-5xl font-extrabold text-white leading-none tracking-tighter drop-shadow-sm tabular-nums">
-                  {temperature}
+            <div className="flex items-center justify-between sm:justify-end gap-3.5 shrink-0">
+              <div className="flex sm:flex-col items-center sm:items-end gap-2.5 sm:gap-0 w-full sm:w-auto justify-between">
+                <div className="flex items-start" dir="ltr">
+                  <span className="text-3xl sm:text-4xl font-extrabold text-white leading-none tracking-tighter drop-shadow-sm tabular-nums">
+                    {temperature}
+                  </span>
+                  <span className="text-lg sm:text-xl font-bold text-white mt-0.5 opacity-80">°</span>
+                </div>
+                <span className="sm:mt-2 text-[11px] font-bold px-3 py-1 bg-white/20 backdrop-blur-md text-white rounded-xl text-center border border-white/15 shadow-sm whitespace-nowrap">
+                  {activeConditionLabel}
                 </span>
-                <span className="text-xl font-bold text-white mt-0.5 opacity-80">°</span>
               </div>
-              <span className="mt-2 text-[11px] font-bold px-3.5 py-1 bg-white/20 backdrop-blur-md text-white rounded-xl text-center border border-white/15 shadow-sm whitespace-nowrap">
-                {activeConditionLabel}
-              </span>
-            </div>
 
-            {/* Left side (RTL end): Weather Icon */}
-            <div className="hidden sm:flex items-center justify-end">
               <div
                 aria-hidden="true"
-                className={`h-14 w-14 rounded-2xl ${iconBg} flex items-center justify-center ${iconColor} shadow-md transition-transform duration-300 hover:scale-110`}
+                className={`hidden sm:flex h-13 w-13 rounded-2xl ${iconBg} items-center justify-center ${iconColor} shadow-md transition-transform duration-300 hover:scale-110`}
               >
-                <IconElement size={28} strokeWidth={2.3} />
+                <IconElement size={26} strokeWidth={2.3} />
               </div>
             </div>
           </div>
