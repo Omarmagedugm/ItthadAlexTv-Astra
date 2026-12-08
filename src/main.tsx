@@ -28,17 +28,42 @@ window.addEventListener('appinstalled', () => {
   rememberAppInstalled();
 });
 
-// Register immediately so the offline app shell is installed right away on mobile Safari.
-// Updates must not reload an active session.
-registerSW({
-  immediate: true,
-  onOfflineReady() {
-    console.log('[PWA] App is ready for offline use');
-  },
-  onRegisterError(error) {
-    console.warn('[PWA] Service Worker registration error:', error);
-  },
-});
+// Register immediately in both Safari browser and iOS Home Screen standalone PWA.
+// iOS standalone PWAs run in an isolated WebKit storage context, so we explicitly verify
+// and register /sw.js on boot, load, and pageshow when missing.
+const registerAppServiceWorker = () => {
+  registerSW({
+    immediate: true,
+    onOfflineReady() {
+      console.log('[PWA] App is ready for offline use');
+    },
+    onRegisterError(error) {
+      console.warn('[PWA] Service Worker registration error:', error);
+    },
+  });
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && !import.meta.env.DEV) {
+    const ensureStandaloneSw = async () => {
+      try {
+        const existing = await navigator.serviceWorker.getRegistration('/');
+        if (!existing) {
+          await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+        } else if (navigator.onLine !== false) {
+          void existing.update().catch(() => {});
+        }
+      } catch (err) {
+        console.warn('[PWA] Standalone SW verification error:', err);
+      }
+    };
+    void ensureStandaloneSw();
+    window.addEventListener('pageshow', () => void ensureStandaloneSw(), { passive: true });
+    if (isStandaloneApp()) {
+      window.addEventListener('load', () => void ensureStandaloneSw(), { once: true });
+    }
+  }
+};
+
+registerAppServiceWorker();
 
 try {
   console.log('Application initialization started');

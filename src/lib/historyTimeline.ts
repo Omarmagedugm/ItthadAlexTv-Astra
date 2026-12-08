@@ -14,6 +14,7 @@ export type HistoryMediaFilter = 'all' | 'photo' | 'video';
 
 export interface HistorySectionLabels {
   heroTitle: string;
+  heroImageUrl?: string;
   statsTabTitle: string;
   timelineTabTitle: string;
   archiveTabTitle: string;
@@ -26,6 +27,7 @@ export interface HistorySectionLabels {
 
 export const DEFAULT_HISTORY_SECTION_LABELS: HistorySectionLabels = {
   heroTitle: 'تاريخ سيد البلد',
+  heroImageUrl: '',
   statsTabTitle: 'أرقام قياسية',
   timelineTabTitle: 'التأسيس والبدايات',
   archiveTabTitle: 'أرشيف الذاكرة والنجوم',
@@ -45,6 +47,7 @@ export function resolveHistorySectionLabels(
 
   return {
     heroTitle: pick(src.heroTitle, DEFAULT_HISTORY_SECTION_LABELS.heroTitle),
+    heroImageUrl: typeof src.heroImageUrl === 'string' ? src.heroImageUrl.trim() : '',
     statsTabTitle: pick(src.statsTabTitle, DEFAULT_HISTORY_SECTION_LABELS.statsTabTitle),
     timelineTabTitle: pick(src.timelineTabTitle, DEFAULT_HISTORY_SECTION_LABELS.timelineTabTitle),
     archiveTabTitle: pick(src.archiveTabTitle, DEFAULT_HISTORY_SECTION_LABELS.archiveTabTitle),

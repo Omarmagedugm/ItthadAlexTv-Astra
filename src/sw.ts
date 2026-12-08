@@ -55,15 +55,16 @@ const OFFLINE_FALLBACK_HTML = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>قناة الاتحاد السكندري</title>
+  <title>لا يوجد اتصال بالإنترنت | قناة الاتحاد السكندري</title>
 </head>
-<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#072418;color:#fff;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px;">
-  <div style="max-width:340px;">
-    <img src="/icon.png" alt="قناة الاتحاد" style="width:72px;height:72px;border-radius:18px;margin-bottom:16px;" />
-    <h1 style="font-size:20px;margin:0 0 8px;">أنت غير متصل بالإنترنت</h1>
-    <p style="font-size:14px;opacity:0.85;line-height:1.6;margin:0 0 20px;">يرجى الاتصال بالإنترنت مرة واحدة لتحديث الملفات المحلية، وبعدها سيعمل التطبيق بدون إنترنت.</p>
-    <button onclick="window.location.reload()" style="padding:10px 22px;border:0;border-radius:12px;background:#10b981;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">إعادة المحاولة</button>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B3D2E;color:#fff;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px;">
+  <div style="max-width:360px;width:100%;background:rgba(7,42,31,0.9);border:1px solid rgba(212,175,55,0.35);border-radius:24px;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,0.4);">
+    <img src="/icon.png" alt="قناة الاتحاد السكندري" style="width:64px;height:64px;border-radius:16px;margin-bottom:16px;border:1px solid rgba(212,175,55,0.4);" />
+    <h1 style="font-size:20px;font-weight:800;margin:0 0 10px;">لا يوجد اتصال بالإنترنت</h1>
+    <p style="font-size:14px;opacity:0.85;line-height:1.7;margin:0 0 22px;">تحقق من اتصالك بالشبكة وسيُحدَّث التطبيق تلقائياً فور عودة الاتصال.</p>
+    <button onclick="if(navigator.onLine!==false){window.location.reload();}else{fetch('/manifest.json',{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok)window.location.reload();}).catch(function(){});}" style="width:100%;padding:12px 22px;border:0;border-radius:14px;background:#D4AF37;color:#0B3D2E;font-weight:800;font-size:14px;cursor:pointer;">إعادة المحاولة</button>
   </div>
+  <script>window.addEventListener('online',function(){window.location.reload();});</script>
 </body>
 </html>`;
 
@@ -137,6 +138,37 @@ registerRoute(
     plugins: [
       new CacheableResponsePlugin({
         statuses: [200],
+      }),
+    ],
+  })
+);
+
+// Runtime caching for news and videos lists using StaleWhileRevalidate
+// so the latest cached content is displayed immediately even when offline.
+registerRoute(
+  ({ url, request }) => {
+    if (request.method !== 'GET') return false;
+    if (url.origin === swSelf.location.origin) {
+      return /^\/api\/(?:news|news-meta|videos|media|media_playlists|facebook-posts|video-thumbnail|matches|history)(?:\/|$)/i.test(
+        url.pathname
+      );
+    }
+    return (
+      /(?:api\.rss2json\.com|www\.googleapis\.com\/youtube)/i.test(url.href) ||
+      (/firestore\.googleapis\.com\/v1\//i.test(url.href) &&
+        /(?:news|media|videos|playlists|matches)/i.test(url.pathname + url.search))
+    );
+  },
+  new StaleWhileRevalidate({
+    cacheName: 'news-videos-lists-cache-v1',
+    plugins: [
+      new CacheableResponsePlugin({
+        statuses: [0, 200],
+      }),
+      new ExpirationPlugin({
+        maxEntries: 80,
+        maxAgeSeconds: 60 * 60 * 24 * 7,
+        purgeOnQuotaError: true,
       }),
     ],
   })

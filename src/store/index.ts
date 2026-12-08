@@ -396,12 +396,20 @@ export interface HistoryEvent {
   hidden?: boolean;
 }
 
+export interface ClubPresidentTerm {
+  period: string;
+  titles?: string;
+  notes?: string;
+}
+
 export interface ClubPresident {
   id: string;
   name: string;
   period: string;
   bio: string;
   imageUrl?: string;
+  images?: string[];
+  terms?: ClubPresidentTerm[];
   order?: number;
   hidden?: boolean;
 }

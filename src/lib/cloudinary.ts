@@ -1,4 +1,69 @@
-import { CLOUDINARY_TO_FIRESTORE_MAP } from './cloudinaryToFirestoreMap';
+let cloudinaryMapCache: Record<string, string> | null = null;
+let cloudinaryMapPromise: Promise<void> | null = null;
+
+function ensureCloudinaryMapLoaded() {
+  if (cloudinaryMapCache || cloudinaryMapPromise) return;
+  cloudinaryMapPromise = import('./cloudinaryToFirestoreMap')
+    .then((mod) => {
+      cloudinaryMapCache = mod.CLOUDINARY_TO_FIRESTORE_MAP;
+    })
+    .catch(() => {
+      cloudinaryMapCache = {};
+    });
+}
+
+const CONVERTED_MIGRATED_WEBP_STEMS = new Set([
+  '66_isgeggipdo1djeoyxu98',
+  '40_savueq2a5k1qmk63ac1q',
+  '62_qjwt4ovfewgsic6eddu8',
+  '65_qun1sri6mrwnslyiza3g',
+  '9_n1mgcfnxwdkelgnifdcx',
+  '18_tjl3wcu2j7txbbnfxqy0',
+  '68_bl72ji7ckwyxesmw1xo0',
+  '19_dnrduspu8bzi7we1tebh',
+]);
+
+const VERCEL_IMAGE_WIDTHS = [128, 256, 384, 640, 750, 828, 1080, 1200] as const;
+
+function normalizeMigratedUrl(url: string): string {
+  const match = url.match(/^\/storage\/migrated\/([^/?#]+)\.png([?#].*)?$/i);
+  if (match && CONVERTED_MIGRATED_WEBP_STEMS.has(match[1])) {
+    return `/storage/migrated/${match[1]}.webp${match[2] || ''}`;
+  }
+  return url;
+}
+
+function canUseVercelImageOptimizer(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname;
+  if (!host || host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:') {
+    return false;
+  }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
+  return true;
+}
+
+function pickVercelImageWidth(requested: number): number {
+  const target = requested <= 200 ? requested * 2 : requested;
+  return VERCEL_IMAGE_WIDTHS.find((w) => w >= target) ?? 1200;
+}
+
+function toVercelStorageUrl(url: string, width?: number): string {
+  const normalized = normalizeMigratedUrl(url);
+  if (
+    normalized.startsWith('/storage/') &&
+    width &&
+    width > 0 &&
+    !normalized.toLowerCase().endsWith('.svg') &&
+    canUseVercelImageOptimizer()
+  ) {
+    const w = pickVercelImageWidth(width);
+    return `/_vercel/image?url=${encodeURIComponent(normalized)}&w=${w}&q=85`;
+  }
+  return normalized;
+}
 
 const LOGO_URL_REGEX = /(?:^|\/)(?:icon\.png|favicon\.[^/?#]+|admin_(?:home)?logo\/|(?:7[0-9]|8[0-9])_)|(?:logo|crest|badge|emblem|shield)/i;
 
@@ -13,13 +78,16 @@ export const isLogoUrl = (url: string | undefined | null): boolean => {
 /**
  * Image URL resolution utility.
  * Prioritizes local/Firestore storage (/storage/migrated/...) over Cloudinary.
- * Strictly preserves logos untouched while optimizing non-logo images for fast delivery.
+ * Uses Vercel Image Optimization for /storage/... URLs when width is specified in production.
  */
 export const getOptimizedImage = (url: string | undefined | null, width?: number) => {
   if (!url) return '';
 
-  // 1. If it's already a Firestore / local storage URL or relative asset, serve directly
-  if (url.startsWith('/storage/') || url.startsWith('/api/images/')) {
+  // 1. Local storage URLs: normalize converted WebPs and resize via Vercel Image Optimization when applicable
+  if (url.startsWith('/storage/')) {
+    return toVercelStorageUrl(url, width);
+  }
+  if (url.startsWith('/api/images/')) {
     return url;
   }
 
@@ -39,11 +107,11 @@ export const getOptimizedImage = (url: string | undefined | null, width?: number
     return url;
   }
 
-  // 3. If it's a legacy Cloudinary URL, resolve it to its local/Firestore storage equivalent
+  // 3. If it's a legacy Cloudinary URL, dynamically load the map and resolve if cached
   if (url.includes('cloudinary.com')) {
-    // Exact match check
-    if (CLOUDINARY_TO_FIRESTORE_MAP[url]) {
-      return CLOUDINARY_TO_FIRESTORE_MAP[url];
+    ensureCloudinaryMapLoaded();
+    if (cloudinaryMapCache?.[url]) {
+      return toVercelStorageUrl(cloudinaryMapCache[url], width);
     }
 
     // Try finding by path segment (without query or transformations)
@@ -57,8 +125,8 @@ export const getOptimizedImage = (url: string | undefined | null, width?: number
       }
       // Strip version number (e.g. v1783876135/...)
       const withoutV = cleanPath.replace(/^v\d+\//, '');
-      if (CLOUDINARY_TO_FIRESTORE_MAP[withoutV]) {
-        return CLOUDINARY_TO_FIRESTORE_MAP[withoutV];
+      if (cloudinaryMapCache?.[withoutV]) {
+        return toVercelStorageUrl(cloudinaryMapCache[withoutV], width);
       }
 
       // Never compress or downscale logos

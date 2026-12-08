@@ -3,25 +3,25 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://itthadalextv.com/</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/news</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/matches</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/live</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -33,61 +33,61 @@
   </url>
   <url>
     <loc>https://itthadalextv.com/fanzone</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/social</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/library</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/game</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/store</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/club-members</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/discounts</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/business</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/world-fans</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/services</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -108,6 +108,146 @@
     <lastmod>2026-08-01T00:00:00Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.2</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/4wZWORa0ziCA00pqC1Tg</loc>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796678450501_d4632f95-f2cd-466e-be52-feda9dc8aeaf_kamel-abou-ali_compressed.webp?alt=media&amp;token=a316527a-350d-4ca3-a26c-30bfbc9eb580</image:loc>
+      <image:title>الاتحاد السكندري يهنئ كامل أبو علي بفوزه برئاسة النادي المصري البورسعيدي</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/KalDIUTbd2EPrmUz7mr9</loc>
+    <lastmod>2026-12-07T18:42:16Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/932775517_1467699384865152_497247877549086883_n.png?stp=dst-jpg_tt6&amp;cstp=mx1080x1350&amp;ctp=s1080x1350&amp;_nc_cat=102&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=FSKl74ra6FgQ7kNvwGLC8Ko&amp;_nc_oc=Ado-WCfCPhl3SFQYRQMxfSiV43l9rpGu1XV_MWQUj2PaFaxJr6ZwyrTcWUOWe4J4Vkk&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=EjZ6jOrtDrQ9KpBLP7tMHA&amp;_nc_ss=7c3a8&amp;oh=00_AQVe-U_UVSxATr6M-puN8nzHgSWq0HPpUZ90mjsOQ_g_ng&amp;oe=6B1CE152</image:loc>
+      <image:title>مصر إلى نهائي كأس أفريقيا لكرة السلة 3×3 بمشاركة ميدو طه</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/v0jVpWs9VnabJE6MTbX3</loc>
+    <lastmod>2026-12-07T18:41:35Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/931366915_1884605285886821_2673265163075693661_n.png?stp=dst-jpg_tt6&amp;cstp=mx1080x1350&amp;ctp=s1080x1350&amp;_nc_cat=101&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=JxTCtgzdTQIQ7kNvwEwl8og&amp;_nc_oc=Adr07z-0sHS7Pz-C723-c3qSRMbTCESKqK6WHMBSZ9Orfb86O916nya_cEu9GqoBkPM&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=QLmC47F4uWbbwTSx-wygVw&amp;_nc_ss=7c3a8&amp;oh=00_AQVScxRgSVPCWLFb4f8yG124D2-uNnXrX7ry7vVJj_mS7Q&amp;oe=6B1CD1DD</image:loc>
+      <image:title>حمزة الجمل يزور تدريبات سلة زعيم الثغر اليوم لتهنئتهم بالبطولة</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/GuOne8dpQC7da5X3vfjM</loc>
+    <lastmod>2026-12-07T18:40:47Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/931938134_1695551328638304_2637839394949685177_n.png?stp=dst-jpg_tt6&amp;cstp=mx1440x1440&amp;ctp=s1440x1440&amp;_nc_cat=104&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=ren7R1tVKs8Q7kNvwHcwmtu&amp;_nc_oc=AdpDZfkN_Srnj1NAMJoI9nYJIs2omnuWb7XiuVO2iwdNTb0YGIgzv2AhhJJlj_pN8L0&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=GUU7wqCIP0EdhLKfQHqYtw&amp;_nc_ss=7c3a8&amp;oh=00_AQWWIjrW_FPjO7SfuGs85hJS0GwkTG0DLgX7-Dg_RbBFQQ&amp;oe=6B1CC96F</image:loc>
+      <image:title>كريم حسان يحتفل مع طلابه بتتويج سلة الاتحاد ببطولة دوري المرتبط</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/9y0U3QbmbpoEo7upjWiY</loc>
+    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2Ftco0ddlK7oczRB3FgYw1sVfB4K32%2Fadmin_image%2F1796585488346_f94035e0-0176-45e9-9a2c-06231ab77d03_IMG_1565.jpeg?alt=media&amp;token=ab0d174a-8933-4a9e-ae67-46644e3146b7</image:loc>
+      <image:title>ميدو طه يتصدر هدافي بطولة أفريقيا لكرة السلة 3x3</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/rQOb9HRrw1JhsdiC3zZ3</loc>
+    <lastmod>2026-12-06T16:55:16Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796576108859_1d786bc8-cf42-41cf-884d-f430949ff666_salama-portrait_compressed.webp?alt=media&amp;token=db1c3165-c4b2-436f-a8d4-8779a14a1273</image:loc>
+      <image:title>محمد سلامة: لا احتفال بدون أصحاب الفرح</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/r6WJCS75Ri8VR7sQL1ny</loc>
+    <lastmod>2026-12-06T16:33:08Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796575979369_7f61f1ff-d8eb-41a3-b995-43e38e37ff69_936433236_1165063896140877_265596881167606470_n_c?alt=media&amp;token=27bad159-a633-424f-a5df-fe70f55bc53e</image:loc>
+      <image:title>إصابات تضرب سلة الاتحاد السكندري قبل انطلاق دوري السوبر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/jF7FhBuGML9aczat5ECG</loc>
+    <lastmod>2026-12-05T16:30:17Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796488205744_f0982a96-775b-4b34-8da2-0b3412429125_frank-mason-bench-original_compressed.webp?alt=media&amp;token=c3f38df4-a7ba-4188-beea-beada71b69bd</image:loc>
+      <image:title>فرانك ميسون يظهر لأول مرة في تدريبات سلة الاتحاد السكندري</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/B7yYXfOWc610vljhaMVL</loc>
+    <lastmod>2026-12-03T21:50:13Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796334606634_b8fb79ca-4efe-4fa2-bdb7-d1b7b47f1ad7_671991299_26362551493427122_7443490526516053636_n?alt=media&amp;token=4d6e393a-1009-4c39-a042-f40114424a54</image:loc>
+      <image:title>صلاح عبدالنبي يعلن اعتذاره عن استكمال مشواره مع فريق الاتحاد السكندري مواليد 2007</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/QUGl6TKZWibwrHVvrJao</loc>
+    <lastmod>2026-12-03T15:30:58Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796311847950_3a016494-fe4e-48da-a03d-c282fbdb50e7_image-79808c90_compressed.webp?alt=media&amp;token=95818a8d-c912-467f-8724-2cb2d92108a1</image:loc>
+      <image:title>أبرز تصريحات سلامة، عبر برنامج «البريمو»</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/ZQaDXcnXfaJDkGFE6Kn5</loc>
+    <lastmod>2026-12-02T17:55:32Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796234118679_2002a68e-c5b4-42f3-9651-db7f882ad672_images.jpeg?alt=media&amp;token=3f616aca-d051-426d-95c9-814540f65186</image:loc>
+      <image:title>محافظ الإسكندرية يعلن تعطيل الدراسة غداً الخميس بسبب سوء الأحوال الجوية</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/OuI5bD5mUi8dKr3vYaLo</loc>
+    <lastmod>2026-12-02T16:03:04Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796227562526_c2e33dcf-c147-4350-aebf-bf5b7b8f6945_Gemini_Generated_Image_uhwb99uhwb99uhwb_compresse?alt=media&amp;token=14893345-9f03-4eb6-aca5-5fe64b1f75fe</image:loc>
+      <image:title>النائب محمد مصيلحي يستقبل محمد سلامة حاملا كأس دوري المرتبط لكرة السلة</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/DMmw12vLrPddchX9SByU</loc>
+    <lastmod>2026-12-02T15:49:25Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FTocVMd6WxrZAZkwv5Mpl2xg4Nh12%2Fadmin_image%2F1796226530151_a9bb92fb-3782-45aa-9da7-51e04e5cc205_image-08595858_compressed.webp?alt=media&amp;token=ee25eae2-c2d8-4d98-ae5c-904e8595ee17</image:loc>
+      <image:title>حمزة الجمل يعلن قائمة الاتحاد السكندري لمواجهة طلائع الجيش في كأس عاصمة مصر</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/ujnBR8Fmekf1sqJs2onE</loc>
+    <lastmod>2026-12-01T21:02:40Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://scontent.fshj1-1.fna.fbcdn.net/v/t39.99422-6/930232806_1708581880930731_8901729350089952071_n.png?stp=dst-jpg_tt6&amp;cstp=mx1639x2048&amp;ctp=s1639x2048&amp;_nc_cat=101&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=127cfc&amp;_nc_ohc=fh_3G7R17v0Q7kNvwEqbqnr&amp;_nc_oc=Adpw6jAw6WBoDXEY8iVR2xhjaB14BPvzKMDxyHbm4X0TpxpPtl_kConPhEKwmfEmtC8&amp;_nc_zt=14&amp;_nc_ht=scontent.fshj1-1.fna&amp;_nc_gid=-s4FVFyodfGmSz9Ctc9RCA&amp;_nc_ss=7c3a8&amp;oh=00_AQWNCSS6lKHZvtm7IRWkcyK5C5xzH7Z4BZZTfN3JvmswUg&amp;oe=6B151434</image:loc>
+      <image:title>فريق عمل قناة الاتحاد السكندري يزور مشجع سيد البلد محمود فتحي</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://itthadalextv.com/news/VeiRMs1EPbpTxg3iVAaj</loc>
@@ -396,7 +536,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/admin_image%2F1792757515810_Gemini_Generated_Image_n3epm9n3epm9n3ep_compressed_compresse?alt=media&amp;token=d74a3917-03e6-4d89-9854-f653d7c5da1b</image:loc>
-      <image:title>تغطية خاصة لمهرجان الاسكندرية للأبداع الرياضي</image:title>
+      <image:title>تغطية خاصة لمهرجان ا��اسكندرية للأبداع الرياضي</image:title>
     </image:image>
   </url>
   <url>
@@ -596,7 +736,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/admin_image%2F1791663165639_IMG_0773_compressed.webp?alt=media&amp;token=dd4e3161-e602-4695-a580-3f358125b324</image:loc>
-      <image:title>مواليد 2013 يفوزون على سبورتنج بثلاثية نظيفة</image:title>
+      <image:title>مواليد 2013 يفوزون على سبور��نج بثلاثية نظيفة</image:title>
     </image:image>
   </url>
   <url>
@@ -1226,7 +1366,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://itthadalextv.com/storage/migrated/55_nxunhecjuwzmzlgszexa.jpg</image:loc>
-      <image:title>🟢 رحيل يوسف شحاتة عن صفوف سلة الاتحاد الس��ندري</image:title>
+      <image:title>🟢 رحيل يوسف شحاتة عن صفوف سلة الاتحاد السكندري</image:title>
     </image:image>
   </url>
   <url>

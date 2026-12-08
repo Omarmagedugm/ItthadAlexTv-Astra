@@ -310,12 +310,12 @@ export default function Game() {
           <div className="game-hero-copy">
             <span className="game-eyebrow"><span/> من المدرج… لشوارع إسكندرية</span>
             <h1 id="game-title">اتحاداوي<span>.</span></h1>
-            <p>مدينتك. شخصيتك. تحدّيك.<br/>عدّي العوائق، جمّع النقاط، وافتح الشخصيات والملابس كل ٢٥,٠٠٠ نقطة.</p>
+            <p>مدينتك. شخصيتك. تحدّيك.<br/>عدّي العوائق، جمّع النقاط، وافتح الملابس والموتوسيكل — وكل الشخصيات مفتوحة للجميع من البداية.</p>
             <button type="button" onClick={startGameForMember} disabled={isCheckingMember} className="game-start"><Play size={22} fill="currentColor"/>{isCheckingMember ? 'جارٍ التحقق…' : 'ابدأ اللعب'}<span aria-hidden="true">←</span></button>
             <button type="button" onClick={handleShareGame} disabled={isSharing} className="game-share-btn"><Share2 size={18}/>{isSharing ? 'جارٍ المشاركة…' : 'شارك اللعبة واكسب +٣,٠٠٠ عملة'}<span className="game-share-badge">+٣٠٠٠ عملة</span></button>
             {shareFeedback && <p role="status" className="game-share-feedback">{shareFeedback}</p>}
             {loginRequired && <p role="alert" className="game-login">اللعب متاح للأعضاء. <Link to="/auth">سجّل الدخول أو أنشئ حسابًا</Link></p>}
-            <div className="game-hero-stats"><span><strong>٥</strong> شخصيات</span><span><strong>٢٥ ألف</strong> لكل مرحلة</span><span><Trophy size={15}/> صدارة الأعضاء</span></div>
+            <div className="game-hero-stats"><span><strong>٥</strong> شخصيات مفتوحة</span><span><strong>٢٥ ألف</strong> لكل هدية</span><span><Trophy size={15}/> صدارة الأعضاء</span></div>
           </div>
         </section>
         <div className="game-section-heading"><span>الجولة بتبدأ بيك</span><a href="#zombie-ranking-title">شوف المتصدرين <Trophy size={15}/></a></div>
@@ -324,22 +324,23 @@ export default function Game() {
             <ZombieLeaderboard />
             <GameLeaderboard />
             <section aria-labelledby="characters-title">
-              <div className="mb-3 flex items-center justify-between"><h2 id="characters-title" className="text-base font-bold text-slate-900 dark:text-white">نجوم اتحاداوي</h2><span className="text-xs text-slate-500">تحدي النقاط: افتح نجم جديد كل ٢٥,٠٠٠ نقطة</span></div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="mb-3 flex items-center justify-between"><h2 id="characters-title" className="text-base font-bold text-slate-900 dark:text-white">نجوم اتحاداوي</h2><span className="text-xs text-slate-500">كل الشخصيات مفتوحة ومتاحة للجميع من البداية</span></div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {[
-                  ['جمال الدولي', 'المبخرة • مفتوح من البداية', 'gamal-avatar.jpg'],
-                  ['عادل شكل', 'زمارة ٦ إلا تلت • ٢٥,٠٠٠ نقطة', 'adel-horn.png'],
-                  ['حميدو', 'أبو جلمبو • ٥٠,٠٠٠ نقطة', 'hamido.png'],
-                  ['اللازو', 'حبيبي اخالي • ٧٥,٠٠٠ نقطة', 'lazo.jpeg'],
+                  ['جمال الدولي', 'المبخرة • مفتوح للجميع', 'gamal-avatar.jpg'],
+                  ['عادل شكل', 'زمارة ٦ إلا تلت • مفتوح للجميع', 'adel-horn.png'],
+                  ['حميدو', 'أبو جلمبو • مفتوح للجميع', 'hamido.png'],
+                  ['اللازو', 'حبيبي اخالي • مفتوح للجميع', 'lazo.jpeg'],
+                  ['إسلام الفار', 'مراوغة المدرج • مفتوح للجميع', 'ittihad-crest.png'],
                 ].map(([name, ability, image]) => (
                   <div key={name} className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-card-dark">
-                    <div className="relative h-24 overflow-hidden bg-emerald-950/5 sm:h-28"><img src={`/games/ittihadawy/references/${image}`} alt={name} className="h-full w-full object-cover object-[center_25%]" loading="lazy"/>{name === 'اللازو' && <span className="absolute right-3 top-3 rounded-full bg-[#cee991] px-2.5 py-1 text-[10px] font-bold text-emerald-950">وصل جديد</span>}</div>
+                    <div className="relative h-24 overflow-hidden bg-emerald-950/5 sm:h-28"><img src={`/games/ittihadawy/references/${image}`} alt={name} className="h-full w-full object-cover object-[center_25%]" loading="lazy"/>{name === 'إسلام الفار' && <span className="absolute right-3 top-3 rounded-full bg-[#cee991] px-2.5 py-1 text-[10px] font-bold text-emerald-950">مفتوح للكل</span>}</div>
                     <div className="p-3"><h3 className="text-sm font-bold text-slate-900 dark:text-white">{name}</h3><p className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">{ability}</p></div>
                   </div>
                 ))}
               </div>
             </section>
-            <div className="game-fifth-character"><Gamepad2 size={22}/><div><strong>إسلام الفار (قريباً 🔒) • وموتوسيكل الزعيم عند ١,٠٠٠,٠٠٠ نقطة 🏍️</strong><p>كل ٢٥,٠٠٠ نقطة بتفتح شخصيات وأطقم جديدة، وأول ما تعدي مليون نقطة تقدر تختار تلعب بالموتوسيكل مع أي شخصية!</p></div></div>
+            <div className="game-fifth-character"><Gamepad2 size={22}/><div><strong>كل الشخصيات الخمسة مفتوحة للجميع! وموتوسيكل الزعيم عند ١,٠٠٠,٠٠٠ نقطة 🏍️</strong><p>اختار أي شخصية من البداية، وكل ٢٥,٠٠٠ نقطة بتفتح هدايا وأطقم جديدة، وأول ما تعدي مليون نقطة تقدر تختار تلعب بالموتوسيكل مع أي شخصية!</p></div></div>
           </div>
           <section className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-card-dark">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600"><Gamepad2 size={21}/></span>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WifiOff, Wifi, X } from 'lucide-react';
+import OfflineScreen from './OfflineScreen';
 
 export default function OfflineIndicator() {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -42,6 +43,12 @@ export default function OfflineIndicator() {
   }, []);
 
   if (typeof document === 'undefined') return null;
+  if (!isOnline && !dismissed) {
+    return createPortal(
+      <OfflineScreen onContinueOffline={() => setDismissed(true)} />,
+      document.body
+    );
+  }
   if (isOnline && !showReconnected) return null;
   if (!isOnline && dismissed) return null;
 

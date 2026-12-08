@@ -1087,6 +1087,21 @@ export default function Admin() {
         .finally(() => setUploading(false));
       return;
     }
+    if (fieldName === 'historyHeroImageUrl') {
+      handleFileUploadFn(
+        e,
+        'heroImageUrl',
+        'history',
+        setUploading,
+        (nextOrUpdater: any) =>
+          setHistorySectionLabels((prev) => {
+            const nextObj = typeof nextOrUpdater === 'function' ? nextOrUpdater(prev) : nextOrUpdater;
+            return { ...prev, heroImageUrl: String(nextObj?.heroImageUrl || '') };
+          }),
+        type
+      );
+      return;
+    }
     handleFileUploadFn(e, fieldName, activeTab, setUploading, setFormData, type);
   };
 
@@ -1960,6 +1975,18 @@ export default function Admin() {
             period: String(formData.period || '').trim(),
             bio: String(formData.bio || '').trim(),
             imageUrl: String(formData.imageUrl || '').trim(),
+            images: Array.isArray(formData.images)
+              ? Array.from(new Set(formData.images.map((u: any) => String(u || '').trim()).filter(Boolean)))
+              : [],
+            terms: Array.isArray(formData.terms)
+              ? formData.terms
+                  .map((t: any) => ({
+                    period: String(t?.period || '').trim(),
+                    titles: String(t?.titles || '').trim(),
+                    notes: String(t?.notes || '').trim(),
+                  }))
+                  .filter((t: any) => t.period || t.titles || t.notes)
+              : [],
             order:
               formData.order !== undefined && formData.order !== ''
                 ? Number(formData.order)
@@ -2955,7 +2982,7 @@ export default function Admin() {
       if (historySubTab === 'timeline') {
         initialData = { year: '', title: '', desc: '', imageUrl: '', videoUrl: '', order: historyEvents.length, hidden: false };
       } else if (historySubTab === 'presidents') {
-        initialData = { name: '', period: '', bio: '', imageUrl: '', order: clubPresidents.length, hidden: false };
+        initialData = { name: '', period: '', bio: '', imageUrl: '', images: [], terms: [], order: clubPresidents.length, hidden: false };
       } else if (historySubTab === 'titles') {
         initialData = { name: '', count: '', category: 'football', order: clubTitles.length, hidden: false };
       } else if (historySubTab === 'stadiums') {
@@ -3708,27 +3735,42 @@ export default function Admin() {
 
               <div className="flex flex-wrap gap-2 mb-6">
                 {newsCategories.map((cat, i) => (
-                  <div key={i} className="ds-content-card flex items-center gap-2 bg-slate-50 dark:bg-surface-dark px-3 py-2 rounded-xl border border-slate-100 dark:border-border-dark group">
+                  <div key={`${cat}-${i}`} className="ds-content-card flex items-center gap-2 bg-slate-50 dark:bg-surface-dark px-3 py-2 rounded-xl border border-slate-100 dark:border-border-dark group">
                     <span className="text-xs font-bold">{cat}</span>
                     <button 
-                      onClick={() => {
+                      type="button"
+                      onClick={async () => {
                         const newList = [...newsCategories];
                         const updatedName = prompt('تعديل اسم القسم:', cat);
                         if (updatedName && updatedName.trim() !== '') {
                           newList[i] = updatedName.trim();
-                          setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                          setNewsCategories(newList);
+                          try {
+                            await setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                            toast.success('تم تعديل اسم القسم بنجاح');
+                          } catch (err) {
+                            handleFirestoreError(err, OperationType.WRITE, 'settings/newsCategories');
+                          }
                         }
                       }}
-                      className="ds-control text-blue-400 hover:text-blue-600 transition-colors opacity-0 group-hover:opacity-100"
+                      className="ds-control text-blue-400 hover:text-blue-600 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100"
                     >
                       <Edit2 size={12} />
                     </button>
                     <button 
-                      onClick={() => {
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm(`هل أنت متأكد من حذف القسم "${cat}"؟`)) return;
                         const newList = newsCategories.filter((_, idx) => idx !== i);
-                        setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                        setNewsCategories(newList);
+                        try {
+                          await setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                          toast.success('تم حذف القسم');
+                        } catch (err) {
+                          handleFirestoreError(err, OperationType.WRITE, 'settings/newsCategories');
+                        }
                       }}
-                      className="ds-control text-red-400 hover:text-red-600 transition-colors opacity-0 group-hover:opacity-100 ml-1"
+                      className="ds-control text-red-400 hover:text-red-600 transition-colors opacity-80 sm:opacity-0 group-hover:opacity-100 ml-1"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -3736,7 +3778,28 @@ export default function Admin() {
                 ))}
               </div>
 
-              <div className="flex gap-2">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const input = document.getElementById('new-category') as HTMLInputElement | null;
+                  const nextName = String(input?.value || '').trim();
+                  if (!nextName) return;
+                  if (newsCategories.includes(nextName)) {
+                    toast.error('هذا القسم موجود بالفعل');
+                    return;
+                  }
+                  const newList = [...newsCategories, nextName];
+                  setNewsCategories(newList);
+                  if (input) input.value = '';
+                  try {
+                    await setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
+                    toast.success(`تمت إضافة قسم "${nextName}" بنجاح`);
+                  } catch (err) {
+                    handleFirestoreError(err, OperationType.WRITE, 'settings/newsCategories');
+                  }
+                }}
+                className="flex gap-2"
+              >
                 <input 
                   type="text" 
                   id="new-category"
@@ -3744,19 +3807,12 @@ export default function Admin() {
                   className="ds-form-control flex-1 p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark text-xs font-bold" 
                 />
                 <button 
-                  onClick={() => {
-                    const input = document.getElementById('new-category') as HTMLInputElement;
-                    if (input.value.trim()) {
-                      const newList = [...newsCategories, input.value.trim()];
-                      setDoc(doc(db, 'settings', 'newsCategories'), { list: newList });
-                      input.value = '';
-                    }
-                  }}
+                  type="submit"
                   className="ds-control bg-primary text-white px-4 py-2 rounded-xl font-bold text-xs"
                 >
                   إضافة
                 </button>
-              </div>
+              </form>
             </div>
           )}
 
@@ -6050,6 +6106,42 @@ export default function Admin() {
                         onChange={(e) => setHistorySectionLabels({ ...historySectionLabels, statsTabTitle: e.target.value })}
                       />
                     </div>
+                    <div className="sm:col-span-2 pt-2 border-t border-border-light dark:border-border-dark space-y-2">
+                      <UploadOrUrlField
+                        label="الصورة الرئيسية لقسم تاريخ النادي (اختياري - رفع أو رابط)"
+                        fieldName="historyHeroImageUrl"
+                        currentUrl={historySectionLabels.heroImageUrl || ''}
+                        formData={{ historyHeroImageUrl: historySectionLabels.heroImageUrl || '' }}
+                        setFormData={(next: any) =>
+                          setHistorySectionLabels((prev) => {
+                            const resolved = typeof next === 'function' ? next(prev) : next;
+                            return {
+                              ...prev,
+                              heroImageUrl: String(resolved?.historyHeroImageUrl ?? resolved?.heroImageUrl ?? ''),
+                            };
+                          })
+                        }
+                        uploading={uploading}
+                        handleFileUpload={handleFileUpload}
+                      />
+                      {historySectionLabels.heroImageUrl && String(historySectionLabels.heroImageUrl).trim() !== '' && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <img
+                            src={historySectionLabels.heroImageUrl}
+                            alt="معاينة الصورة الرئيسية"
+                            className="w-20 h-14 object-cover rounded-lg border border-border-light dark:border-border-dark"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setHistorySectionLabels({ ...historySectionLabels, heroImageUrl: '' })}
+                            className="ds-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-300 rounded-lg hover:bg-red-100"
+                          >
+                            <Trash2 size={13} />
+                            <span>حذف واستخدام الصورة التلقائية</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
@@ -7366,6 +7458,74 @@ export default function Admin() {
                             </button>
                           )}
                         </div>
+                        <div className="space-y-2 pt-2 border-t border-border-light dark:border-border-dark">
+                          <label className="text-[12px] font-bold text-slate-500 block">
+                            صور إضافية للسلايد (اختياري)
+                          </label>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex-1">
+                              <UploadOrUrlField
+                                label="إضافة صورة جديدة للسلايد (رفع أو رابط)"
+                                fieldName="_extraPresidentImage"
+                                currentUrl={formData._extraPresidentImage || ''}
+                                formData={formData}
+                                setFormData={setFormData}
+                                uploading={uploading}
+                                handleFileUpload={handleFileUpload}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!String(formData._extraPresidentImage || '').trim()}
+                              onClick={() => {
+                                const nextUrl = String(formData._extraPresidentImage || '').trim();
+                                if (!nextUrl) return;
+                                const existing = Array.isArray(formData.images) ? formData.images : [];
+                                if (!existing.includes(nextUrl)) {
+                                  setFormData({
+                                    ...formData,
+                                    images: [...existing, nextUrl],
+                                    _extraPresidentImage: '',
+                                  });
+                                } else {
+                                  setFormData({ ...formData, _extraPresidentImage: '' });
+                                }
+                              }}
+                              className="ds-control self-end px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold whitespace-nowrap"
+                            >
+                              + إضافة للسلايد
+                            </button>
+                          </div>
+                          {Array.isArray(formData.images) && formData.images.length > 0 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
+                              {formData.images.map((imgUrl: string, imgIdx: number) => (
+                                <div
+                                  key={`${imgUrl}-${imgIdx}`}
+                                  className="relative group rounded-lg overflow-hidden border border-border-light dark:border-border-dark bg-slate-100 dark:bg-surface-dark aspect-square"
+                                >
+                                  <img
+                                    src={imgUrl}
+                                    alt={`صورة إضافية ${imgIdx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setFormData({
+                                        ...formData,
+                                        images: formData.images.filter((_: string, i: number) => i !== imgIdx),
+                                      })
+                                    }
+                                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600/90 text-white flex items-center justify-center text-xs font-bold shadow hover:bg-red-700"
+                                    title="حذف الصورة"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                         <div className="space-y-1.5">
                           <UploadOrUrlField
                             label="فيديو الحدث (اختياري - رابط YouTube/Facebook أو رفع فيديو)"
@@ -7431,6 +7591,75 @@ export default function Admin() {
                             onChange={(e) => setFormData({...formData, bio: e.target.value})}
                           />
                         </div>
+                        <div className="space-y-2 pt-2 border-t border-border-light dark:border-border-dark">
+                          <div className="flex items-center justify-between">
+                            <label className="text-[12px] font-bold text-slate-500 block">
+                              فترات الرئاسة وبطولات كل فترة (اختياري)
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const existing = Array.isArray(formData.terms) ? formData.terms : [];
+                                setFormData({
+                                  ...formData,
+                                  terms: [...existing, { period: '', titles: '' }],
+                                });
+                              }}
+                              className="ds-control px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+                            >
+                              + إضافة فترة
+                            </button>
+                          </div>
+                          {Array.isArray(formData.terms) && formData.terms.length > 0 && (
+                            <div className="space-y-2">
+                              {formData.terms.map((term: any, tIdx: number) => (
+                                <div
+                                  key={tIdx}
+                                  className="p-3 rounded-xl border border-border-light dark:border-border-dark bg-slate-50/70 dark:bg-surface-dark/60 space-y-2"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                      الفترة {tIdx + 1}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setFormData({
+                                          ...formData,
+                                          terms: formData.terms.filter((_: any, i: number) => i !== tIdx),
+                                        })
+                                      }
+                                      className="text-xs font-bold text-red-500 hover:underline"
+                                    >
+                                      حذف الفترة
+                                    </button>
+                                  </div>
+                                  <input
+                                    type="text"
+                                    placeholder="المدة (مثال: 1950 – 1954)"
+                                    className="ds-form-control w-full p-2.5 rounded-lg border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-sm"
+                                    value={term.period || ''}
+                                    onChange={(e) => {
+                                      const next = [...formData.terms];
+                                      next[tIdx] = { ...next[tIdx], period: e.target.value };
+                                      setFormData({ ...formData, terms: next });
+                                    }}
+                                  />
+                                  <textarea
+                                    placeholder="بطولات وإنجازات هذه الفترة (مثال: كأس مصر 1948، الدوري...)"
+                                    className="ds-form-control w-full p-2.5 rounded-lg border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-sm min-h-[64px]"
+                                    value={term.titles || ''}
+                                    onChange={(e) => {
+                                      const next = [...formData.terms];
+                                      next[tIdx] = { ...next[tIdx], titles: e.target.value };
+                                      setFormData({ ...formData, terms: next });
+                                    }}
+                                  />
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                         <div className="space-y-1.5">
                           <UploadOrUrlField
                             label="صورة رئيس النادي (اختياري - رفع أو رابط)"
@@ -7450,6 +7679,74 @@ export default function Admin() {
                               <Trash2 size={13} />
                               <span>حذف الصورة</span>
                             </button>
+                          )}
+                        </div>
+                        <div className="space-y-2 pt-2 border-t border-border-light dark:border-border-dark">
+                          <label className="text-[12px] font-bold text-slate-500 block">
+                            صور إضافية للسلايد (اختياري)
+                          </label>
+                          <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex-1">
+                              <UploadOrUrlField
+                                label="إضافة صورة جديدة للسلايد (رفع أو رابط)"
+                                fieldName="_extraPresidentImage"
+                                currentUrl={formData._extraPresidentImage || ''}
+                                formData={formData}
+                                setFormData={setFormData}
+                                uploading={uploading}
+                                handleFileUpload={handleFileUpload}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              disabled={!String(formData._extraPresidentImage || '').trim()}
+                              onClick={() => {
+                                const nextUrl = String(formData._extraPresidentImage || '').trim();
+                                if (!nextUrl) return;
+                                const existing = Array.isArray(formData.images) ? formData.images : [];
+                                if (!existing.includes(nextUrl)) {
+                                  setFormData({
+                                    ...formData,
+                                    images: [...existing, nextUrl],
+                                    _extraPresidentImage: '',
+                                  });
+                                } else {
+                                  setFormData({ ...formData, _extraPresidentImage: '' });
+                                }
+                              }}
+                              className="ds-control self-end px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-xs font-bold whitespace-nowrap"
+                            >
+                              + إضافة للسلايد
+                            </button>
+                          </div>
+                          {Array.isArray(formData.images) && formData.images.length > 0 && (
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
+                              {formData.images.map((imgUrl: string, imgIdx: number) => (
+                                <div
+                                  key={`${imgUrl}-${imgIdx}`}
+                                  className="relative group rounded-lg overflow-hidden border border-border-light dark:border-border-dark bg-slate-100 dark:bg-surface-dark aspect-square"
+                                >
+                                  <img
+                                    src={imgUrl}
+                                    alt={`صورة إضافية ${imgIdx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setFormData({
+                                        ...formData,
+                                        images: formData.images.filter((_: string, i: number) => i !== imgIdx),
+                                      })
+                                    }
+                                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600/90 text-white flex items-center justify-center text-xs font-bold shadow hover:bg-red-700"
+                                    title="حذف الصورة"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
                           )}
                         </div>
                      </>
@@ -9015,15 +9312,7 @@ export default function Admin() {
 
             <div className="flex items-center gap-2.5 mt-6">
               <button 
-                onClick={() => {
-                  if (activeTab === 'media' || activeTab === 'news') {
-                    handleAdd();
-                    return;
-                  }
-                  if (window.confirm(isEditing ? 'هل أنت متأكد من حفظ التعديلات؟' : 'هل أنت متأكد من الإضافة؟')) {
-                    handleAdd();
-                  }
-                }} 
+                onClick={handleAdd} 
                 disabled={loading}
                 className="ds-control flex-1 bg-primary text-white py-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
               >

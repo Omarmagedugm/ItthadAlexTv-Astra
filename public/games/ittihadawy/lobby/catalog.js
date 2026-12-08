@@ -1,5 +1,5 @@
 export const CHARACTERS=['gamal','adel','hamido','lazo','islam'];
-export const CHARACTER_STAGES={gamal:0,adel:25000,hamido:50000,lazo:75000,islam:100000};
+export const CHARACTER_STAGES={gamal:0,adel:0,hamido:0,lazo:0,islam:0};
 export const MOTORCYCLE_STAGE=1000000;
 export const COLORS=['#087b46','#ffffff','#171d1b','#e9c64b','#2d5792','#9e3438'];
 export const REWARDS=[
@@ -28,22 +28,25 @@ export function normalizeProfile(data,score=0){
  const totalCoins=hasExplicitCoins?bonusCoins:bestScore;
  const progress=Math.max(bestScore,totalCoins,bestScore+bonusCoins);
  const owned=isAdmin?REWARDS.map(r=>r.id):REWARDS.filter(r=>progress>=r.coins||data?.unlocked?.includes(r.id)).map(r=>r.id);
- const characters=isAdmin?[...CHARACTERS]:CHARACTERS.filter(id=>id!=='islam'&&(id==='gamal'||progress>=CHARACTER_STAGES[id]||data?.characters?.includes(id)));
+ const characters=[...CHARACTERS];
  const spentCoins=Number.isSafeInteger(data?.spentCoins)?Math.max(0,data.spentCoins):0;
  return {totalCoins,bestScore,spentCoins,balance:Math.max(0,totalCoins-spentCoins),characters,unlocked:owned,outfits:Object.fromEntries(CHARACTERS.map(id=>[id,cleanOutfit(data?.outfits?.[id],owned)])),seen:REWARDS.filter(r=>data?.seen?.includes(r.id)&&owned.includes(r.id)).map(r=>r.id),...(isAdmin?{isAdmin:true}:{})};
 }
 
 export function purchaseItem(state,id){
  const character=id.startsWith('character:')?id.slice(10):null;
- if(character==='islam'&&!state?.isAdmin)throw Error('invalid-item');
  const reward=REWARDS.find(r=>r.id===id);
  const price=character?CHARACTER_STAGES[character]:reward?.coins;
+ if(character&&CHARACTERS.includes(character)){
+  if(state.characters.includes(character))return state;
+  return {...state,characters:[...state.characters,character]};
+ }
  if(!Number.isSafeInteger(price)||price<=0)throw Error('invalid-item');
- const owned=character?state.characters:state.unlocked;
- if(owned.includes(character||id))return state;
+ const owned=state.unlocked;
+ if(owned.includes(id))return state;
  if(state.balance<price)throw Error('insufficient-coins');
  return {...state,spentCoins:state.spentCoins+price,balance:state.balance-price,
-  characters:character?[...state.characters,character]:state.characters,
+  characters:state.characters,
   unlocked:reward?[...state.unlocked,id]:state.unlocked};
 }
 

@@ -302,7 +302,7 @@ export default function DiscountsPage() {
             </button>
           </div>
         ) : (
-          <div className="ds-biz-list">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredDiscounts.map((item) => {
               const badge = getCategoryBadge(item.category);
               const maxPerc = getHighestDiscountPercentage(item.discountDetails);
@@ -313,7 +313,7 @@ export default function DiscountsPage() {
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   whileHover={{ y: -2 }}
-                  className="ds-biz-row flex-col items-stretch gap-3 group"
+                  className="ds-biz-row h-full flex flex-col items-stretch gap-3 group"
                 >
                   {/* Top Bar: Category Badge & Featured Tag */}
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -367,14 +367,15 @@ export default function DiscountsPage() {
                   </div>
 
                   {/* Footer Action */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                    <span className="text-[12px] text-slate-400 dark:text-slate-500 font-semibold flex items-center gap-1">
-                      <Compass size={12} /> {item.location || 'الإسكندرية'}
+                  <div className="mt-auto pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                    <span className="min-w-0 text-[12px] text-slate-400 dark:text-slate-500 font-semibold flex items-center gap-1">
+                      <Compass size={12} className="shrink-0" />
+                      <span className="truncate">{item.location || 'الإسكندرية'}</span>
                     </span>
 
                     <button
                       onClick={() => navigate(`/club-members/discounts/${item.id}`)}
-                      className="ds-control px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-primary hover:text-white dark:hover:bg-primary text-slate-800 dark:text-slate-200 text-xs font-bold transition-all flex items-center gap-1"
+                      className="ds-control shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-primary hover:text-white dark:hover:bg-primary text-slate-800 dark:text-slate-200 text-xs font-bold transition-all flex items-center gap-1"
                     >
                       <span>عرض التفاصيل والاتصال</span>
                       <ChevronLeft size={14} />

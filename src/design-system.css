@@ -65,10 +65,13 @@ html.dark{--ds-bg:#072418;--ds-surface:#0d3324;--ds-soft:#134230;--ds-line:#1f54
 .club-intro h1 {margin-top:10px;}
 .club-destinations h2,.club-destinations h3 {line-height:1.8;}
 .club-destinations p {margin-top:6px;}
-.club-match-meta {line-height:1.8;gap:12px;}
+.club-match-meta {line-height:1.8;gap:12px;color:var(--ds-text);}
+.club-match-panel .club-match-meta span {color:var(--ds-text);opacity:0.88;}
+.club-match {min-height:44px;}
 .club-teams strong {line-height:1.8;}
 .ds-home-section--hero > section {padding:20px;}
-.ds-home-section--city {margin-top:0;}
+.ds-home-section--city {margin-top:0;min-height:150px;contain:layout style;}
+@media(min-width:640px){.ds-home-section--city{min-height:190px;}}
 .glass-nav {background:color-mix(in srgb,var(--ds-surface) 94%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);}
 @media(min-width:768px) and (max-width:1023px) {
   nav[aria-label="شريط التنقل السفلي"] {display:block;}
@@ -1391,7 +1394,7 @@ html.dark .history-type-chip {
 .history-lightbox-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 120;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1546,8 +1549,12 @@ html.dark .history-type-chip {
 }
 .history-lightbox-caption-text {
   min-width: 0;
-  max-height: 22dvh;
+  width: 100%;
+  max-height: 28dvh;
   overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 .history-lightbox-caption-text h3 {
   font-size: 17px;
@@ -1584,6 +1591,76 @@ html.dark .history-type-chip {
 .history-lightbox-mobile-nav {
   display: none;
   gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .history-lightbox-shell.is-president {
+    display: grid;
+    grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 16px 20px;
+    align-items: stretch;
+    max-height: 88dvh;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-header {
+    grid-column: 1 / -1;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-stage {
+    grid-column: 1;
+    grid-template-columns: 1fr;
+    position: relative;
+    height: 100%;
+    min-height: 360px;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-media {
+    height: 100%;
+    max-height: 68dvh;
+    width: 100%;
+    padding: 12px;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-img {
+    max-height: 64dvh;
+    border-radius: 12px;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 15;
+    background: rgba(4, 21, 14, 0.72);
+    backdrop-filter: blur(6px);
+  }
+  .history-lightbox-shell.is-president .history-lightbox-nav.is-prev {
+    right: 12px;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-nav.is-next {
+    left: 12px;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-caption {
+    grid-column: 2;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 22px 24px;
+    max-height: 68dvh;
+    overflow: hidden;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-caption-text {
+    max-height: none;
+    flex: 1 1 auto;
+    padding-left: 6px;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-caption-text h3 {
+    font-size: 22px;
+    color: #F6DA84;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .history-lightbox-shell.is-president .history-lightbox-caption-text p {
+    font-size: 14px;
+    line-height: 1.95;
+  }
 }
 .history-lightbox-mobile-nav button {
   display: inline-flex;
@@ -1851,9 +1928,12 @@ html.dark .history-trophy-rect-count {
 }
 .history-president-cell {
   display: flex;
+  min-width: 0;
+  width: 100%;
 }
 .history-president-card {
   width: 100%;
+  min-width: 0;
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid var(--ds-line);
@@ -1871,13 +1951,14 @@ html.dark .history-trophy-rect-count {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
   height: 100%;
   text-align: right;
   cursor: pointer;
 }
 .history-president-portrait {
   position: relative;
-  aspect-ratio: 4 / 3;
+  height: 220px;
   overflow: hidden;
   background: linear-gradient(135deg, #07291f, #0B3D2E);
   display: flex;
@@ -1887,8 +1968,8 @@ html.dark .history-trophy-rect-count {
 .history-president-portrait img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: top center;
+  object-fit: contain;
+  object-position: center;
   display: block;
 }
 .history-president-fallback {
@@ -1927,6 +2008,8 @@ html.dark .history-trophy-rect-count {
 }
 .history-president-copy {
   padding: 15px 17px 17px;
+  min-width: 0;
+  width: 100%;
 }
 .history-president-copy h3 {
   font-size: 15px;
@@ -2065,12 +2148,14 @@ html.dark .history-trophy-rect-count {
   .history-lightbox-backdrop {
     padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
   }
-  .history-lightbox-stage { grid-template-columns: 1fr; }
+  .history-lightbox-stage { grid-template-columns: 1fr; min-height: 0; }
   .history-lightbox-nav { display: none; }
-  .history-lightbox-media,
+  .history-lightbox-shell { max-height: 94dvh; overflow: hidden; }
+  .history-lightbox-media { max-height: 30dvh; width: 100%; flex-shrink: 0; }
   .history-lightbox-img,
-  .history-lightbox-video-el { max-height: 50dvh; }
-  .history-lightbox-caption { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; }
+  .history-lightbox-video-el { max-height: 30dvh; max-width: 100%; width: auto; height: auto; object-fit: contain; }
+  .history-lightbox-caption { flex-direction: column; align-items: stretch; padding: 12px 14px; gap: 10px; flex: 1 1 auto; min-height: 0; }
+  .history-lightbox-caption-text { max-height: 44dvh; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
   .history-lightbox-caption-text h3 { font-size: 15px; }
   .history-lightbox-caption-text p { font-size: 12px; }
   .history-lightbox-footer-actions { justify-content: space-between; width: 100%; }
@@ -2113,7 +2198,8 @@ html.dark .history-trophy-rect-count {
   .history-archive-grid .history-card-body p {
     display: none;
   }
-  .history-presidents-grid { grid-template-columns: 1fr; gap: 12px; }
+  .history-presidents-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .history-president-portrait { height: 200px; width: 100%; }
 }
 
 @media (max-width: 420px) {
@@ -2156,5 +2242,174 @@ html.dark .history-trophy-rect-count {
 }
 @media (prefers-reduced-motion: reduce) {
   .stream-cta-attention,
-  .stream-cta-attention .material-symbols-outlined { animation: none; }
+  .stream-cta-attention .material-symbols-outlined,
+  .alex-sun-orb,
+  .alex-sun-ring,
+  .alex-star,
+  .alex-raindrop,
+  .alex-wind-streak,
+  .alex-cloud,
+  .alex-storm-flash,
+  .alex-snowflake { animation: none !important; }
+}
+
+/* Interactive Alexandria Weather Animations (GPU transform/opacity only) */
+@keyframes alex-sun-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.88; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@keyframes alex-sun-spin {
+  from { transform: rotate(0deg) scale(1); }
+  to { transform: rotate(360deg) scale(1); }
+}
+@keyframes alex-star-twinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+@keyframes alex-rain-fall {
+  0% { transform: translate3d(0, -30px, 0) rotate(12deg); opacity: 0; }
+  15% { opacity: 0.85; }
+  85% { opacity: 0.75; }
+  100% { transform: translate3d(-24px, 240px, 0) rotate(12deg); opacity: 0; }
+}
+@keyframes alex-wind-blow {
+  0% { transform: translate3d(120%, 0, 0); opacity: 0; }
+  20% { opacity: 0.65; }
+  80% { opacity: 0.5; }
+  100% { transform: translate3d(-130%, 0, 0); opacity: 0; }
+}
+@keyframes alex-cloud-drift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-26px, 4px, 0); }
+}
+@keyframes alex-storm-lightning {
+  0%, 78%, 84%, 100% { opacity: 0; }
+  80% { opacity: 0.35; }
+  82% { opacity: 0.1; }
+  83% { opacity: 0.45; }
+}
+@keyframes alex-snow-fall {
+  0% { transform: translate3d(0, -20px, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.8; }
+  100% { transform: translate3d(-18px, 240px, 0); opacity: 0; }
+}
+
+.alex-sun-glow {
+  position: absolute;
+  top: -70px;
+  left: -40px;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.55) 0%, rgba(251, 191, 36, 0.15) 55%, transparent 72%);
+  animation: alex-sun-pulse 4.5s ease-in-out infinite;
+}
+.alex-sun-orb {
+  position: absolute;
+  top: -18px;
+  left: 24px;
+  width: 68px;
+  height: 68px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b);
+  box-shadow: 0 0 38px rgba(251, 191, 36, 0.65);
+  animation: alex-sun-pulse 4s ease-in-out infinite;
+}
+.alex-sun-ring {
+  position: absolute;
+  top: -30px;
+  left: 12px;
+  width: 92px;
+  height: 92px;
+  border-radius: 9999px;
+  border: 2px dashed rgba(254, 240, 138, 0.45);
+  animation: alex-sun-spin 22s linear infinite;
+}
+
+.alex-moon-glow {
+  position: absolute;
+  top: -55px;
+  left: -25px;
+  width: 210px;
+  height: 210px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(165, 180, 252, 0.32) 0%, rgba(99, 102, 241, 0.08) 55%, transparent 72%);
+}
+.alex-moon-orb {
+  position: absolute;
+  top: 16px;
+  left: 26px;
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 32%, #fef9c3, #fde68a 60%, #eab308 100%);
+  box-shadow: 0 0 28px rgba(253, 230, 138, 0.5);
+}
+.alex-moon-crater {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(180, 130, 30, 0.22);
+}
+.alex-star {
+  position: absolute;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+  animation: alex-star-twinkle 2.6s ease-in-out infinite;
+}
+
+.alex-raindrop {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, transparent, rgba(186, 230, 253, 0.88));
+  animation-name: alex-rain-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.alex-wind-streak {
+  position: absolute;
+  right: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(to left, transparent, rgba(207, 250, 254, 0.72), transparent);
+  animation-name: alex-wind-blow;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.alex-cloud {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.2));
+  animation: alex-cloud-drift 11s ease-in-out infinite;
+  will-change: transform;
+}
+.alex-cloud-1 { top: -10px; left: 4%; width: 190px; height: auto; opacity: 0.92; }
+.alex-cloud-2 { top: 14px; left: 32%; width: 155px; height: auto; animation-duration: 14s; animation-delay: -4.5s; opacity: 0.78; }
+.alex-cloud-3 { top: 4px; left: 58%; width: 125px; height: auto; animation-duration: 16s; animation-delay: -8s; opacity: 0.62; }
+
+.alex-storm-flash {
+  position: absolute;
+  inset: 0;
+  background: rgba(254, 240, 138, 0.85);
+  animation: alex-storm-lightning 5.5s ease-in-out infinite;
+}
+
+.alex-snowflake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+  animation-name: alex-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
 }

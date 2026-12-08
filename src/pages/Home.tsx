@@ -89,10 +89,51 @@ const WorldFansWidget = safeWidgetLazy(() => import("../components/worldFans/Wor
 const PublicServicesWidget = safeWidgetLazy(() => import("../components/widgets/PublicServicesWidget"));
 const VideoEmbedWidget = safeWidgetLazy(() => import("../components/widgets/VideoEmbedWidget"));
 const GameAdWidget = safeWidgetLazy(() => import("../components/widgets/GameAdWidget"));
+const AlexWeatherWidget = safeWidgetLazy(() => import("../components/AlexWeatherWidget"));
 
 function WidgetSkeletonFallback() {
   return (
     <div className="ds-content-card w-full h-32 rounded-xl bg-slate-100/60 dark:bg-surface-dark/40 border border-slate-200/50 dark:border-white/5 animate-pulse" />
+  );
+}
+
+function DeferredHomeSection({
+  children,
+  minHeight = 140,
+}: {
+  children: React.ReactNode;
+  minHeight?: number;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [shouldMount, setShouldMount] = useState(
+    () => typeof window === 'undefined' || typeof IntersectionObserver === 'undefined'
+  );
+
+  useEffect(() => {
+    if (shouldMount) return;
+    const node = hostRef.current;
+    if (!node) {
+      setShouldMount(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldMount(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '450px 0px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [shouldMount]);
+
+  if (shouldMount) return <>{children}</>;
+  return (
+    <div ref={hostRef} style={{ minHeight: `${minHeight}px` }}>
+      <WidgetSkeletonFallback />
+    </div>
   );
 }
 
@@ -224,6 +265,9 @@ export default function Home() {
     sunrise: string;
     sunset: string;
     isDay?: boolean;
+    windSpeedKmh?: number;
+    humidityPercent?: number;
+    feelsLikeTemp?: string;
   } | null>(null);
   const navigate = useNavigate();
 
@@ -257,7 +301,7 @@ export default function Home() {
       } catch (e) {}
 
       fetch(
-        "https://api.open-meteo.com/v1/forecast?latitude=31.2001&longitude=29.9187&current_weather=true&daily=sunrise,sunset&timezone=Africa%2FCairo&forecast_days=1",
+        "https://api.open-meteo.com/v1/forecast?latitude=31.2001&longitude=29.9187&current_weather=true&current=relative_humidity_2m,apparent_temperature&daily=sunrise,sunset&timezone=Africa%2FCairo&forecast_days=1",
       )
         .then(async (r) => {
           if (!r.ok) {
@@ -311,6 +355,9 @@ export default function Home() {
             sunrise: formatTime(data.daily.sunrise[0]),
             sunset: formatTime(data.daily.sunset[0]),
             isDay: data.current_weather.is_day === 1,
+            windSpeedKmh: Math.round(data.current_weather.windspeed ?? 14),
+            humidityPercent: Math.round(data.current?.relative_humidity_2m ?? 62),
+            feelsLikeTemp: Math.round(data.current?.apparent_temperature ?? data.current_weather.temperature ?? 25).toString(),
           };
 
           setAutoWeather(weatherPayload);
@@ -787,9 +834,13 @@ export default function Home() {
             >
               <Link
                 to={
-                  item.playlistId
-                    ? `/library?tab=${mediaTab}&playlist=${encodeURIComponent(item.playlistId)}`
-                    : `/library?tab=${mediaTab}`
+                  mediaTab === "photos"
+                    ? selectedTab !== "all"
+                      ? `/library?tab=photos&playlist=${encodeURIComponent(selectedTab)}&photo=${encodeURIComponent(item.id)}`
+                      : `/library?tab=photos&photo=${encodeURIComponent(item.id)}`
+                    : item.playlistId
+                      ? `/library?tab=${mediaTab}&playlist=${encodeURIComponent(item.playlistId)}`
+                      : `/library?tab=${mediaTab}`
                 }
                 className={`relative flex ${
                   isCompactVideo
@@ -907,6 +958,8 @@ export default function Home() {
                     <img 
                       src={userAvatar} 
                       alt={rawName} 
+                      width={44}
+                      height={44}
                       loading="eager"
                       decoding="async"
                       className="w-11 h-11 rounded-lg object-cover border-2 border-emerald-500/40 group-hover:border-emerald-500 shadow-md shadow-emerald-500/10 transition-all ring-2 ring-emerald-500/20"
@@ -984,7 +1037,9 @@ export default function Home() {
                         {heroMatch?.stadiumImage ? (
                           <img 
                             src={getOptimizedImage(heroMatch.stadiumImage, 600) || undefined}
-                            loading="lazy"
+                            width={1280}
+                            height={420}
+                            loading="eager"
                             fetchPriority="high"
                             decoding="async"
                             className="w-full h-full object-cover filter saturate-50 transition-all duration-500 rounded-xl" 
@@ -1615,6 +1670,8 @@ export default function Home() {
                       <img
                         src={getOptimizedImage(ad.image, 800) || undefined}
                         alt={ad.title}
+                        width={800}
+                        height={343}
                         loading="lazy"
                         decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
@@ -1632,6 +1689,8 @@ export default function Home() {
                       <img
                         src={getOptimizedImage(ad.image, 800) || undefined}
                         alt={ad.title}
+                        width={800}
+                        height={343}
                         loading="lazy"
                         decoding="async"
                         className="w-full h-full object-cover"
@@ -1759,6 +1818,9 @@ export default function Home() {
             ? 'max-w-3xl mx-auto w-full'
             : 'w-full';
 
+        const bannerMaxWidth = section.bannerWidth === 'compact' ? 448 : section.bannerWidth === 'medium' ? 768 : 1200;
+        const bannerTargetHeight = section.bannerHeight && section.bannerHeight > 0 ? section.bannerHeight : 400;
+
         const ImageContent = (
           <motion.section
             key={section.id}
@@ -1768,11 +1830,14 @@ export default function Home() {
           >
             <div className="relative w-full overflow-hidden flex items-center justify-center" style={heightStyle}>
               <img
-                src={section.imageUrl}
+                src={getOptimizedImage(section.imageUrl, bannerMaxWidth) || section.imageUrl}
                 alt={section.title || "Banner"}
+                width={bannerMaxWidth}
+                height={bannerTargetHeight}
                 style={heightStyle}
                 className={`h-auto transition-transform duration-500 hover:scale-[1.01] ${fitClass}`}
                 loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
               />
             </div>
@@ -1810,9 +1875,11 @@ export default function Home() {
       case "advertise":
         return (
           <motion.section key={section.id} variants={itemVariants}>
-            <Suspense fallback={<WidgetSkeletonFallback />}>
-              <AdvertiseWidget />
-            </Suspense>
+            <DeferredHomeSection>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <AdvertiseWidget />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
 
@@ -1821,9 +1888,11 @@ export default function Home() {
       case "club_members_banner":
         return (
           <motion.section key={section.id} variants={itemVariants}>
-            <Suspense fallback={<WidgetSkeletonFallback />}>
-              <ClubMembersWidget title={section.title} />
-            </Suspense>
+            <DeferredHomeSection minHeight={180}>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <ClubMembersWidget title={section.title} />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
 
@@ -1832,9 +1901,11 @@ export default function Home() {
         if (sectionFlags.worldFans === false) return null;
         return (
           <motion.section key={section.id} variants={itemVariants}>
-            <Suspense fallback={<WidgetSkeletonFallback />}>
-              <WorldFansWidget title={section.title} />
-            </Suspense>
+            <DeferredHomeSection minHeight={260}>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <WorldFansWidget title={section.title} />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
 
@@ -1843,9 +1914,11 @@ export default function Home() {
         if (sectionFlags.fanServices === false) return null;
         return (
           <motion.section key={section.id} variants={itemVariants}>
-            <Suspense fallback={<WidgetSkeletonFallback />}>
-              <PublicServicesWidget />
-            </Suspense>
+            <DeferredHomeSection minHeight={160}>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <PublicServicesWidget />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
 
@@ -1855,9 +1928,11 @@ export default function Home() {
         if (sectionFlags.itthadawyBusiness === false) return null;
         return (
           <motion.section key={section.id} variants={itemVariants}>
-            <Suspense fallback={<WidgetSkeletonFallback />}>
-              <BusinessWidget title={section.title} />
-            </Suspense>
+            <DeferredHomeSection minHeight={240}>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <BusinessWidget title={section.title} />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
 
@@ -1870,9 +1945,11 @@ export default function Home() {
       case "tickets":
         return (
           <motion.section key={section.id} variants={itemVariants}>
-            <Suspense fallback={<WidgetSkeletonFallback />}>
-              <TicketsWidget title={section.title} link={section.link} />
-            </Suspense>
+            <DeferredHomeSection minHeight={150}>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <TicketsWidget title={section.title} link={section.link} />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
 
@@ -1883,9 +1960,11 @@ export default function Home() {
             key={section.id}
             variants={itemVariants}
           >
-            <Suspense fallback={<WidgetSkeletonFallback />}>
-              <GameAdWidget title={section.title} />
-            </Suspense>
+            <DeferredHomeSection minHeight={180}>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <GameAdWidget title={section.title} />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
 
@@ -2018,197 +2097,25 @@ export default function Home() {
             "عروس البحر الأبيض المتوسط وعاصمة الرياضة والثقافة.",
         };
 
-        const tempInt = parseInt(displayCity.temperature) || 25;
-        let cardBg = "";
-        let iconBg = "";
-        let iconColor = "";
-        let IconElement = CloudSun;
-        let textColor = "text-white";
-        let subtextColor = "text-white/80";
-        let effectType:
-          | "sun"
-          | "stars"
-          | "rain"
-          | "snow"
-          | "storm"
-          | "clouds" = "sun";
-
-        // Simplified time phase to Day and Night only as requested
-        const timePhase = isDay ? "day" : "night";
-
-        // Theme Logic based on timePhase and condition
-        if (cond === "rainy" || cond === "showers" || cond === "drizzle") {
-          // Rain
-          cardBg =
-            timePhase === "night"
-              ? "from-slate-900 via-blue-950 to-black border-blue-900/30"
-              : "from-blue-600 via-blue-800 to-indigo-900 border-blue-400/40";
-          iconBg = "bg-white/10 backdrop-blur-xl ring-1 ring-white/20";
-          iconColor = "text-blue-100";
-          IconElement = CloudRain;
-          effectType = "rain";
-        } else if (cond === "thunderstorm") {
-          // Storms
-          cardBg =
-            timePhase === "night"
-              ? "from-slate-950 via-gray-900 to-black border-slate-700/50"
-              : "from-slate-800 via-slate-900 to-black border-slate-600/50";
-          iconBg = "bg-yellow-400/20 backdrop-blur-xl ring-1 ring-yellow-400/30";
-          iconColor = "text-yellow-400 shadow-[0_0_15px_rgba(250,204,21,0.5)]";
-          IconElement = CloudLightning;
-          effectType = "storm";
-        } else if (cond === "snowy") {
-          // Snow
-          cardBg =
-            timePhase === "night"
-              ? "from-slate-900 via-blue-950 to-slate-900 border-white/20"
-              : "from-sky-50 via-white to-blue-50 border-white/60";
-          iconBg = "bg-white/20 backdrop-blur-xl ring-1 ring-white/30";
-          iconColor = timePhase === "night" ? "text-blue-200" : "text-sky-600";
-          IconElement = Snowflake;
-          effectType = "snow";
-          if (timePhase === "day") {
-            textColor = "text-slate-900";
-            subtextColor = "text-slate-600";
-          }
-        } else if (cond === "cloudy" || cond === "partly_cloudy" || cond === "foggy") {
-          // Clouds
-          IconElement = timePhase === "night" ? CloudMoon : CloudSun;
-          effectType = "clouds";
-          if (timePhase === "night") {
-            cardBg = "from-slate-900 via-blue-950 to-black border-blue-900/20";
-            iconBg = "bg-indigo-500/10 backdrop-blur-xl ring-1 ring-white/10";
-            iconColor = "text-indigo-300";
-          } else {
-            cardBg = "from-sky-300 via-sky-400 to-blue-500 border-sky-200/40";
-            iconBg = "bg-white/20 backdrop-blur-xl ring-1 ring-white/30";
-            iconColor = "text-white";
-          }
-        } else {
-          // Clear / Sunny
-          if (timePhase === "night") {
-            cardBg = "from-[#0f172a] via-[#1e3a8a] to-[#020617] border-blue-500/20";
-            iconBg = "bg-blue-900/40 backdrop-blur-2xl ring-1 ring-white/20 shadow-lg shadow-blue-500/20";
-            iconColor = "text-blue-100";
-            IconElement = Moon;
-            effectType = "stars";
-          } else {
-            cardBg = "from-sky-400 via-sky-500 to-blue-600 border-sky-300/40";
-            iconBg = "bg-yellow-400/20 backdrop-blur-2xl ring-1 ring-white/30 shadow-lg shadow-yellow-400/20";
-            iconColor = "text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]";
-            IconElement = Sun;
-            effectType = "sun";
-          }
-        }
-
         return (
-          <motion.section
-            key={section.id}
-            variants={itemVariants}
-            className="p-1" // Add padding to prevent shadow clipping
-          >
-            <div
-              className={`relative overflow-hidden rounded-xl bg-gradient-to-br ${cardBg} shadow-sm border min-h-[168px]`}
-            >
-              {/* Optional Background Image */}
-              {displayCity.weatherBg && (
-                <div className="absolute inset-0 z-0 rounded-[inherit] overflow-hidden">
-                  <img
-                    src={getOptimizedImage(displayCity.weatherBg, 800) || undefined}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover opacity-30 mix-blend-overlay rounded-[inherit]"
-                    alt=""
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-              )}
-
-              {/* Lightweight GPU-friendly ambient backdrop */}
-              <div className="absolute inset-0 z-[5] pointer-events-none overflow-hidden select-none rounded-[inherit]">
-                {effectType === "sun" && (
-                  <div className="absolute -top-24 -right-24 w-72 h-72 bg-yellow-300/35 blur-3xl rounded-full" />
-                )}
-                {effectType === "stars" && (
-                  <div className="absolute -top-16 -left-16 w-64 h-64 bg-blue-400/10 blur-3xl rounded-full" />
-                )}
-                {(effectType === "rain" || effectType === "storm") && (
-                  <div className="absolute inset-0 bg-blue-950/35 rounded-xl" />
-                )}
-                {effectType === "clouds" && (
-                  <div className="absolute -top-12 right-8 w-64 h-32 bg-white/20 blur-2xl rounded-full" />
-                )}
-                {effectType === "snow" && (
-                  <div className="absolute inset-0 bg-sky-200/15 rounded-xl" />
-                )}
-                <div className="absolute inset-0 bg-black/5 opacity-10 rounded-xl" />
-              </div>
-
-              <div className="relative p-5 z-20">
-                <div className="flex items-center justify-between">
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-2">
-                      <div className="ds-content-card p-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/10">
-                        <MapPin size={14} className={textColor} />
-                      </div>
-                      <h3
-                        className={`ds-content-heading text-lg font-bold tracking-tight ${textColor} drop-shadow-sm`}
-                      >
-                        {displayCity.cityName}
-                      </h3>
-                    </div>
-
-                    <div
-                      className={`flex flex-col gap-0.5 ${subtextColor} text-[12px] font-bold mt-1 pr-1`}
-                    >
-                      <div className="flex items-center gap-2 opacity-100">
-                        <span className="material-symbols-outlined !text-[12px]">
-                          calendar_today
-                        </span>
-                        <span>
-                          {format(new Date(), "EEEE d MMMM", { locale: ar })}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="material-symbols-outlined !text-[14px]">
-                          schedule
-                        </span>
-                        <span className="font-bold tracking-wider">
-                          {format(new Date(), "h:mm a", { locale: ar })}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4">
-                    <div className="flex flex-col items-end">
-                      <div className="flex items-start">
-                        <span
-                          className={`text-4xl font-bold ${textColor} leading-none tracking-tighter drop-shadow-sm`}
-                        >
-                          {displayCity.temperature}
-                        </span>
-                        <span
-                          className={`text-xl font-bold ${textColor} mt-1 opacity-75`}
-                        >
-                          °
-                        </span>
-                      </div>
-                      <span
-                        className={`mt-2 text-[11px] font-bold uppercase px-3 py-1 bg-white/20 backdrop-blur-md ${textColor} rounded-xl text-center border border-white/10 shadow-lg`}
-                      >
-                        {displayCity.conditionText}
-                      </span>
-                    </div>
-                    <div
-                      className={`h-12 w-12 rounded-[20px] ${iconBg} flex items-center justify-center ${iconColor} shadow-sm ring-1 ring-white/30`}
-                    >
-                      <IconElement size={24} strokeWidth={2.5} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <motion.section key={section.id} variants={itemVariants}>
+            <DeferredHomeSection minHeight={190}>
+              <Suspense fallback={<WidgetSkeletonFallback />}>
+                <AlexWeatherWidget
+                  cityName={displayCity.cityName}
+                  temperature={displayCity.temperature}
+                  conditionText={displayCity.conditionText}
+                  sunrise={displayCity.sunrise}
+                  sunset={displayCity.sunset}
+                  weatherBg={displayCity.weatherBg}
+                  isDay={isDay}
+                  conditionKey={cond}
+                  windSpeedKmh={autoWeather?.windSpeedKmh ?? 14}
+                  humidityPercent={autoWeather?.humidityPercent ?? 62}
+                  feelsLikeTemp={autoWeather?.feelsLikeTemp ?? displayCity.temperature}
+                />
+              </Suspense>
+            </DeferredHomeSection>
           </motion.section>
         );
       }

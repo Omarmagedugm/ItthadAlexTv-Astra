@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   Building2,
@@ -30,6 +31,7 @@ import { getIdbItem, setIdbItem } from '../lib/idbCache';
 import {
   useAppStore,
   type ClubPresident,
+  type ClubPresidentTerm,
   type ClubStat,
   type ClubTitle,
   type StadiumItem,
@@ -63,6 +65,8 @@ interface LightboxItem {
   badgeLabel: string;
   kind: 'milestone' | 'photo' | 'video' | 'stadium' | 'president';
   imageUrl: string;
+  images?: string[];
+  terms?: ClubPresidentTerm[];
   mediaUrl: string;
   videoUrl: string;
   mediaSource?: string;
@@ -233,19 +237,69 @@ function entryToLightboxItem(entry: HistoryTimelineEntry): LightboxItem {
   };
 }
 
+function parsePresidentBioTerms(
+  bio: string,
+  fallbackPeriod: string
+): ClubPresidentTerm[] {
+  const cleanBio = String(bio || '').trim();
+  if (!cleanBio) {
+    return fallbackPeriod ? [{ period: fallbackPeriod, titles: '', notes: '' }] : [];
+  }
+  const hasExplicitTerms = /الفترة\s+\S+\s*:|[—\-–]?\s*البطولات\s*:/.test(cleanBio);
+  if (!hasExplicitTerms) {
+    return fallbackPeriod ? [{ period: fallbackPeriod, titles: '', notes: '' }] : [];
+  }
+  const chunks = cleanBio
+    .split(/(?=الفترة\s+[^\n:—\-]+\s*:)/)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  return chunks.map((chunk) => {
+    const [headPart, ...restParts] = chunk.split(/\s*[—\-–]+\s*البطولات\s*:\s*|\s*البطولات\s*:\s*/);
+    const titlesRaw = restParts.join('؛ ').replace(/\.\s*$/, '').trim();
+    const headClean = String(headPart || '').trim();
+    if (titlesRaw) {
+      return {
+        period: headClean || fallbackPeriod,
+        titles: titlesRaw,
+        notes: '',
+      };
+    }
+    return {
+      period: fallbackPeriod,
+      titles: '',
+      notes: headClean,
+    };
+  });
+}
+
 function presidentToLightboxItem(
   president: ClubPresident,
   sectionTitle: string
 ): LightboxItem {
+  const allImages = Array.from(
+    new Set(
+      [president.imageUrl, ...(president.images || [])]
+        .map((u) => String(u || '').trim())
+        .filter(Boolean)
+    )
+  );
+  const primaryImage = allImages[0] || '';
+  const bioText = String(president.bio || '').trim();
+  const bioParsedIntoTermTitles =
+    /الفترة\s+\S+\s*:|[—\-–]?\s*البطولات\s*:/.test(bioText) &&
+    Array.isArray(president.terms) &&
+    president.terms.some((t) => Boolean(t.titles?.trim()));
   return {
     uid: `president:${president.id}`,
     title: president.name,
-    description: president.bio || '',
+    description: bioParsedIntoTermTitles ? '' : bioText,
     displayYear: president.period || 'رئيس نادي الاتحاد السكندري',
     badgeLabel: sectionTitle,
     kind: 'president',
-    imageUrl: president.imageUrl || '',
-    mediaUrl: president.imageUrl || '',
+    imageUrl: primaryImage,
+    images: allImages,
+    terms: president.terms,
+    mediaUrl: primaryImage,
     videoUrl: '',
   };
 }
@@ -333,6 +387,18 @@ export default function History() {
     items: LightboxItem[];
     index: number;
   } | null>(null);
+  const [lightboxSlideIndex, setLightboxSlideIndex] = useState(0);
+
+  useEffect(() => {
+    setLightboxSlideIndex(0);
+    const activeItem = lightboxState ? lightboxState.items[lightboxState.index] : null;
+    const totalSlides = activeItem?.images?.length || 0;
+    if (totalSlides <= 1) return;
+    const timer = window.setInterval(() => {
+      setLightboxSlideIndex((prev) => (prev + 1) % totalSlides);
+    }, 3500);
+    return () => window.clearInterval(timer);
+  }, [lightboxState]);
   const [lightboxVideoFallback, setLightboxVideoFallback] = useState(false);
 
   const timelineSectionRef = useRef<HTMLDivElement | null>(null);
@@ -428,14 +494,21 @@ export default function History() {
     [clubTitles]
   );
 
-  const footballTitles = useMemo(
-    () => visibleTitles.filter((t) => t.category === 'football'),
-    [visibleTitles]
-  );
-  const basketballTitles = useMemo(
-    () => visibleTitles.filter((t) => t.category === 'basketball'),
-    [visibleTitles]
-  );
+  const footballTitles = useMemo(() => {
+    const items = visibleTitles.filter((t) => t.category === 'football');
+    const detailed = items.filter(
+      (t) => !/^بطول(?:ة|ه|ات)\s*(?:كرة\s*)?(?:ال)?قدم$/.test(String(t.name || '').trim())
+    );
+    return detailed.length > 0 ? detailed : items;
+  }, [visibleTitles]);
+
+  const basketballTitles = useMemo(() => {
+    const items = visibleTitles.filter((t) => t.category === 'basketball');
+    const detailed = items.filter(
+      (t) => !/^بطول(?:ة|ه|ات)\s*(?:كرة\s*)?(?:ال)?سلة$/.test(String(t.name || '').trim())
+    );
+    return detailed.length > 0 ? detailed : items;
+  }, [visibleTitles]);
 
   const visibleStadiums = useMemo<StadiumItem[]>(
     () => sortByOrder(dedupeById((stadiums || []).filter((s) => !s.hidden))),
@@ -464,11 +537,56 @@ export default function History() {
     [allArchiveEntries, archiveMediaFilter, archiveSearchQuery]
   );
 
-  // Club Presidents strictly from Firestore (`settings/club_presidents`)
-  const visiblePresidents = useMemo<ClubPresident[]>(
-    () => sortByOrder(dedupeById((clubPresidents || []).filter((p) => !p.hidden))),
-    [clubPresidents]
-  );
+  // Club Presidents strictly from Firestore (`settings/club_presidents`),
+  // merging multiple terms for the same president into a single unified profile.
+  const visiblePresidents = useMemo<ClubPresident[]>(() => {
+    const raw = sortByOrder(dedupeById((clubPresidents || []).filter((p) => !p.hidden)));
+    const byName = new Map<string, ClubPresident>();
+    for (const p of raw) {
+      const key = String(p.name || '').trim().toLowerCase();
+      if (!key) continue;
+      const pImages = Array.from(
+        new Set([p.imageUrl, ...(p.images || [])].map((u) => String(u || '').trim()).filter(Boolean))
+      );
+      const pTerms: ClubPresidentTerm[] =
+        Array.isArray(p.terms) && p.terms.length > 0
+          ? p.terms
+          : parsePresidentBioTerms(p.bio || '', p.period || '');
+      const existing = byName.get(key);
+      if (!existing) {
+        byName.set(key, {
+          ...p,
+          imageUrl: pImages[0] || '',
+          images: pImages,
+          terms: pTerms,
+        });
+      } else {
+        const mergedImages = Array.from(
+          new Set([...(existing.images || []), ...pImages].filter(Boolean))
+        );
+        const mergedTerms = [...(existing.terms || []), ...pTerms];
+        const mergedPeriods = Array.from(
+          new Set(
+            [existing.period, p.period, ...mergedTerms.map((t) => t.period)]
+              .map((s) => String(s || '').trim())
+              .filter(Boolean)
+          )
+        );
+        const mergedBios = Array.from(
+          new Set([existing.bio, p.bio].map((s) => String(s || '').trim()).filter(Boolean))
+        );
+        byName.set(key, {
+          ...existing,
+          period: mergedPeriods.join(' • '),
+          bio: mergedBios.join('\n\n'),
+          imageUrl: mergedImages[0] || '',
+          images: mergedImages,
+          terms: mergedTerms,
+        });
+      }
+    }
+    return Array.from(byName.values());
+  }, [clubPresidents]);
 
   const filteredPresidents = useMemo(() => {
     const q = presidentSearchQuery.trim().toLowerCase();
@@ -519,7 +637,7 @@ export default function History() {
     }
   }, []);
 
-  const heroCandidateUrls = useMemo(
+  const autoHeroCandidateUrls = useMemo(
     () =>
       pickOldestVisualCandidateUrls(
         allTimelineEntries,
@@ -529,6 +647,11 @@ export default function History() {
       ),
     [allTimelineEntries, visibleStadiums, allArchiveEntries, mediaPlaylists]
   );
+  const heroCandidateUrls = useMemo(() => {
+    const customHero = String(sectionLabels.heroImageUrl || '').trim();
+    if (!customHero) return autoHeroCandidateUrls;
+    return [customHero, ...autoHeroCandidateUrls.filter((u) => u !== customHero)];
+  }, [sectionLabels.heroImageUrl, autoHeroCandidateUrls]);
   const heroImageUrl = heroCandidateUrls[heroImgIdx] || '';
 
   useEffect(() => {
@@ -1556,9 +1679,44 @@ export default function History() {
                           <span className="history-president-order" dir="ltr">
                             #{idx + 1}
                           </span>
-                          {president.period && president.period.trim() !== '' && (
-                            <span className="history-president-period">{president.period}</span>
-                          )}
+                          {(() => {
+                            const rawPeriods =
+                              Array.isArray(president.terms) && president.terms.length > 0
+                                ? president.terms
+                                    .map((t) =>
+                                      String(t.period || '')
+                                        .replace(/^الفترة\s+\S+\s*:\s*/, '')
+                                        .trim()
+                                    )
+                                    .filter(Boolean)
+                                : [String(president.period || '').trim()].filter(Boolean);
+                            const termBadges = Array.from(
+                              new Set(
+                                rawPeriods.flatMap((p) =>
+                                  p
+                                    .split(/(?:[،,•]+|\s+و\s*)/)
+                                    .map((s) => s.trim())
+                                    .filter(Boolean)
+                                )
+                              )
+                            );
+                            if (termBadges.length === 0) return null;
+                            if (termBadges.length === 1) {
+                              return <span className="history-president-period">{termBadges[0]}</span>;
+                            }
+                            return (
+                              <div className="absolute bottom-2.5 right-2.5 left-2.5 flex flex-wrap gap-1.5 justify-end pointer-events-none">
+                                {termBadges.map((badge, bIdx) => (
+                                  <span
+                                    key={bIdx}
+                                    className="history-president-period !static !m-0"
+                                  >
+                                    {badge}
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </div>
                         <div className="history-president-copy">
                           <h3>{president.name}</h3>
@@ -1639,12 +1797,14 @@ export default function History() {
       )}
 
       {/* 7. Fullscreen Lightbox Modal with Prev/Next & Mobile Touch Swipe */}
-      {lightboxState && currentLightboxItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="history-lightbox-title"
-          className="history-lightbox-backdrop"
+      {lightboxState &&
+        currentLightboxItem &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="history-lightbox-title"
+            className="history-lightbox-backdrop"
           onClick={closeLightbox}
           onTouchStart={(e) => {
             if (e.touches.length === 1) {
@@ -1667,7 +1827,7 @@ export default function History() {
           }}
         >
           <div
-            className="history-lightbox-shell"
+            className={`history-lightbox-shell${currentLightboxItem.kind === 'president' ? ' is-president' : ''}`}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header Bar */}
@@ -1727,6 +1887,61 @@ export default function History() {
                       onError={() => setLightboxVideoFallback(true)}
                     />
                   ) : null
+                ) : currentLightboxItem.images && currentLightboxItem.images.length > 1 ? (
+                  <div className="relative w-full h-full flex items-center justify-center">
+                    {(() => {
+                      const slides = currentLightboxItem.images!;
+                      const safeIdx = lightboxSlideIndex % slides.length;
+                      const slideSrc = slides[safeIdx] || currentLightboxItem.imageUrl;
+                      const slideKey = `lb:${currentLightboxItem.uid}:slide:${safeIdx}`;
+                      return !brokenImages[slideKey] ? (
+                        <img
+                          key={slideKey}
+                          src={getOptimizedImage(slideSrc, 1400)}
+                          alt={`${currentLightboxItem.title} - صورة ${safeIdx + 1}`}
+                          className="history-lightbox-img transition-opacity duration-300"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setBrokenImages((prev) => ({
+                              ...prev,
+                              [slideKey]: true,
+                            }))
+                          }
+                        />
+                      ) : (
+                        <div className="history-lightbox-landmark-card">
+                          <span>{currentLightboxItem.displayYear}</span>
+                          <small>{currentLightboxItem.badgeLabel}</small>
+                        </div>
+                      );
+                    })()}
+                    <div
+                      className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-sm z-10"
+                      role="tablist"
+                      aria-label="صور رئيس النادي"
+                    >
+                      {currentLightboxItem.images.map((_, sIdx) => {
+                        const isActive = (lightboxSlideIndex % currentLightboxItem.images!.length) === sIdx;
+                        return (
+                          <button
+                            key={sIdx}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActive}
+                            aria-label={`صورة ${sIdx + 1}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setLightboxSlideIndex(sIdx);
+                            }}
+                            className={`h-2 rounded-full transition-all ${
+                              isActive ? 'w-6 bg-emerald-400' : 'w-2 bg-white/50 hover:bg-white/80'
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
                 ) : currentLightboxItem.imageUrl &&
                   !brokenImages[`lb:${currentLightboxItem.uid}`] ? (
                   <img
@@ -1772,6 +1987,56 @@ export default function History() {
                 {currentLightboxItem.description ? (
                   <p>{currentLightboxItem.description}</p>
                 ) : null}
+                {currentLightboxItem.terms && currentLightboxItem.terms.length > 0 && (
+                  <div className="mt-3 space-y-2 text-right">
+                    {currentLightboxItem.terms.map((term, tIdx) => (
+                      <div
+                        key={tIdx}
+                        className="p-2.5 rounded-xl bg-white/5 border border-white/10"
+                      >
+                        {term.period && (
+                          <div className="text-xs font-extrabold text-emerald-400 mb-1">
+                            {term.period}
+                          </div>
+                        )}
+                        {term.titles && (
+                          <div className="flex flex-wrap gap-1.5 mt-1">
+                            {term.titles
+                              .split(/[،,;؛\n•|]+/)
+                              .map((t) => t.replace(/\.\s*$/, '').trim())
+                              .filter(Boolean)
+                              .map((titleItem, titleIdx) => {
+                                const lower = titleItem.toLowerCase();
+                                const isCup = /كأس|كاس|cup/.test(lower);
+                                const isLeague = /دوري|league|ممتاز|منطقة/.test(lower);
+                                return (
+                                  <div
+                                    key={titleIdx}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/20 text-xs font-semibold text-amber-200"
+                                  >
+                                    {isCup ? (
+                                      <Trophy size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
+                                    ) : isLeague ? (
+                                      <Crown size={14} className="text-emerald-400 shrink-0" aria-hidden="true" />
+                                    ) : (
+                                      <Award size={14} className="text-amber-300 shrink-0" aria-hidden="true" />
+                                    )}
+                                    <span>{titleItem}</span>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        )}
+                        {term.notes &&
+                          term.notes.trim() !== String(currentLightboxItem.description || '').trim() && (
+                          <div className="text-xs text-slate-300 leading-relaxed mt-1">
+                            {term.notes}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="history-lightbox-footer-actions">
@@ -1807,8 +2072,9 @@ export default function History() {
               </div>
             </footer>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }
