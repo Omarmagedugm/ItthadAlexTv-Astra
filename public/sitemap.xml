@@ -3,25 +3,25 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://itthadalextv.com/</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/news</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/matches</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/live</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -33,61 +33,61 @@
   </url>
   <url>
     <loc>https://itthadalextv.com/fanzone</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/social</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/library</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/game</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/store</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/club-members</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/discounts</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/business</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/world-fans</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/services</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -108,6 +108,46 @@
     <lastmod>2026-08-01T00:00:00Z</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.2</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/4wZWORa0ziCA00pqC1Tg</loc>
+    <lastmod>2026-12-07T21:21:18Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796678450501_d4632f95-f2cd-466e-be52-feda9dc8aeaf_kamel-abou-ali_compressed.webp?alt=media&amp;token=a316527a-350d-4ca3-a26c-30bfbc9eb580</image:loc>
+      <image:title>الاتحاد السكندري يهنئ كامل أبو علي بفوزه برئاسة النادي المصري البورسعيدي</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/KalDIUTbd2EPrmUz7mr9</loc>
+    <lastmod>2026-12-07T18:42:16Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/932775517_1467699384865152_497247877549086883_n.png?stp=dst-jpg_tt6&amp;cstp=mx1080x1350&amp;ctp=s1080x1350&amp;_nc_cat=102&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=FSKl74ra6FgQ7kNvwGLC8Ko&amp;_nc_oc=Ado-WCfCPhl3SFQYRQMxfSiV43l9rpGu1XV_MWQUj2PaFaxJr6ZwyrTcWUOWe4J4Vkk&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=EjZ6jOrtDrQ9KpBLP7tMHA&amp;_nc_ss=7c3a8&amp;oh=00_AQVe-U_UVSxATr6M-puN8nzHgSWq0HPpUZ90mjsOQ_g_ng&amp;oe=6B1CE152</image:loc>
+      <image:title>مصر إلى نهائي كأس أفريقيا لكرة السلة 3×3 بمشاركة ميدو طه</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/v0jVpWs9VnabJE6MTbX3</loc>
+    <lastmod>2026-12-07T18:41:35Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/931366915_1884605285886821_2673265163075693661_n.png?stp=dst-jpg_tt6&amp;cstp=mx1080x1350&amp;ctp=s1080x1350&amp;_nc_cat=101&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=JxTCtgzdTQIQ7kNvwEwl8og&amp;_nc_oc=Adr07z-0sHS7Pz-C723-c3qSRMbTCESKqK6WHMBSZ9Orfb86O916nya_cEu9GqoBkPM&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=QLmC47F4uWbbwTSx-wygVw&amp;_nc_ss=7c3a8&amp;oh=00_AQVScxRgSVPCWLFb4f8yG124D2-uNnXrX7ry7vVJj_mS7Q&amp;oe=6B1CD1DD</image:loc>
+      <image:title>حمزة الجمل يزور تدريبات سلة زعيم الثغر اليوم لتهنئتهم بالبطولة</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/GuOne8dpQC7da5X3vfjM</loc>
+    <lastmod>2026-12-07T18:40:47Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/931938134_1695551328638304_2637839394949685177_n.png?stp=dst-jpg_tt6&amp;cstp=mx1440x1440&amp;ctp=s1440x1440&amp;_nc_cat=104&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=ren7R1tVKs8Q7kNvwHcwmtu&amp;_nc_oc=AdpDZfkN_Srnj1NAMJoI9nYJIs2omnuWb7XiuVO2iwdNTb0YGIgzv2AhhJJlj_pN8L0&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=GUU7wqCIP0EdhLKfQHqYtw&amp;_nc_ss=7c3a8&amp;oh=00_AQWWIjrW_FPjO7SfuGs85hJS0GwkTG0DLgX7-Dg_RbBFQQ&amp;oe=6B1CC96F</image:loc>
+      <image:title>كريم حسان يحتفل مع طلابه بتتويج سلة الاتحاد ببطولة دوري المرتبط</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://itthadalextv.com/news/9y0U3QbmbpoEo7upjWiY</loc>
@@ -496,7 +536,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/admin_image%2F1792757515810_Gemini_Generated_Image_n3epm9n3epm9n3ep_compressed_compresse?alt=media&amp;token=d74a3917-03e6-4d89-9854-f653d7c5da1b</image:loc>
-      <image:title>تغطية خاصة لمهرجان الاسكندرية للأبداع الرياضي</image:title>
+      <image:title>تغطية خاصة لمهرجان ا��اسكندرية للأبداع الرياضي</image:title>
     </image:image>
   </url>
   <url>
@@ -696,7 +736,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/admin_image%2F1791663165639_IMG_0773_compressed.webp?alt=media&amp;token=dd4e3161-e602-4695-a580-3f358125b324</image:loc>
-      <image:title>مواليد 2013 يفوزون على سبورتنج بثلاثية نظيفة</image:title>
+      <image:title>مواليد 2013 يفوزون على سبور��نج بثلاثية نظيفة</image:title>
     </image:image>
   </url>
   <url>
@@ -1306,7 +1346,7 @@
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://itthadalextv.com/storage/migrated/68_bl72ji7ckwyxesmw1xo0.png</image:loc>
-      <image:title>الاتحاد السكندري يوجه الشكر للجهاز الفني والإداري للفريق الأول لكرة القدم</image:title>
+      <image:title>الاتحاد السكندري يوجه الشكر للجهاز الفني والإداري ل��فريق الأول لكرة القدم</image:title>
     </image:image>
   </url>
   <url>

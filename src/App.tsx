@@ -14,6 +14,7 @@ import { preloadImages } from './lib/imageCache';
 
 import Home from './pages/Home';
 import MaintenanceScreen from './components/MaintenanceScreen';
+import OfflineScreen from './components/OfflineScreen';
 import { updateClientSEO, buildWebsiteSchema, buildPageSchema } from './lib/seo';
 
 function safeLazy<T extends React.ComponentType<any>>(
@@ -186,6 +187,9 @@ class GlobalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBound
   render() {
     if (this.state.hasError) {
       const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      if (isOffline) {
+        return <OfflineScreen fullPage onContinueOffline={this.handleGoHome} />;
+      }
       return (
         <div style={{
           minHeight: '100vh',
@@ -859,6 +863,7 @@ function GlobalSEOSynchronizer() {
             <Route path="/terms" element={<TermsOfService />} />
             <Route path="/data-deletion" element={<UserDataDeletion />} />
             <Route path="/user-data-deletion" element={<UserDataDeletion />} />
+            <Route path="/offline" element={<OfflineScreen fullPage />} />
             <Route path="/offline-reads" element={<OfflineReads />} />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>

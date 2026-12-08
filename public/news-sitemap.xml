@@ -2,6 +2,50 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
   <url>
+    <loc>https://itthadalextv.com/news/4wZWORa0ziCA00pqC1Tg</loc>
+    <news:news>
+      <news:publication>
+        <news:name>قناة الاتحاد السكندري</news:name>
+        <news:language>ar</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-07T21:21:18Z</news:publication_date>
+      <news:title>الاتحاد السكندري يهنئ كامل أبو علي بفوزه برئاسة النادي المصري البورسعيدي</news:title>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/KalDIUTbd2EPrmUz7mr9</loc>
+    <news:news>
+      <news:publication>
+        <news:name>قناة الاتحاد السكندري</news:name>
+        <news:language>ar</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-07T18:42:16Z</news:publication_date>
+      <news:title>مصر إلى نهائي كأس أفريقيا لكرة السلة 3×3 بمشاركة ميدو طه</news:title>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/v0jVpWs9VnabJE6MTbX3</loc>
+    <news:news>
+      <news:publication>
+        <news:name>قناة الاتحاد السكندري</news:name>
+        <news:language>ar</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-07T18:41:35Z</news:publication_date>
+      <news:title>حمزة الجمل يزور تدريبات سلة زعيم الثغر اليوم لتهنئتهم بالبطولة</news:title>
+    </news:news>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/GuOne8dpQC7da5X3vfjM</loc>
+    <news:news>
+      <news:publication>
+        <news:name>قناة الاتحاد السكندري</news:name>
+        <news:language>ar</news:language>
+      </news:publication>
+      <news:publication_date>2026-12-07T18:40:47Z</news:publication_date>
+      <news:title>كريم حسان يحتفل مع طلابه بتتويج سلة الاتحاد ببطولة دوري المرتبط</news:title>
+    </news:news>
+  </url>
+  <url>
     <loc>https://itthadalextv.com/news/9y0U3QbmbpoEo7upjWiY</loc>
     <news:news>
       <news:publication>
@@ -10,39 +54,6 @@
       </news:publication>
       <news:publication_date>2026-12-06T19:31:37Z</news:publication_date>
       <news:title>ميدو طه يتصدر هدافي بطولة أفريقيا لكرة السلة 3x3</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/news/rQOb9HRrw1JhsdiC3zZ3</loc>
-    <news:news>
-      <news:publication>
-        <news:name>قناة الاتحاد السكندري</news:name>
-        <news:language>ar</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-06T16:55:16Z</news:publication_date>
-      <news:title>محمد سلامة: لا احتفال بدون أصحاب الفرح</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/news/r6WJCS75Ri8VR7sQL1ny</loc>
-    <news:news>
-      <news:publication>
-        <news:name>قناة الاتحاد السكندري</news:name>
-        <news:language>ar</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-06T16:33:08Z</news:publication_date>
-      <news:title>إصابات تضرب سلة الاتحاد السكندري قبل انطلاق دوري السوبر</news:title>
-    </news:news>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/news/jF7FhBuGML9aczat5ECG</loc>
-    <news:news>
-      <news:publication>
-        <news:name>قناة الاتحاد السكندري</news:name>
-        <news:language>ar</news:language>
-      </news:publication>
-      <news:publication_date>2026-12-05T16:30:17Z</news:publication_date>
-      <news:title>فرانك ميسون يظهر لأول مرة في تدريبات سلة الاتحاد السكندري</news:title>
     </news:news>
   </url>
 </urlset>
