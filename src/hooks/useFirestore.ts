@@ -241,29 +241,6 @@ export function useFirestoreSync() {
       }
     }, 'settings/liveStream_customTabs', OperationType.GET);
 
-    subscribeSnapshot(doc(db, 'settings', 'newsCategories'), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data() as { list?: unknown };
-        if (Array.isArray(data?.list)) {
-          const cleaned = data.list
-            .map((item) => String(item || '').trim())
-            .filter(Boolean);
-          if (cleaned.length > 0 || !snap.metadata.fromCache) {
-            getStore().setNewsCategories(cleaned);
-          }
-        }
-      }
-    }, 'settings/newsCategories', OperationType.GET);
-
-    subscribeSnapshot(doc(db, 'settings', 'newsTags'), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data() as { tags?: unknown };
-        if (Array.isArray(data?.tags)) {
-          getStore().setNewsTags(data.tags as any);
-        }
-      }
-    }, 'settings/newsTags', OperationType.GET);
-
     // 5. Matches (Fetch up to 50 real matches)
     subscribeSnapshot(
       query(collection(db, 'matches'), orderBy('date', 'desc'), limit(50)), 

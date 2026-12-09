@@ -226,7 +226,7 @@ export function injectPageMetadata(html: string, pathname: string): string {
     .replace(/\s*<meta\b[^>]*(?:name|property)=["'](?:description|og:(?:title|description|url|type|site_name|locale|image|image:secure_url|image:alt)|twitter:(?:card|title|description|image|image:alt))["'][^>]*>/gi, '')
     .replace(/\s*<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${title}</title>`)
-    .replace(/\s*<\/head>/i, () => `\n    ${tags}\n  </head>`);
+    .replace(/<\/head>/i, () => `    ${tags}\n  </head>`);
 
   if (pathname === '/') {
     return result.replace(/<div id="root">[\s\S]*?(?=<\/div>\s*(?:<script|<\/body>))<\/div>/i, () => `<div id="root">${renderHomeContent()}</div>`);

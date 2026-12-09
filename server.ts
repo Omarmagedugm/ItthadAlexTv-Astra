@@ -8,14 +8,13 @@ import facebookPostsHandler from './server/facebookPostsHandler.ts';
 import express from 'express';
 import compression from 'compression';
 import path from 'path';
-import { Readable } from 'stream';
 import { v2 as cloudinary } from 'cloudinary';
 import multer from 'multer';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import crypto from 'crypto';
-import { escapeHtml } from './server/htmlSafety.ts';
-import { safeFetchExternal, validateSafeExternalUrl } from './server/proxySecurity.ts';
+import { safeFetchExternal } from './server/proxySecurity.ts';
+import { handleStreamProxy, handleIframeProxy } from './server/streamProxyHandler.ts';
 import { jerseyTryOnHandler } from './server/jerseyTryOnHandler.ts';
 import { fetchNewsMetadata as fetchNewsMetadataWithStatus, injectNotFoundMetaTags } from './api/news-meta.ts';
 import { MIGRATED_IMAGES_MAP } from './src/lib/migratedImagesMap.ts';
@@ -282,14 +281,22 @@ async function startServer() {
     const isLogo = isLogoFilename(safeName);
     const acceptsWebp = String(req?.headers?.accept || '').includes('image/webp');
 
-    // 1. Fast path: check local disk cache (serve WebP sibling for non-logo images when supported)
-    if (!isLogo && acceptsWebp && !safeName.toLowerCase().endsWith('.webp')) {
-      const webpFile = `${localFile}.webp`;
-      if (fs.existsSync(webpFile)) {
+    // 1. Fast path: check local disk cache (serve WebP sibling/converted file for non-logo images when supported)
+    if (!isLogo && !safeName.toLowerCase().endsWith('.webp')) {
+      const convertedWebp = localFile.replace(/\.(png|heic)$/i, '.webp');
+      if (convertedWebp !== localFile && fs.existsSync(convertedWebp)) {
         res.setHeader('Content-Type', 'image/webp');
-        res.setHeader('Vary', 'Accept');
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        return res.sendFile(webpFile);
+        return res.sendFile(convertedWebp);
+      }
+      if (acceptsWebp) {
+        const webpFile = `${localFile}.webp`;
+        if (fs.existsSync(webpFile)) {
+          res.setHeader('Content-Type', 'image/webp');
+          res.setHeader('Vary', 'Accept');
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          return res.sendFile(webpFile);
+        }
       }
     }
 
@@ -651,233 +658,10 @@ async function startServer() {
     }
   });
 
-  // Dedicated M3U & Live Stream Proxy:
-  // Hides original stream domain, bypasses anti-embedding, CORS, and hotlinking restrictions
-  const handleStreamProxy = async (req: any, res: any) => {
-    // Universal CORS headers for web players (Hls.js, dashjs, native video)
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', '*');
-
-    if (req.method === 'OPTIONS') {
-      return res.status(204).end();
-    }
-
-    try {
-      let targetUrl = req.query.url as string;
-      if (!targetUrl || typeof targetUrl !== 'string') {
-        return res.status(400).json({ error: 'Missing url query parameter' });
-      }
-
-      targetUrl = decodeURIComponent(targetUrl).trim();
-      const parsedTarget = await validateSafeExternalUrl(targetUrl);
-      if (!parsedTarget) {
-        return res.status(400).json({ error: 'Invalid or blocked stream URL' });
-      }
-      const customReferer = (req.query.referer as string) || parsedTarget.origin + '/';
-      const customOrigin = (req.query.origin as string) || parsedTarget.origin;
-      const customUa = (req.query.ua as string) || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36';
-
-      const fetchHeaders: Record<string, string> = {
-        'User-Agent': customUa,
-        'Referer': customReferer,
-        'Origin': customOrigin,
-        'Accept': '*/*',
-        'Accept-Language': 'ar,en-US,en;q=0.9',
-        'Accept-Encoding': 'identity', // Receive uncompressed text for seamless M3U rewriting
-      };
-
-      // Forward Range header if browser requests byte chunks (essential for seeking and partial buffering)
-      if (req.headers.range) {
-        fetchHeaders['Range'] = req.headers.range;
-      }
-
-      const fetched = await safeFetchExternal(parsedTarget.href, {
-        method: req.method === 'HEAD' ? 'HEAD' : 'GET',
-        headers: fetchHeaders,
-      }, 4, 20000);
-      if (!fetched) {
-        return res.status(400).json({ error: 'Blocked redirect or unreachable stream URL' });
-      }
-      const { response, finalUrl } = fetched;
-
-      if (!response.ok && response.status !== 206) {
-        console.warn(`[M3U Proxy] Origin server returned status ${response.status} for ${targetUrl}`);
-        return res.status(response.status).send(`Stream origin responded with HTTP ${response.status}`);
-      }
-
-      const contentType = response.headers.get('content-type') || '';
-      const isM3U = 
-        contentType.toLowerCase().includes('mpegurl') ||
-        contentType.toLowerCase().includes('application/x-mpegurl') ||
-        contentType.toLowerCase().includes('application/vnd.apple.mpegurl') ||
-        parsedTarget.pathname.toLowerCase().endsWith('.m3u8') ||
-        parsedTarget.pathname.toLowerCase().endsWith('.m3u') ||
-        targetUrl.toLowerCase().includes('.m3u8') ||
-        targetUrl.toLowerCase().includes('.m3u');
-
-      // If this is an M3U8 or M3U playlist file, rewrite all segment & key URLs to route through this proxy
-      if (isM3U && req.method !== 'HEAD') {
-        const text = await response.text();
-        if (text.includes('#EXTM3U') || text.includes('#EXTINF') || isM3U) {
-          const lines = text.split(/\r?\n/);
-          const rewrittenLines: string[] = [];
-          const proxyBase = '/api/m3u-proxy';
-
-          for (const line of lines) {
-            const trimmedLine = line.trim();
-            if (!trimmedLine) {
-              rewrittenLines.push(line);
-              continue;
-            }
-
-            // Tag lines with URI attributes (e.g. #EXT-X-KEY, #EXT-X-MAP, #EXT-X-MEDIA)
-            if (trimmedLine.startsWith('#')) {
-              if (trimmedLine.includes('URI=')) {
-                const rewrittenTag = trimmedLine.replace(/URI=["']?([^"',\s]+)["']?/g, (match, uriValue) => {
-                  try {
-                    const resolvedUri = new URL(uriValue, targetUrl).href;
-                    const proxiedUri = `${proxyBase}?url=${encodeURIComponent(resolvedUri)}${req.query.referer ? `&referer=${encodeURIComponent(req.query.referer as string)}` : ''}`;
-                    return `URI="${proxiedUri}"`;
-                  } catch {
-                    return match;
-                  }
-                });
-                rewrittenLines.push(rewrittenTag);
-              } else {
-                rewrittenLines.push(line);
-              }
-            } else {
-              // Non-tag line: this is a segment URL (.ts, .m4s, .aac) or nested sub-playlist URL
-              try {
-                const resolvedUri = new URL(trimmedLine, targetUrl).href;
-                const proxiedUri = `${proxyBase}?url=${encodeURIComponent(resolvedUri)}${req.query.referer ? `&referer=${encodeURIComponent(req.query.referer as string)}` : ''}`;
-                rewrittenLines.push(proxiedUri);
-              } catch {
-                rewrittenLines.push(line);
-              }
-            }
-          }
-
-          const rewrittenPlaylist = rewrittenLines.join('\n');
-          res.setHeader('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
-          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-          res.setHeader('Pragma', 'no-cache');
-          res.setHeader('Expires', '0');
-          return res.status(200).send(rewrittenPlaylist);
-        }
-      }
-
-      // Binary stream (video segment .ts, video file .mp4, encryption key, etc.)
-      res.status(response.status);
-      res.setHeader('Content-Type', contentType || 'application/octet-stream');
-
-      const contentLength = response.headers.get('content-length');
-      if (contentLength) {
-        res.setHeader('Content-Length', contentLength);
-      }
-      const contentRange = response.headers.get('content-range');
-      if (contentRange) {
-        res.setHeader('Content-Range', contentRange);
-      }
-      const acceptRanges = response.headers.get('accept-ranges');
-      if (acceptRanges) {
-        res.setHeader('Accept-Ranges', acceptRanges);
-      } else {
-        res.setHeader('Accept-Ranges', 'bytes');
-      }
-
-      if (response.body) {
-        Readable.fromWeb(response.body as any).pipe(res);
-      } else {
-        res.end();
-      }
-    } catch (err: any) {
-      console.error('[M3U Proxy] Internal error:', err);
-      if (!res.headersSent) {
-        res.status(500).json({ error: err.message || 'Stream proxy failed' });
-      }
-    }
-  };
-
   // Register M3U and live streaming proxy routes
   app.all(['/api/m3u-proxy', '/api/live-proxy', '/api/stream-proxy'], handleStreamProxy);
 
-  // IFrame & WebView anti-embedding bypass proxy
-  // Strips X-Frame-Options, Content-Security-Policy frame-ancestors, and bypasses JS framebusters
-  const handleIframeProxy = async (req: any, res: any) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', '*');
-
-    if (req.method === 'OPTIONS') {
-      return res.status(204).end();
-    }
-
-    try {
-      const url = req.query.url as string;
-      if (!url || typeof url !== 'string' || !url.startsWith('http')) {
-        return res.status(400).send('Invalid url parameter');
-      }
-      const targetUrl = decodeURIComponent(url).trim();
-      const parsed = await validateSafeExternalUrl(targetUrl);
-      if (!parsed) {
-        return res.status(400).send('Invalid or blocked url parameter');
-      }
-      const fetched = await safeFetchExternal(parsed.href, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
-          'Referer': parsed.origin + '/',
-          'Origin': parsed.origin,
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        },
-      });
-      if (!fetched) {
-        return res.status(400).send('Blocked redirect or unreachable URL');
-      }
-      const { response: resp, finalUrl } = fetched;
-      const contentType = resp.headers.get('content-type') || '';
-      
-      // If the URL returned binary or non-HTML (e.g. video/audio), pass through
-      if (!contentType.includes('text/html')) {
-        res.setHeader('Content-Type', contentType || 'application/octet-stream');
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-        if (resp.body) {
-          return Readable.fromWeb(resp.body as any).pipe(res);
-        }
-        return res.end();
-      }
-
-      let html = await resp.text();
-
-      // Bypass common JavaScript framebusters
-      html = html.replace(/if\s*\(\s*(?:top|window\.top)\s*!==?\s*(?:self|window\.self)\s*\)/gi, 'if (false)');
-      html = html.replace(/(?:top|window\.top)\.location\s*=\s*(?:self|window\.self)\.location/gi, '/* framebuster bypassed */');
-      html = html.replace(/(?:top|window\.top)\.location\.href\s*=\s*(?:self|window\.self)\.location\.href/gi, '/* framebuster bypassed */');
-
-      // Inject base tag so relative links, images, stylesheets, scripts load from original site
-      const baseTag = `<base href="${escapeHtml(finalUrl)}">`;
-      if (html.includes('<head>')) {
-        html = html.replace('<head>', `<head>${baseTag}`);
-      } else if (html.includes('<head ')) {
-        html = html.replace(/<head([^>]*)>/i, `<head$1>${baseTag}`);
-      } else if (html.includes('<html>')) {
-        html = html.replace('<html>', `<html><head>${baseTag}</head>`);
-      } else {
-        html = `${baseTag}${html}`;
-      }
-
-      res.removeHeader('X-Frame-Options');
-      res.setHeader('Content-Security-Policy', 'sandbox allow-scripts allow-forms allow-popups allow-presentation');
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.send(html);
-    } catch (e: any) {
-      console.error('[WebView Proxy] Failed to proxy site:', e);
-      res.status(500).send(e?.message || 'WebView proxy failed');
-    }
-  };
-
+  // Register IFrame & WebView anti-embedding bypass proxy routes
   app.all(['/api/iframe-proxy', '/api/webview-proxy'], handleIframeProxy);
 
   // Storage upload endpoint (Firebase Storage preferred with Firestore metadata retention - Protected: Authenticated users)

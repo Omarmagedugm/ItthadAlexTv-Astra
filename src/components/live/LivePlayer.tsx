@@ -24,6 +24,14 @@ interface LivePlayerProps {
   isWebView?: boolean;
 }
 
+const isAlreadyProxiedUrl = (value?: string) =>
+  typeof value === 'string' &&
+  (value.includes('/api/m3u-proxy') ||
+    value.includes('/api/live-proxy') ||
+    value.includes('/api/stream-proxy') ||
+    value.includes('/api/iframe-proxy') ||
+    value.includes('/api/webview-proxy'));
+
 const LivePlayer = React.memo(function LivePlayer({ 
   url, 
   title, 
@@ -42,8 +50,7 @@ const LivePlayer = React.memo(function LivePlayer({
   // Proxy mode state: if prop is true, or if auto-retried, or user toggled in player
   const [useProxyMode, setUseProxyMode] = useState<boolean>(() => {
     if (useProxy) return true;
-    if (typeof url === 'string' && (url.includes('/api/m3u-proxy') || url.includes('/api/live-proxy') || url.includes('/api/iframe-proxy') || url.includes('/api/webview-proxy'))) return true;
-    return false;
+    return isAlreadyProxiedUrl(url);
   });
   const [autoRetriedProxy, setAutoRetriedProxy] = useState<boolean>(false);
 
@@ -57,13 +64,23 @@ const LivePlayer = React.memo(function LivePlayer({
   const isAudio = parsed.type === 'audio';
   const isRawIframe = !!(parsed.rawIframe || (typeof url === 'string' && (url.trim().startsWith('<iframe') || url.includes('<iframe'))));
   const isWebViewMode = isWebView || parsed.type === 'webview';
+  const isVideoTag = !isRawIframe && !isWebViewMode && (parsed.type === 'hls' || parsed.type === 'dash' || parsed.type === 'video');
+  const isProxiedPlayback = isWebViewMode
+    ? useProxyMode
+    : !isRawIframe &&
+      (parsed.type === 'hls' ||
+        parsed.type === 'dash' ||
+        parsed.type === 'video' ||
+        parsed.type === 'audio' ||
+        parsed.type === 'iframe' ||
+        parsed.type === 'custom') &&
+      (useProxyMode || Boolean(parsed.useProxy));
 
-  // Sync prop changes
+  // Sync URL & prop changes and reset failover state
   useEffect(() => {
-    if (useProxy !== undefined) {
-      setUseProxyMode(useProxy);
-    }
-  }, [useProxy]);
+    setAutoRetriedProxy(false);
+    setUseProxyMode(Boolean(useProxy) || isAlreadyProxiedUrl(url));
+  }, [url, useProxy]);
 
   // Reset states on URL or proxy change
   useEffect(() => {
@@ -205,7 +222,7 @@ const LivePlayer = React.memo(function LivePlayer({
           setHasError(false);
         })
         .catch(() => {
-          // Autoplay with audio was blocked by browser policy - mute and retry
+          // Autoplay with audio may be blocked by browser policy - mute and retry
           video.muted = true;
           video.play()
             .then(() => {
@@ -213,7 +230,7 @@ const LivePlayer = React.memo(function LivePlayer({
               setHasError(false);
             })
             .catch(() => {
-              setIsLoading(false);
+              // Wait for onLoadedData / onCanPlay / onError or timeout watchdog
             });
         });
     }
@@ -223,6 +240,39 @@ const LivePlayer = React.memo(function LivePlayer({
     };
   }, [url, parsed.type, parsed.embedUrl, parsed.proxiedUrl, isActive, reloadKey, isAudio, useProxyMode, destroyPlayers, isWebViewMode]);
 
+  // Connection timeout watchdog so loading overlay never hangs forever
+  useEffect(() => {
+    if (!isLoading || hasError || !isActive || !url || isRawIframe) return;
+
+    const isMediaStream = isVideoTag || isAudio;
+    const timeoutMs = isMediaStream ? 16000 : 9000;
+
+    const timer = setTimeout(() => {
+      if (!isMediaStream) {
+        // Reveal iframe/webview after timeout so slow third-party scripts don't block the UI
+        setIsLoading(false);
+        return;
+      }
+
+      if (!useProxyMode && !autoRetriedProxy) {
+        setAutoRetriedProxy(true);
+        setUseProxyMode(true);
+        return;
+      }
+
+      destroyPlayers();
+      setHasError(true);
+      setErrorDetails(
+        isProxiedPlayback
+          ? 'استغرق الاتصال بالبث عبر البروكسي وقتاً طويلاً. قد يكون المصدر متوقفاً أو يرفض الاتصال من السيرفر.'
+          : 'استغرق الاتصال بالبث وقتاً طويلاً. يمكنك المحاولة مرة أخرى أو التجربة عبر البروكسي.'
+      );
+      setIsLoading(false);
+    }, timeoutMs);
+
+    return () => clearTimeout(timer);
+  }, [isLoading, hasError, isActive, url, isRawIframe, isVideoTag, isAudio, useProxyMode, autoRetriedProxy, isProxiedPlayback, destroyPlayers]);
+
   // HLS stream setup (.m3u8, .m3u, IPTV, manifests — dynamically imports hls.js only when needed)
   useEffect(() => {
     if (!url || parsed.type !== 'hls' || !isActive || isAudio || isWebViewMode) return;
@@ -231,6 +281,8 @@ const LivePlayer = React.memo(function LivePlayer({
     if (!video) return;
 
     let cancelled = false;
+    let networkRetries = 0;
+    let mediaRetries = 0;
     destroyPlayers();
 
     const streamSrc = useProxyMode && parsed.proxiedUrl ? parsed.proxiedUrl : (parsed.embedUrl || url);
@@ -255,6 +307,11 @@ const LivePlayer = React.memo(function LivePlayer({
         setUseProxyMode(true);
       } else {
         setHasError(true);
+        setErrorDetails(
+          useProxyMode
+            ? 'تعذر تشغيل البث عبر البروكسي الآمن. قد يكون الرابط متوقفاً أو غير مدعوم.'
+            : 'تعذر الاتصال بسيرفر البث مباشرة.'
+        );
         setIsLoading(false);
       }
     };
@@ -266,15 +323,21 @@ const LivePlayer = React.memo(function LivePlayer({
       if (HlsLib.isSupported()) {
         const hls = new HlsLib({
           enableWorker: true,
-          lowLatencyMode: true,
-          backBufferLength: 90,
+          lowLatencyMode: !useProxyMode,
+          backBufferLength: 60,
           maxBufferLength: 30,
-          maxMaxBufferLength: 120,
+          maxMaxBufferLength: 90,
           maxBufferSize: 60 * 1000 * 1000,
           autoStartLoad: true,
-          fragLoadingMaxRetry: 5,
-          manifestLoadingMaxRetry: 5,
-          levelLoadingMaxRetry: 5,
+          manifestLoadingTimeOut: 12000,
+          manifestLoadingMaxRetry: 2,
+          manifestLoadingRetryDelay: 1000,
+          levelLoadingTimeOut: 12000,
+          levelLoadingMaxRetry: 2,
+          levelLoadingRetryDelay: 1000,
+          fragLoadingTimeOut: 15000,
+          fragLoadingMaxRetry: 3,
+          fragLoadingRetryDelay: 1000,
         });
         hlsRef.current = hls;
 
@@ -295,13 +358,18 @@ const LivePlayer = React.memo(function LivePlayer({
           }
         });
 
+        hls.on(HlsLib.Events.FRAG_BUFFERED, () => {
+          if (cancelled) return;
+          setIsLoading(false);
+          setHasError(false);
+        });
+
         hls.on(HlsLib.Events.ERROR, (_, data) => {
           if (cancelled) return;
           if (data.fatal) {
             switch (data.type) {
-              case HlsLib.ErrorTypes.NETWORK_ERROR:
+              case HlsLib.ErrorTypes.NETWORK_ERROR: {
                 console.warn('[LivePlayer] HLS Network Error:', data);
-                // Auto-failover to proxy on network/CORS/hotlink failure!
                 if (!useProxyMode && !autoRetriedProxy) {
                   console.log('[LivePlayer] Auto failover HLS stream to proxy to bypass anti-embedding...');
                   setAutoRetriedProxy(true);
@@ -309,11 +377,38 @@ const LivePlayer = React.memo(function LivePlayer({
                   hls.destroy();
                   return;
                 }
+                const statusCode = data?.response?.code;
+                const isPermanentHttpFailure = typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500;
+                if (isPermanentHttpFailure || networkRetries >= 2) {
+                  setHasError(true);
+                  setErrorDetails(
+                    useProxyMode
+                      ? 'تعذر تشغيل البث عبر البروكسي الآمن. قد يكون رابط البث متوقفاً أو يرفض المصدر الاتصالات الوسيطة.'
+                      : 'تعذر الاتصال بسيرفر البث أو تم رفض التضمين من المصدر.'
+                  );
+                  setIsLoading(false);
+                  hls.destroy();
+                  return;
+                }
+                networkRetries += 1;
                 hls.startLoad();
                 break;
+              }
               case HlsLib.ErrorTypes.MEDIA_ERROR:
                 console.warn('[LivePlayer] HLS Media Error, recovering...', data);
-                hls.recoverMediaError();
+                if (mediaRetries === 0) {
+                  mediaRetries += 1;
+                  hls.recoverMediaError();
+                } else if (mediaRetries === 1) {
+                  mediaRetries += 1;
+                  hls.swapAudioCodec();
+                  hls.recoverMediaError();
+                } else {
+                  setHasError(true);
+                  setErrorDetails('تعذر فك تشفير بث الفيديو من المصدر.');
+                  setIsLoading(false);
+                  hls.destroy();
+                }
                 break;
               default:
                 console.error('[LivePlayer] HLS Fatal unrecoverable error:', data);
@@ -454,8 +549,6 @@ const LivePlayer = React.memo(function LivePlayer({
       </div>
     );
   }
-
-  const isVideoTag = !isRawIframe && !isWebViewMode && (parsed.type === 'hls' || parsed.type === 'dash' || parsed.type === 'video');
 
   return (
     <div ref={containerRef} className="relative w-full h-full bg-black flex flex-col items-center justify-center overflow-hidden group">
@@ -692,8 +785,15 @@ const LivePlayer = React.memo(function LivePlayer({
           playsInline
           autoPlay
           preload="auto"
-          crossOrigin="anonymous"
           onLoadedData={() => {
+            setIsLoading(false);
+            setHasError(false);
+          }}
+          onCanPlay={() => {
+            setIsLoading(false);
+            setHasError(false);
+          }}
+          onPlaying={() => {
             setIsLoading(false);
             setHasError(false);
           }}
@@ -705,15 +805,14 @@ const LivePlayer = React.memo(function LivePlayer({
               return;
             }
             setHasError(true);
+            setErrorDetails(
+              useProxyMode
+                ? 'تعذر تشغيل الفيديو عبر البروكسي الآمن.'
+                : 'تعذر تشغيل الفيديو مباشرة من المصدر.'
+            );
             setIsLoading(false);
           }}
         >
-          {parsed.type === 'video' && (
-            <source 
-              src={useProxyMode && parsed.proxiedUrl ? parsed.proxiedUrl : (parsed.embedUrl || url)} 
-              type={getVideoMimeType(parsed.embedUrl || url)} 
-            />
-          )}
           متصفحك لا يدعم تشغيل هذا البث المباشر.
         </video>
       )}
@@ -783,6 +882,7 @@ const LivePlayer = React.memo(function LivePlayer({
                 onClick={() => {
                   setHasError(false);
                   setIsLoading(true);
+                  setAutoRetriedProxy(true);
                   setUseProxyMode(true);
                   setReloadKey(k => k + 1);
                 }}
@@ -790,6 +890,23 @@ const LivePlayer = React.memo(function LivePlayer({
               >
                 <ShieldCheck size={14} />
                 {isWebViewMode ? 'تخطي حظر الموقع عبر البروكسي 🛡️' : 'تشغيل عبر البروكسي (تخطي الحجب) 🛡️'}
+              </button>
+            )}
+
+            {/* Fallback to Direct Playback when Proxy Fails */}
+            {useProxyMode && !isAlreadyProxiedUrl(url) && (
+              <button
+                onClick={() => {
+                  setHasError(false);
+                  setIsLoading(true);
+                  setAutoRetriedProxy(true);
+                  setUseProxyMode(false);
+                  setReloadKey(k => k + 1);
+                }}
+                className="ds-control px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-md transition-all"
+              >
+                <Globe size={14} />
+                التشغيل المباشر (بدون بروكسي)
               </button>
             )}
 
@@ -817,7 +934,7 @@ const LivePlayer = React.memo(function LivePlayer({
             <span className="text-white font-bold text-[11px]">
               {isWebViewMode 
                 ? (useProxyMode ? 'جاري تحميل الموقع عبر بروكسي تخطي الحجب...' : 'جاري تحميل الموقع داخل الإطار...') 
-                : (useProxyMode ? 'جاري الاتصال بالبث عبر البروكسي الآمن...' : 'جاري الاتصال بالبث...')}
+                : (isProxiedPlayback ? 'جاري الاتصال بالبث عبر البروكسي الآمن...' : 'جاري الاتصال بالبث...')}
             </span>
           </div>
         </div>

@@ -2,7 +2,10 @@ import { memberUploadPath } from './uploadPath';
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { initializeFirestore, doc, getDoc, getDocFromServer, setDoc, serverTimestamp, persistentLocalCache, persistentMultipleTabManager, setLogLevel } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import firebaseConfigJson from '../../firebase-applet-config.json';
+import { compressImageIfNeeded, saveImageToFirestore } from './firestoreImageStorage';
+import { autoCompressImageForUpload, isLogoAsset } from './imageCompressor';
 
 // Suppress benign internal IndexedDB lease timestamp drift logs emitted at SDK error level;
 // all application Firestore operation errors are handled and surfaced via handleFirestoreError.
@@ -119,10 +122,7 @@ export const db = initializeFirestore(app, {
 }, firebaseConfig.firestoreDatabaseId || '(default)');
 
 export const auth = getAuth(app);
-export const getFirebaseStorage = async () => {
-  const { getStorage } = await import('firebase/storage');
-  return getStorage(app);
-};
+export const storage = getStorage(app);
 
 // Silent connection status check without blocking or premature timeout triggers
 async function testConnection() {
@@ -156,7 +156,6 @@ export const uploadImage = async (file: File | Blob, folder: string, customName?
   const originalName = customName || (file instanceof File ? file.name : `img_${Date.now()}.jpg`);
   let contentType = file.type || 'image/jpeg';
 
-  const { autoCompressImageForUpload, isLogoAsset } = await import('./imageCompressor');
   const isLogo = isLogoAsset(originalName, folder);
 
   // Automatic smart compression on upload for non-logo images only (strictly skips logos & already-compressed files)
@@ -185,9 +184,7 @@ export const uploadImage = async (file: File | Blob, folder: string, customName?
 
   // 1. Primary: Direct Firebase Storage Upload (Stores URL + metadata in Firestore only)
   try {
-    const { getStorage, ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
-    const storageInstance = getStorage(app);
-    const storageRef = ref(storageInstance, storagePath);
+    const storageRef = ref(storage, storagePath);
     const snapshot = await uploadBytes(storageRef, fileToUpload, { 
       contentType,
       customMetadata: { originalName, ownerId: uploadOwner }
@@ -241,7 +238,6 @@ export const uploadImage = async (file: File | Blob, folder: string, customName?
 
   // 3. Fallback: Firestore storage (preserve logos untouched without re-encoding)
   try {
-    const { compressImageIfNeeded, saveImageToFirestore } = await import('./firestoreImageStorage');
     if (isLogo) {
       const rawDataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();

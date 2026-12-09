@@ -64,7 +64,11 @@ export async function validateSafeExternalUrl(rawUrl: string): Promise<URL | nul
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
   if (parsed.username !== '' || parsed.password !== '') return null;
-  if (parsed.port !== '' && parsed.port !== '80' && parsed.port !== '443') return null;
+  if (parsed.port !== '') {
+    const portNum = Number(parsed.port);
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) return null;
+    if (portNum !== 80 && portNum !== 443 && portNum < 1024) return null;
+  }
 
   const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
   if (!host) return null;

@@ -1,15 +1,4 @@
 {
-  "images": {
-    "sizes": [128, 256, 384, 640, 750, 828, 1080, 1200],
-    "qualities": [75, 85],
-    "formats": ["image/avif", "image/webp"],
-    "minimumCacheTTL": 2678400,
-    "localPatterns": [
-      {
-        "pathname": "^/storage/.*$"
-      }
-    ]
-  },
   "functions": {
     "api/news-meta.ts": {
       "includeFiles": "dist/index.html"
@@ -309,6 +298,42 @@
     {
       "source": "/api/ai/jersey-tryon",
       "destination": "/api/jersey-try-on"
+    },
+    {
+      "source": "/storage/migrated/9_n1mgcfnxwdkelgnifdcx.png",
+      "destination": "/storage/migrated/9_n1mgcfnxwdkelgnifdcx.webp"
+    },
+    {
+      "source": "/storage/migrated/18_tjl3wcu2j7txbbnfxqy0.png",
+      "destination": "/storage/migrated/18_tjl3wcu2j7txbbnfxqy0.webp"
+    },
+    {
+      "source": "/storage/migrated/19_dnrduspu8bzi7we1tebh.png",
+      "destination": "/storage/migrated/19_dnrduspu8bzi7we1tebh.webp"
+    },
+    {
+      "source": "/storage/migrated/40_savueq2a5k1qmk63ac1q.png",
+      "destination": "/storage/migrated/40_savueq2a5k1qmk63ac1q.webp"
+    },
+    {
+      "source": "/storage/migrated/62_qjwt4ovfewgsic6eddu8.png",
+      "destination": "/storage/migrated/62_qjwt4ovfewgsic6eddu8.webp"
+    },
+    {
+      "source": "/storage/migrated/65_qun1sri6mrwnslyiza3g.png",
+      "destination": "/storage/migrated/65_qun1sri6mrwnslyiza3g.webp"
+    },
+    {
+      "source": "/storage/migrated/66_isgeggipdo1djeoyxu98.png",
+      "destination": "/storage/migrated/66_isgeggipdo1djeoyxu98.webp"
+    },
+    {
+      "source": "/storage/migrated/68_bl72ji7ckwyxesmw1xo0.png",
+      "destination": "/storage/migrated/68_bl72ji7ckwyxesmw1xo0.webp"
+    },
+    {
+      "source": "/storage/migrated/157_ixumezhpiucj4rztruzn.heic",
+      "destination": "/storage/migrated/157_ixumezhpiucj4rztruzn.webp"
     },
     {
       "source": "/((?!api/|\\.well-known/).*)",

@@ -96,9 +96,6 @@ export default defineConfig(async (): Promise<UserConfig> => {
         output: {
           manualChunks(id) {
             if (id.includes('node_modules')) {
-              if (id.includes('@firebase/storage') || id.includes('firebase/storage')) {
-                return 'vendor-firebase-storage';
-              }
               if (id.includes('firebase')) {
                 return 'vendor-firebase';
               }

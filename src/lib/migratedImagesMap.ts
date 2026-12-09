@@ -159,7 +159,7 @@ export const MIGRATED_IMAGES_MAP: Record<string, string> = {
   "154_v7gb0dl93jcp8kd5yfjt.jpg": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1786787833/profile_avatars/v7gb0dl93jcp8kd5yfjt.jpg",
   "155_kjnelhmljc8ivd2d4fm3.jpg": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1777897561/profile_avatars/kjnelhmljc8ivd2d4fm3.jpg",
   "156_nckiyv66wqzpkcu80v2c.jpg": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1787584037/profile_avatars/nckiyv66wqzpkcu80v2c.jpg",
-  "157_ixumezhpiucj4rztruzn.heic": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1778089441/profile_avatars/ixumezhpiucj4rztruzn.heic",
+  "157_ixumezhpiucj4rztruzn.webp": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1778089441/profile_avatars/ixumezhpiucj4rztruzn.heic",
   "158_ugmvwbydtyotqbdsvce3.jpg": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1786687403/profile_avatars/ugmvwbydtyotqbdsvce3.jpg",
   "159_tqhf8yp2bihcrpoyaefk.png": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1786653371/profile_avatars/tqhf8yp2bihcrpoyaefk.png",
   "160_yukcxx0nlxidqj3g0zd9.jpg": "https://res.cloudinary.com/dqj6gzwfg/image/upload/v1787416614/profile_avatars/yukcxx0nlxidqj3g0zd9.jpg",

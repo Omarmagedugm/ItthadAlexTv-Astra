@@ -431,11 +431,16 @@ export function isHlsUrl(url?: string): boolean {
   const lower = extractEmbedSrc(url).trim().toLowerCase();
   return lower.includes('.m3u8') || 
          lower.includes('/hls/') || 
+         lower.includes('/m3u8/') ||
          lower.includes('playlist-hls') ||
          lower.includes('manifest.m3u8') || 
          lower.includes('.m3u') ||
          lower.includes('/live/m3u8') ||
          lower.includes('format=m3u8') ||
+         lower.includes('format=hls') ||
+         lower.includes('type=m3u8') ||
+         lower.includes('output=hls') ||
+         lower.includes('output=m3u8') ||
          lower.includes('.m3u8?') ||
          lower.includes('/api/m3u-proxy');
 }

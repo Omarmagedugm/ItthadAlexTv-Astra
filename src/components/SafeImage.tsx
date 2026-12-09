@@ -79,12 +79,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const effectiveSrc = teamName ? getTeamLogoWithFallback(teamName, src as string) : (src || fallback || ITTIHAD_DEFAULT_LOGO);
   const fallbackSrc = fallback || (teamName ? getTeamLogoWithFallback(teamName) : ITTIHAD_DEFAULT_LOGO);
   const treatAsLogo = Boolean(isLogo || teamName || isLogoUrl(effectiveSrc));
-  const effectiveSrcStr = typeof effectiveSrc === 'string' ? effectiveSrc : '';
-  const isLocalStorageSrc = effectiveSrcStr.startsWith('/storage/');
-  const optimizedSrc = getOptimizedImage(
-    hasError ? fallbackSrc : effectiveSrc,
-    treatAsLogo && !isLocalStorageSrc ? undefined : width
-  );
+  const optimizedSrc = getOptimizedImage(hasError ? fallbackSrc : effectiveSrc, treatAsLogo ? undefined : width);
   const isPriorityImage = loading === 'eager' || fetchPriority === 'high';
 
   // Check if image was already cached/loaded in memory to prevent layout shift or loading flicker
