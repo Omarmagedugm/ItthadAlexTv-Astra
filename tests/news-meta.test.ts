@@ -1,6 +1,6 @@
 import assert from 'assert';
-import handler, { fetchNewsMetadata, injectNewsMetaTags } from '../api/news-meta.js';
-import type { FetchNewsResult, NewsMeta } from '../api/news-meta.js';
+import handler, { fetchNewsMetadata, injectNewsMetaTags } from '../api/seo.js';
+import type { FetchNewsResult, NewsMeta } from '../api/seo.js';
 
 const FIXTURE: NewsMeta = {
   id: 'fixture-article-id',

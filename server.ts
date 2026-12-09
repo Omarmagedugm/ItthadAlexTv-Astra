@@ -16,7 +16,7 @@ import crypto from 'crypto';
 import { safeFetchExternal } from './server/proxySecurity.ts';
 import { handleStreamProxy, handleIframeProxy } from './server/streamProxyHandler.ts';
 import { jerseyTryOnHandler } from './server/jerseyTryOnHandler.ts';
-import { fetchNewsMetadata as fetchNewsMetadataWithStatus, injectNotFoundMetaTags } from './api/news-meta.ts';
+import { fetchNewsMetadata as fetchNewsMetadataWithStatus, injectNotFoundMetaTags } from './api/seo.ts';
 import { MIGRATED_IMAGES_MAP } from './src/lib/migratedImagesMap.ts';
 import { fetchImageFromFirestore, saveImageToFirestoreServer } from './server/firestoreImages.ts';
 import { 

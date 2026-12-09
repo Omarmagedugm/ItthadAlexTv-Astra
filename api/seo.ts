@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import https from 'https';
 import { fileURLToPath } from 'url';
+import { generateSitemapXml, generateNewsSitemapXml } from '../server/sitemapHandler.js';
 
 function getCurrentDir(): string {
   try {
@@ -13,6 +14,107 @@ function getCurrentDir(): string {
     if (typeof import.meta?.url === 'string') return path.dirname(fileURLToPath(import.meta.url));
   } catch (_) {}
   return process.cwd();
+}
+
+function getSeoType(req: any): string {
+  const rawType = Array.isArray(req?.query?.type) ? req.query.type[0] : req?.query?.type;
+  if (typeof rawType === 'string' && rawType.trim()) {
+    return rawType.trim().toLowerCase();
+  }
+  try {
+    const parsed = new URL(req?.url || '/', 'http://localhost');
+    const typeParam = (parsed.searchParams.get('type') || '').trim().toLowerCase();
+    if (typeParam) return typeParam;
+  } catch (_) {}
+  return '';
+}
+
+async function handleSitemap(_req: any, res: any) {
+  try {
+    // 1. Serve pre-generated static sitemap if available (fastest & 100% resilient)
+    const currentDir = getCurrentDir();
+    const possiblePaths = [
+      path.join(process.cwd(), 'dist', 'sitemap.xml'),
+      path.join(process.cwd(), 'public', 'sitemap.xml'),
+      path.join(currentDir, '..', 'dist', 'sitemap.xml'),
+      path.join(currentDir, '..', 'public', 'sitemap.xml'),
+      path.join(currentDir, 'sitemap.xml')
+    ];
+
+    for (const p of possiblePaths) {
+      try {
+        if (fs.existsSync(p)) {
+          const content = fs.readFileSync(p, 'utf8');
+          if (content && content.includes('<urlset')) {
+            res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+            res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
+            return res.status(200).send(content);
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 2. Dynamic generation fallback
+    try {
+      const xml = await generateSitemapXml();
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
+      return res.status(200).send(xml);
+    } catch (dynamicErr: any) {
+      console.warn('[Vercel API] Dynamic sitemap generation failed:', dynamicErr?.message || dynamicErr);
+    }
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://itthadalextv.com/</loc><changefreq>always</changefreq><priority>1.0</priority></url></urlset>');
+  } catch (error: any) {
+    console.error('[Vercel API] Sitemap generation error:', error?.message || error);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://itthadalextv.com/</loc><changefreq>always</changefreq><priority>1.0</priority></url></urlset>');
+  }
+}
+
+async function handleNewsSitemap(_req: any, res: any) {
+  try {
+    // 1. Serve pre-generated static news sitemap if available
+    const currentDir = getCurrentDir();
+    const possiblePaths = [
+      path.join(process.cwd(), 'dist', 'news-sitemap.xml'),
+      path.join(process.cwd(), 'public', 'news-sitemap.xml'),
+      path.join(currentDir, '..', 'dist', 'news-sitemap.xml'),
+      path.join(currentDir, '..', 'public', 'news-sitemap.xml'),
+      path.join(currentDir, 'news-sitemap.xml')
+    ];
+
+    for (const p of possiblePaths) {
+      try {
+        if (fs.existsSync(p)) {
+          const content = fs.readFileSync(p, 'utf8');
+          if (content && content.includes('<urlset')) {
+            res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+            res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600');
+            return res.status(200).send(content);
+          }
+        }
+      } catch (_) {}
+    }
+
+    // 2. Dynamic generation fallback
+    try {
+      const xml = await generateNewsSitemapXml();
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600');
+      return res.status(200).send(xml);
+    } catch (dynamicErr: any) {
+      console.warn('[Vercel API] Dynamic news sitemap generation failed:', dynamicErr?.message || dynamicErr);
+    }
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"></urlset>');
+  } catch (error: any) {
+    console.error('[Vercel API] News sitemap generation error:', error?.message || error);
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"></urlset>');
+  }
 }
 
 export interface NewsMeta {
@@ -373,7 +475,7 @@ function getIndexHtml(): string {
   return '';
 }
 
-export default async function handler(
+async function handleNewsMeta(
   req: any,
   res: any,
   deps: { fetchNewsMetadata?: typeof fetchNewsMetadata } = {}
@@ -390,8 +492,8 @@ export default async function handler(
       }
     }
 
-    const rawUrl = (req.headers?.['x-forwarded-uri'] as string) || 
-                   (req.headers?.['x-matched-path'] as string) || 
+    const rawUrl = (req.headers?.['x-forwarded-uri'] as string) ||
+                   (req.headers?.['x-matched-path'] as string) ||
                    req.url || '';
 
     if (!id && rawUrl) {
@@ -472,5 +574,25 @@ export default async function handler(
     } catch (_) {}
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     return res.status(500).send('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>قناة الاتحاد السكندري</title></head><body>حدث خطأ في معالجة الطلب</body></html>');
+  }
+}
+
+export default async function handler(
+  req: any,
+  res: any,
+  deps: { fetchNewsMetadata?: typeof fetchNewsMetadata } = {}
+) {
+  const seoType = getSeoType(req);
+
+  switch (seoType) {
+    case 'sitemap':
+      return handleSitemap(req, res);
+    case 'news-sitemap':
+      return handleNewsSitemap(req, res);
+    case 'meta':
+    case '':
+      return handleNewsMeta(req, res, deps);
+    default:
+      return res.status(400).json({ error: 'Invalid SEO type' });
   }
 }

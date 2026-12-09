@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { injectNewsMetaTags, serializeJsonLd } from '../api/news-meta.ts';
+import { injectNewsMetaTags, serializeJsonLd } from '../api/seo.ts';
 const template = '<html><head><title>old</title></head><body></body></html>';
 const payload = '</title><script>alert(1)</script>';
 const meta = { id: 'article', title: payload, summary: '"/><script>alert(1)</script>', image: '/icon.png', date: '2026-10-27', author: '</script><script>alert(1)</script>', category: 'أخبار' };

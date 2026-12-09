@@ -1,13 +1,7 @@
 {
   "functions": {
-    "api/news-meta.ts": {
-      "includeFiles": "dist/index.html"
-    },
-    "api/sitemap.ts": {
-      "includeFiles": "public/sitemap.xml"
-    },
-    "api/news-sitemap.ts": {
-      "includeFiles": "public/news-sitemap.xml"
+    "api/seo.ts": {
+      "includeFiles": "{dist/index.html,public/sitemap.xml,public/news-sitemap.xml}"
     }
   },
   "headers": [
@@ -277,23 +271,43 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "/api/seo?type=sitemap"
     },
     {
       "source": "/news-sitemap.xml",
-      "destination": "/api/news-sitemap"
+      "destination": "/api/seo?type=news-sitemap"
     },
     {
       "source": "/news/:id",
-      "destination": "/api/news-meta?id=:id"
+      "destination": "/api/seo?type=meta&id=:id"
     },
     {
       "source": "/news/:id/:slug",
-      "destination": "/api/news-meta?id=:id&slug=:slug"
+      "destination": "/api/seo?type=meta&id=:id&slug=:slug"
     },
     {
       "source": "/news/(.*)",
-      "destination": "/api/news-meta"
+      "destination": "/api/seo?type=meta"
+    },
+    {
+      "source": "/api/iframe-proxy",
+      "destination": "/api/proxy?type=iframe"
+    },
+    {
+      "source": "/api/live-proxy",
+      "destination": "/api/proxy?type=live"
+    },
+    {
+      "source": "/api/m3u-proxy",
+      "destination": "/api/proxy?type=m3u"
+    },
+    {
+      "source": "/api/stream-proxy",
+      "destination": "/api/proxy?type=stream"
+    },
+    {
+      "source": "/api/webview-proxy",
+      "destination": "/api/proxy?type=webview"
     },
     {
       "source": "/api/ai/jersey-tryon",
