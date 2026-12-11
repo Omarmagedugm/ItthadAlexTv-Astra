@@ -33,7 +33,8 @@ import {
   RotateCcw,
   ExternalLink,
   Sliders,
-  FileText
+  FileText,
+  Shirt
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
@@ -43,6 +44,16 @@ import { collection, onSnapshot, doc, updateDoc, arrayUnion, arrayRemove, increm
 import { db, auth } from '../lib/firebase';
 import { getOptimizedImage } from '../lib/cloudinary';
 import { extractEmbedSrc, extractYouTubeId, getFacebookEmbedUrl, getTikTokEmbedUrl, isFacebookUrl, isTikTokUrl, isYouTubeUrl } from '../lib/videoUtils';
+import { buildPublicVideoSections, filterVideosForPublicSection, isPhotoMediaItem, isVideoMediaItem, resolveSelectedVideoSectionKey } from '../lib/libraryVideoSections';
+import {
+  getMediaItemCoverImage,
+  isJerseysPlaylist,
+  mergePhotoPlaylistsWithJerseys,
+  resolveJerseysPlaylistIds,
+  resolveMediaItemImages,
+  resolveRtlSliderDelta,
+  shouldShowPhotoCountBadge,
+} from '../lib/mediaGallery';
 import type { MediaItem, Song } from '../store';
 import { downloadOfflineSong, removeOfflineSong, listOfflineSongs, formatOfflineSongSize, type OfflineSongSummary } from '../lib/offlineSongs';
 
@@ -192,6 +203,7 @@ export default function Library() {
   const [selectedBook, setSelectedBook] = useState<any | null>(null);
   const [selectedVideo, setSelectedVideo] = useState<MediaItem | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<any | null>(null);
+  const [photoAlbumSlideIndex, setPhotoAlbumSlideIndex] = useState<number>(0);
   const [photoSlideDirection, setPhotoSlideDirection] = useState<1 | -1>(1);
   const [photoDragOffsetX, setPhotoDragOffsetX] = useState<number>(0);
   const viewedPhotoIdsRef = useRef<Set<string>>(new Set());
@@ -355,6 +367,7 @@ export default function Library() {
     pendingUrlPhotoIdRef.current = nextId;
     selectedPhotoIdRef.current = nextId;
     setPhotoDragOffsetX(0);
+    setPhotoAlbumSlideIndex(0);
     setPhotoSlideDirection(direction);
     setSelectedPhoto(photoItem);
     if (nextId) {
@@ -368,6 +381,7 @@ export default function Library() {
     pendingUrlPhotoIdRef.current = null;
     selectedPhotoIdRef.current = null;
     setPhotoDragOffsetX(0);
+    setPhotoAlbumSlideIndex(0);
     setSelectedPhoto(null);
     syncPhotoSearchParam(null);
   }, [searchParams, syncPhotoSearchParam]);
@@ -409,7 +423,7 @@ export default function Library() {
   // Photos strictly from Media section, sorted newest first
   const mediaPhotos = useMemo(() => {
     return effectiveMedia
-      .filter(m => m.type === 'photo' || (m.type as string) === 'image' || (m.type as string) === 'photos' || (!m.videoUrl && m.type !== 'video'))
+      .filter(isPhotoMediaItem)
       .sort((a, b) => {
         const timeA = a.date ? new Date(a.date).getTime() : ((a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0);
         const timeB = b.date ? new Date(b.date).getTime() : ((b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0);
@@ -417,10 +431,48 @@ export default function Library() {
       });
   }, [effectiveMedia]);
 
+  const mediaVideos = useMemo(() => {
+    return effectiveMedia.filter(isVideoMediaItem);
+  }, [effectiveMedia]);
+
+  const publicVideoSections = useMemo(() => {
+    return buildPublicVideoSections(mediaVideos, effectiveMediaPlaylists);
+  }, [mediaVideos, effectiveMediaPlaylists]);
+
+  const selectedVideoSectionKey = useMemo(() => {
+    if (activeTab !== 'videos') return null;
+    return resolveSelectedVideoSectionKey(selectedPlaylistId, publicVideoSections);
+  }, [activeTab, selectedPlaylistId, publicVideoSections]);
+
+  const photoPlaylists = useMemo(
+    () =>
+      mergePhotoPlaylistsWithJerseys(effectiveMediaPlaylists).filter(
+        (p) => (p.type as string) === 'photo' || (p.type as string) === 'all'
+      ),
+    [effectiveMediaPlaylists]
+  );
+
+  const jerseysPlaylistIds = useMemo(
+    () => resolveJerseysPlaylistIds(effectiveMediaPlaylists),
+    [effectiveMediaPlaylists]
+  );
+
   // Filter based on playlist selection or search query
   const photos = useMemo(() => {
+    const activePhotoPlaylistId = activeTab === 'photos' ? selectedPlaylistId : null;
+    const activeIsJerseys = Boolean(
+      activePhotoPlaylistId &&
+        (jerseysPlaylistIds.has(activePhotoPlaylistId) ||
+          photoPlaylists.some((p) => p.id === activePhotoPlaylistId && isJerseysPlaylist(p)))
+    );
     return mediaPhotos.filter(m => {
-      if (selectedPlaylistId && m.playlistId !== selectedPlaylistId) return false;
+      if (activePhotoPlaylistId) {
+        if (activeIsJerseys) {
+          if (!m.playlistId || !jerseysPlaylistIds.has(m.playlistId)) return false;
+        } else if (m.playlistId !== activePhotoPlaylistId) {
+          return false;
+        }
+      }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
         const matchTitle = m.title?.toLowerCase().includes(q);
@@ -428,15 +480,18 @@ export default function Library() {
       }
       return true;
     });
-  }, [mediaPhotos, selectedPlaylistId, searchQuery]);
+  }, [mediaPhotos, activeTab, selectedPlaylistId, jerseysPlaylistIds, photoPlaylists, searchQuery]);
 
-  const videos = effectiveMedia.filter(m => 
-    m.type === 'video' && 
-    (!selectedPlaylistId || m.playlistId === selectedPlaylistId) &&
-    (m.title?.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  const videos = useMemo(() => {
+    return filterVideosForPublicSection(
+      mediaVideos,
+      activeTab === 'videos' ? selectedPlaylistId : null,
+      publicVideoSections,
+      searchQuery
+    );
+  }, [mediaVideos, activeTab, selectedPlaylistId, publicVideoSections, searchQuery]);
 
-  const featuredPhoto = !selectedPlaylistId && photos.length > 0 
+  const featuredPhoto = !(activeTab === 'photos' && selectedPlaylistId) && photos.length > 0 
     ? (photos.find(p => p.isFeatured) || null) 
     : null;
 
@@ -463,6 +518,7 @@ export default function Library() {
     if (match) {
       selectedPhotoIdRef.current = String(match.id);
       setPhotoDragOffsetX(0);
+      setPhotoAlbumSlideIndex(0);
       setPhotoSlideDirection(1);
       setSelectedPhoto(match);
       trackPhotoView(match);
@@ -474,6 +530,19 @@ export default function Library() {
     if (!selectedPhoto) return null;
     return mediaPhotos.find((m) => m.id === selectedPhoto.id) || selectedPhoto;
   }, [selectedPhoto, mediaPhotos]);
+
+  const activePhotoImages = useMemo(
+    () => resolveMediaItemImages(activeSelectedPhoto),
+    [activeSelectedPhoto]
+  );
+
+  const isMultiPhotoAlbum = activePhotoImages.length > 1;
+  const safeAlbumSlideIndex = isMultiPhotoAlbum
+    ? Math.max(0, Math.min(photoAlbumSlideIndex, activePhotoImages.length - 1))
+    : 0;
+  const activeDisplayedPhotoUrl =
+    activePhotoImages[safeAlbumSlideIndex] ||
+    getMediaItemCoverImage(activeSelectedPhoto);
 
   const navigablePhotos = useMemo(() => {
     if (!activeSelectedPhoto) return photos;
@@ -487,16 +556,26 @@ export default function Library() {
     return navigablePhotos.findIndex((p) => p.id === activeSelectedPhoto.id);
   }, [activeSelectedPhoto, navigablePhotos]);
 
-  const hasMultiplePhotos = navigablePhotos.length > 1 && currentPhotoIndex >= 0;
+  const hasMultiplePhotos = isMultiPhotoAlbum || (navigablePhotos.length > 1 && currentPhotoIndex >= 0);
 
   const navigatePhoto = useCallback((step: 1 | -1) => {
+    if (isMultiPhotoAlbum) {
+      setPhotoDragOffsetX(0);
+      setPhotoSlideDirection(step);
+      setPhotoAlbumSlideIndex((prev) => {
+        const next = prev + step;
+        if (next < 0 || next >= activePhotoImages.length) return prev;
+        return next;
+      });
+      return;
+    }
     if (navigablePhotos.length <= 1 || currentPhotoIndex < 0) return;
     const nextIndex = (currentPhotoIndex + step + navigablePhotos.length) % navigablePhotos.length;
     const nextItem = navigablePhotos[nextIndex];
     if (nextItem) {
       handleOpenPhoto(nextItem, step);
     }
-  }, [navigablePhotos, currentPhotoIndex, handleOpenPhoto]);
+  }, [isMultiPhotoAlbum, activePhotoImages.length, navigablePhotos, currentPhotoIndex, handleOpenPhoto]);
 
   // Keyboard arrows & Escape support inside the photo viewer
   useEffect(() => {
@@ -516,22 +595,24 @@ export default function Library() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeSelectedPhoto, handleClosePhoto, navigatePhoto]);
 
-  // Preload adjacent photos & scroll active thumbnail into view
+  // Preload adjacent photos (single-photo mode only; multi-photo albums lazy-load beyond slide 1) & scroll active thumbnail into view
   useEffect(() => {
-    if (!activeSelectedPhoto || navigablePhotos.length <= 1 || currentPhotoIndex < 0) return;
+    if (!activeSelectedPhoto) return;
+    const activeThumb = photoThumbStripRef.current?.querySelector<HTMLElement>('[data-active-thumb="true"]');
+    activeThumb?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+    if (isMultiPhotoAlbum || navigablePhotos.length <= 1 || currentPhotoIndex < 0) return;
     const prevPhoto = navigablePhotos[(currentPhotoIndex - 1 + navigablePhotos.length) % navigablePhotos.length];
     const nextPhoto = navigablePhotos[(currentPhotoIndex + 1) % navigablePhotos.length];
     [prevPhoto, nextPhoto].forEach((item) => {
-      const src = item?.url || item?.thumbnailUrl || (item as any)?.imageUrl || (item as any)?.image;
+      const src = getMediaItemCoverImage(item);
       if (src) {
         const img = new Image();
         img.referrerPolicy = 'no-referrer';
         img.src = src;
       }
     });
-    const activeThumb = photoThumbStripRef.current?.querySelector<HTMLElement>('[data-active-thumb="true"]');
-    activeThumb?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  }, [activeSelectedPhoto?.id, currentPhotoIndex, navigablePhotos]);
+  }, [activeSelectedPhoto?.id, isMultiPhotoAlbum, safeAlbumSlideIndex, currentPhotoIndex, navigablePhotos]);
 
   const filteredSongs = effectiveSongs.filter(s => {
     const matchesSearch = (s.title?.toLowerCase().includes(searchQuery.toLowerCase()) || s.artist?.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -543,9 +624,6 @@ export default function Library() {
   const filteredBooks = effectiveBooks.filter(b => 
     (b.title?.toLowerCase().includes(searchQuery.toLowerCase()) || b.author?.toLowerCase().includes(searchQuery.toLowerCase()))
   );
-
-  const photoPlaylists = effectiveMediaPlaylists.filter(p => (p.type as string) === 'photo' || (p.type as string) === 'all');
-  const videoPlaylists = effectiveMediaPlaylists.filter(p => (p.type as string) === 'video' || (p.type as string) === 'all');
 
   const handlePlaySong = (song: any) => {
     if (currentSong?.id === song.id) {
@@ -646,8 +724,6 @@ export default function Library() {
   const verticalVideos = videos
     .filter(isVideoVertical)
     .sort((a, b) => (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0));
-
-  const landscapeVideos = videos.filter((v) => !isVideoVertical(v));
 
   const selectedVideoUrl = selectedVideo?.videoUrl || selectedVideo?.url;
   const selectedVideoEmbedUrl = getLibraryVideoEmbedUrl(selectedVideoUrl, selectedVideo?.source);
@@ -893,7 +969,7 @@ export default function Library() {
                               selectedPlaylistId === playlist.id ? 'bg-primary text-white shadow-md' : 'bg-white dark:bg-card-dark text-slate-600 dark:text-slate-300 border border-border-light dark:border-border-dark'
                             }`}
                           >
-                            <ImageIcon size={14} />
+                            {isJerseysPlaylist(playlist) ? <Shirt size={14} /> : <ImageIcon size={14} />}
                             <span>{playlist.title}</span>
                           </button>
                         ))}
@@ -913,7 +989,11 @@ export default function Library() {
 
 
                 {/* Featured Photo Hero Card */}
-                {featuredPhoto && (
+                {featuredPhoto && (() => {
+                  const featuredCover = getMediaItemCoverImage(featuredPhoto);
+                  const featuredCount = resolveMediaItemImages(featuredPhoto).length;
+                  const showFeaturedCount = shouldShowPhotoCountBadge(featuredPhoto);
+                  return (
                   <div className="space-y-3 mb-6">
                     <div className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white">
                       <Sparkles size={16} className="text-amber-500 fill-amber-500" />
@@ -924,7 +1004,7 @@ export default function Library() {
                       className="relative w-full aspect-[16/9] md:aspect-[21/9] max-h-[380px] rounded-xl overflow-hidden group shadow-sm border border-white/10 cursor-pointer bg-slate-900"
                     >
                       <img 
-                        src={getOptimizedImage(featuredPhoto.thumbnailUrl || featuredPhoto.url, 1000) || featuredPhoto.thumbnailUrl || featuredPhoto.url} 
+                        src={getOptimizedImage(featuredCover, 1000) || featuredCover} 
                         alt={featuredPhoto.title} 
                         className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" 
                         referrerPolicy="no-referrer" 
@@ -936,6 +1016,12 @@ export default function Library() {
                           <Sparkles size={12} className="fill-white" />
                           <span>صورة مميزة</span>
                         </div>
+                        {showFeaturedCount && (
+                          <div className="px-2.5 py-1 bg-black/75 backdrop-blur-md rounded-xl text-[12px] font-bold text-white shadow-md flex items-center gap-1 border border-white/15">
+                            <Layers size={12} />
+                            <span dir="ltr">{featuredCount}</span>
+                          </div>
+                        )}
                       </div>
 
                       <div className="absolute bottom-0 inset-x-0 p-6 flex flex-col justify-end z-10">
@@ -952,11 +1038,16 @@ export default function Library() {
                       </div>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {/* Photos Grid */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {photos.map((item) => (
+                  {photos.map((item) => {
+                    const coverUrl = getMediaItemCoverImage(item);
+                    const photoCount = resolveMediaItemImages(item).length;
+                    const showCountBadge = shouldShowPhotoCountBadge(item);
+                    return (
                     <motion.div 
                       key={item.id}
                       whileHover={{ y: -4 }}
@@ -964,7 +1055,7 @@ export default function Library() {
                       className="group relative h-64 rounded-xl overflow-hidden shadow-sm hover:shadow-sm transition-all cursor-pointer bg-slate-900 border border-border-light dark:border-border-dark"
                     >
                       <img 
-                        src={getOptimizedImage(item.thumbnailUrl || item.url || (item as any).imageUrl || (item as any).image, 500) || item.thumbnailUrl || item.url || (item as any).imageUrl || (item as any).image} 
+                        src={getOptimizedImage(coverUrl, 500) || coverUrl} 
                         alt={item.title}
                         className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
                         referrerPolicy="no-referrer" 
@@ -976,6 +1067,12 @@ export default function Library() {
                           <div className="px-2.5 py-1 bg-amber-500/90 backdrop-blur-md text-white text-[11px] font-bold rounded-lg flex items-center gap-1 shadow-md">
                             <Sparkles size={10} className="fill-white" />
                             <span>مميز</span>
+                          </div>
+                        )}
+                        {showCountBadge && (
+                          <div className="px-2.5 py-1 bg-black/75 backdrop-blur-md text-white text-[11px] font-bold rounded-lg flex items-center gap-1 shadow-md border border-white/15">
+                            <Layers size={11} />
+                            <span dir="ltr">{photoCount}</span>
                           </div>
                         )}
                         {(item as any).sectionName && (
@@ -997,7 +1094,7 @@ export default function Library() {
                           <Heart size={16} fill={isLikedByUser(item.likes, auth.currentUser?.uid) ? 'currentColor' : 'none'} />
                         </button>
                         <button 
-                          onClick={(e) => { e.stopPropagation(); handleDownload(item.thumbnailUrl || item.url, item.title); }}
+                          onClick={(e) => { e.stopPropagation(); handleDownload(coverUrl, item.title); }}
                           className="ds-control w-9 h-9 bg-white/20 backdrop-blur-md rounded-xl flex items-center justify-center text-white border border-white/20 hover:bg-slate-800 transition-all"
                         >
                           <Download size={16} />
@@ -1020,7 +1117,8 @@ export default function Library() {
                         <Maximize2 size={20} />
                       </div>
                     </motion.div>
-                  ))}
+                    );
+                  })}
 
                   {photos.length === 0 && (
                     <div className="ds-content-card col-span-full py-16 text-center bg-white dark:bg-card-dark rounded-xl border-2 border-dashed border-slate-200 dark:border-border-dark p-6">
@@ -1140,7 +1238,7 @@ export default function Library() {
                 )}
 
                 {/* Video Playlists / Summary Albums */}
-                {videoPlaylists.length > 0 && (
+                {publicVideoSections.length > 0 && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <h3 className="ds-content-heading text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-2">
@@ -1176,8 +1274,8 @@ export default function Library() {
                         >
                           <div className="relative aspect-[16/10] w-full bg-slate-900 overflow-hidden">
                             {(() => {
-                              const allVideoCover = effectiveMedia.find(m => m.type === 'video' && m.thumbnailUrl)?.thumbnailUrl;
-                              const allVideosCount = effectiveMedia.filter(m => m.type === 'video').length;
+                              const allVideoCover = mediaVideos.find(m => m.thumbnailUrl)?.thumbnailUrl;
+                              const allVideosCount = mediaVideos.length;
                               return (
                                 <>
                                   {allVideoCover ? (
@@ -1208,15 +1306,14 @@ export default function Library() {
                             })()}
                           </div>
                         </button>
-                        {videoPlaylists.map(playlist => {
-                          const playlistVideos = effectiveMedia.filter(m => m.type === 'video' && m.playlistId === playlist.id);
-                          const coverSrc = playlist.coverUrl?.trim() || playlistVideos.find(v => v.thumbnailUrl)?.thumbnailUrl || '';
-                          const isSelected = selectedPlaylistId === playlist.id;
+                        {publicVideoSections.map(section => {
+                          const coverSrc = section.coverUrl;
+                          const isSelected = selectedVideoSectionKey === section.key;
                           return (
                             <button
-                              key={playlist.id}
+                              key={section.key}
                               type="button"
-                              onClick={() => setSelectedPlaylistId(playlist.id)}
+                              onClick={() => setSelectedPlaylistId(section.key)}
                               className={`group relative w-36 sm:w-44 shrink-0 snap-start rounded-xl overflow-hidden text-right transition-all cursor-pointer border-2 ${
                                 isSelected ? 'border-primary ring-2 ring-primary/25 shadow-md' : 'border-border-light dark:border-border-dark opacity-90 hover:opacity-100 hover:border-primary/40'
                               }`}
@@ -1225,7 +1322,7 @@ export default function Library() {
                                 {coverSrc ? (
                                   <img
                                     src={getOptimizedImage(coverSrc, 450) || coverSrc}
-                                    alt={playlist.title}
+                                    alt={section.title}
                                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                     referrerPolicy="no-referrer"
                                   />
@@ -1236,7 +1333,7 @@ export default function Library() {
                                 )}
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/35 to-transparent" />
                                 <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/65 text-[10px] font-bold text-white/90">
-                                  {playlistVideos.length}
+                                  {section.count}
                                 </span>
                                 {isSelected && (
                                   <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-primary text-white text-[10px] font-bold shadow-sm">
@@ -1244,7 +1341,7 @@ export default function Library() {
                                   </span>
                                 )}
                                 <div className="absolute bottom-2 inset-x-2.5">
-                                  <span className="text-xs font-bold text-white line-clamp-1 drop-shadow-sm">{playlist.title}</span>
+                                  <span className="text-xs font-bold text-white line-clamp-1 drop-shadow-sm">{section.title}</span>
                                 </div>
                               </div>
                             </button>
@@ -1264,9 +1361,8 @@ export default function Library() {
                 )}
 
                 {/* Videos Grid */}
-                {(landscapeVideos.length > 0 || videos.length === 0) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {landscapeVideos.map((item) => (
+                  {videos.map((item) => (
                     <motion.div 
                       key={item.id}
                       whileHover={{ y: -5 }}
@@ -1278,7 +1374,7 @@ export default function Library() {
                           src={getOptimizedImage(item.thumbnailUrl, 600) || item.thumbnailUrl} 
                           alt={item.title} 
                           onLoad={(e) => recordThumbnailOrientation(item.thumbnailUrl, e.currentTarget)}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
+                          className={`w-full h-full transition-transform duration-700 group-hover:scale-105 ${isVideoVertical(item) ? 'object-contain' : 'object-cover'}`} 
                           referrerPolicy="no-referrer" 
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
@@ -1339,7 +1435,6 @@ export default function Library() {
                     </div>
                   )}
                 </div>
-                )}
               </motion.div>
             )}
 
@@ -1696,8 +1791,10 @@ export default function Library() {
                   <div className="flex items-center gap-2">
                     <h2 className="ds-content-heading text-base sm:text-lg md:text-xl font-bold leading-snug break-words line-clamp-1">{activeSelectedPhoto.title}</h2>
                     {hasMultiplePhotos && (
-                      <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-white/15 text-white/90 text-[11px] font-bold tabular-nums">
-                        {currentPhotoIndex + 1} / {navigablePhotos.length}
+                      <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-white/15 text-white/90 text-[11px] font-bold tabular-nums" dir="ltr">
+                        {isMultiPhotoAlbum
+                          ? `${safeAlbumSlideIndex + 1} / ${activePhotoImages.length}`
+                          : `${currentPhotoIndex + 1} / ${navigablePhotos.length}`}
                       </span>
                     )}
                   </div>
@@ -1718,7 +1815,7 @@ export default function Library() {
                     {getLikesCount(activeSelectedPhoto.likes)}
                   </button>
                   <button 
-                    onClick={() => handleDownload(activeSelectedPhoto.url || activeSelectedPhoto.thumbnailUrl, activeSelectedPhoto.title)}
+                    onClick={() => handleDownload(activeDisplayedPhotoUrl, activeSelectedPhoto.title)}
                     className="ds-control px-3 sm:px-4 py-2 bg-white/10 text-white rounded-xl font-bold text-xs flex items-center gap-2 hover:bg-white/20 transition-all"
                   >
                     <Download size={16} />
@@ -1739,6 +1836,7 @@ export default function Library() {
                   <>
                     <button
                       type="button"
+                      disabled={isMultiPhotoAlbum && safeAlbumSlideIndex <= 0}
                       onTouchStart={(e) => e.stopPropagation()}
                       onMouseDown={(e) => e.stopPropagation()}
                       onClick={(e) => {
@@ -1747,12 +1845,13 @@ export default function Library() {
                       }}
                       aria-label="الصورة السابقة"
                       title="الصورة السابقة"
-                      className="ds-control absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/70 hover:bg-primary text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-all active:scale-90"
+                      className="ds-control absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/70 hover:bg-primary text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-all active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <ChevronRight size={24} />
                     </button>
                     <button
                       type="button"
+                      disabled={isMultiPhotoAlbum && safeAlbumSlideIndex >= activePhotoImages.length - 1}
                       onTouchStart={(e) => e.stopPropagation()}
                       onMouseDown={(e) => e.stopPropagation()}
                       onClick={(e) => {
@@ -1761,7 +1860,7 @@ export default function Library() {
                       }}
                       aria-label="الصورة التالية"
                       title="الصورة التالية"
-                      className="ds-control absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/70 hover:bg-primary text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-all active:scale-90"
+                      className="ds-control absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-black/70 hover:bg-primary text-white border border-white/25 backdrop-blur-md flex items-center justify-center shadow-lg transition-all active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed"
                     >
                       <ChevronLeft size={24} />
                     </button>
@@ -1806,10 +1905,13 @@ export default function Library() {
                     const elapsed = Date.now() - start.time;
                     setPhotoDragOffsetX(0);
                     if (Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > 40 || (Math.abs(dx) > 20 && elapsed < 260))) {
-                      if (dx > 0) {
-                        navigatePhoto(1);
-                      } else {
-                        navigatePhoto(-1);
+                      const delta = isMultiPhotoAlbum
+                        ? resolveRtlSliderDelta(dx, 19)
+                        : dx > 0
+                          ? 1
+                          : -1;
+                      if (delta !== 0) {
+                        navigatePhoto(delta);
                       }
                     }
                   }}
@@ -1838,10 +1940,13 @@ export default function Library() {
                     const elapsed = Date.now() - start.time;
                     setPhotoDragOffsetX(0);
                     if (Math.abs(dx) > 40 || (Math.abs(dx) > 20 && elapsed < 260)) {
-                      if (dx > 0) {
-                        navigatePhoto(1);
-                      } else {
-                        navigatePhoto(-1);
+                      const delta = isMultiPhotoAlbum
+                        ? resolveRtlSliderDelta(dx, 19)
+                        : dx > 0
+                          ? 1
+                          : -1;
+                      if (delta !== 0) {
+                        navigatePhoto(delta);
                       }
                     }
                   }}
@@ -1857,7 +1962,7 @@ export default function Library() {
                 >
                   <AnimatePresence initial={false} custom={photoSlideDirection}>
                     <motion.div
-                      key={activeSelectedPhoto.id}
+                      key={isMultiPhotoAlbum ? `${activeSelectedPhoto.id}::${safeAlbumSlideIndex}` : activeSelectedPhoto.id}
                       custom={photoSlideDirection}
                       variants={{
                         enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? -90 : 90 }),
@@ -1875,8 +1980,9 @@ export default function Library() {
                         style={photoDragOffsetX !== 0 ? { transform: `translate3d(${photoDragOffsetX}px, 0, 0)` } : undefined}
                       >
                         <img 
-                          src={activeSelectedPhoto.url || activeSelectedPhoto.thumbnailUrl || (activeSelectedPhoto as any).imageUrl || (activeSelectedPhoto as any).image} 
-                          alt={activeSelectedPhoto.title} 
+                          src={activeDisplayedPhotoUrl} 
+                          alt={isMultiPhotoAlbum ? `${activeSelectedPhoto.title} - صورة ${safeAlbumSlideIndex + 1}` : activeSelectedPhoto.title} 
+                          loading={!isMultiPhotoAlbum || safeAlbumSlideIndex === 0 ? 'eager' : 'lazy'}
                           draggable={false}
                           className={`${
                             hasMultiplePhotos
@@ -1888,6 +1994,35 @@ export default function Library() {
                       </div>
                     </motion.div>
                   </AnimatePresence>
+
+                  {isMultiPhotoAlbum && (
+                    <div
+                      className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-sm z-20 max-w-[90%] overflow-x-auto no-scrollbar"
+                      role="tablist"
+                      aria-label="شرائح الألبوم"
+                    >
+                      {activePhotoImages.map((_, sIdx) => {
+                        const isActiveDot = safeAlbumSlideIndex === sIdx;
+                        return (
+                          <button
+                            key={sIdx}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActiveDot}
+                            aria-label={`صورة ${sIdx + 1}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPhotoSlideDirection(sIdx > safeAlbumSlideIndex ? 1 : -1);
+                              setPhotoAlbumSlideIndex(sIdx);
+                            }}
+                            className={`h-2 rounded-full transition-all shrink-0 ${
+                              isActiveDot ? 'w-6 bg-primary' : 'w-2 bg-white/50 hover:bg-white/80'
+                            }`}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1897,43 +2032,73 @@ export default function Library() {
                     ref={photoThumbStripRef}
                     className="flex items-center gap-2 overflow-x-auto no-scrollbar px-2.5 py-2 rounded-xl bg-white/5 border border-white/10 justify-start sm:justify-center"
                   >
-                    {navigablePhotos.map((photoItem, idx) => {
-                      const isActiveThumb = photoItem.id === activeSelectedPhoto.id;
-                      const thumbSrc =
-                        getOptimizedImage(
-                          photoItem.thumbnailUrl || photoItem.url || (photoItem as any).imageUrl || (photoItem as any).image,
-                          160
-                        ) ||
-                        photoItem.thumbnailUrl ||
-                        photoItem.url;
-                      return (
-                        <button
-                          key={photoItem.id}
-                          type="button"
-                          data-active-thumb={isActiveThumb ? 'true' : 'false'}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!isActiveThumb) {
-                              handleOpenPhoto(photoItem, idx > currentPhotoIndex ? 1 : -1);
-                            }
-                          }}
-                          aria-label={photoItem.title || `صورة ${idx + 1}`}
-                          className={`relative h-12 w-16 sm:h-14 sm:w-20 shrink-0 rounded-lg overflow-hidden border transition-all ${
-                            isActiveThumb
-                              ? 'border-primary ring-2 ring-primary opacity-100 scale-105'
-                              : 'border-white/15 opacity-55 hover:opacity-90'
-                          }`}
-                        >
-                          <img
-                            src={thumbSrc}
-                            alt=""
-                            draggable={false}
-                            className="w-full h-full object-cover"
-                            referrerPolicy="no-referrer"
-                          />
-                        </button>
-                      );
-                    })}
+                    {isMultiPhotoAlbum
+                      ? activePhotoImages.map((slideUrl, idx) => {
+                          const isActiveThumb = idx === safeAlbumSlideIndex;
+                          const thumbSrc = getOptimizedImage(slideUrl, 160) || slideUrl;
+                          return (
+                            <button
+                              key={`${slideUrl}-${idx}`}
+                              type="button"
+                              data-active-thumb={isActiveThumb ? 'true' : 'false'}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (!isActiveThumb) {
+                                  setPhotoSlideDirection(idx > safeAlbumSlideIndex ? 1 : -1);
+                                  setPhotoAlbumSlideIndex(idx);
+                                }
+                              }}
+                              aria-label={`${activeSelectedPhoto.title} - صورة ${idx + 1}`}
+                              className={`relative h-12 w-16 sm:h-14 sm:w-20 shrink-0 rounded-lg overflow-hidden border transition-all ${
+                                isActiveThumb
+                                  ? 'border-primary ring-2 ring-primary opacity-100 scale-105'
+                                  : 'border-white/15 opacity-55 hover:opacity-90'
+                              }`}
+                            >
+                              <img
+                                src={thumbSrc}
+                                alt=""
+                                loading="lazy"
+                                draggable={false}
+                                className="w-full h-full object-cover"
+                                referrerPolicy="no-referrer"
+                              />
+                            </button>
+                          );
+                        })
+                      : navigablePhotos.map((photoItem, idx) => {
+                          const isActiveThumb = photoItem.id === activeSelectedPhoto.id;
+                          const cover = getMediaItemCoverImage(photoItem);
+                          const thumbSrc = getOptimizedImage(cover, 160) || cover;
+                          return (
+                            <button
+                              key={photoItem.id}
+                              type="button"
+                              data-active-thumb={isActiveThumb ? 'true' : 'false'}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (!isActiveThumb) {
+                                  handleOpenPhoto(photoItem, idx > currentPhotoIndex ? 1 : -1);
+                                }
+                              }}
+                              aria-label={photoItem.title || `صورة ${idx + 1}`}
+                              className={`relative h-12 w-16 sm:h-14 sm:w-20 shrink-0 rounded-lg overflow-hidden border transition-all ${
+                                isActiveThumb
+                                  ? 'border-primary ring-2 ring-primary opacity-100 scale-105'
+                                  : 'border-white/15 opacity-55 hover:opacity-90'
+                              }`}
+                            >
+                              <img
+                                src={thumbSrc}
+                                alt=""
+                                loading="lazy"
+                                draggable={false}
+                                className="w-full h-full object-cover"
+                                referrerPolicy="no-referrer"
+                              />
+                            </button>
+                          );
+                        })}
                   </div>
                 </div>
               )}

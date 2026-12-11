@@ -32,6 +32,20 @@ window.addEventListener('appinstalled', () => {
 // iOS standalone PWAs run in an isolated WebKit storage context, so we explicitly verify
 // and register /sw.js on boot, load, and pageshow when missing.
 const registerAppServiceWorker = () => {
+  if (import.meta.env.DEV) {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+          for (const reg of registrations) {
+            void reg.unregister();
+          }
+        })
+        .catch(() => {});
+    }
+    return;
+  }
+
   registerSW({
     immediate: true,
     onOfflineReady() {

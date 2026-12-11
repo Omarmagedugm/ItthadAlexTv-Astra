@@ -12,12 +12,14 @@ import {
   Film,
   History as HistoryIcon,
   Image as ImageIcon,
+  Landmark,
   Layers,
   MapPin,
   Play,
   Rows3,
   Search,
   Shield,
+  Shirt,
   Sparkles,
   Star,
   Trophy,
@@ -49,12 +51,16 @@ import {
   pickOldestVisualCandidateUrls,
   resolveHistorySectionLabels,
   resolveHistoryVideoPlayback,
+  type HistoryArchiveCategoryFilter,
   type HistoryMediaFilter,
   type HistorySectionLabels,
   type HistoryTimelineEntry,
 } from '../lib/historyTimeline';
+import { ITTIHAD_JERSEYS_CATEGORY_TITLE, resolveRtlSliderDelta } from '../lib/mediaGallery';
+import MuseumHall from '../components/history/MuseumHall';
+import { MUSEUM_CATEGORY_TITLE, buildMuseumExhibits } from '../lib/museumExhibits';
 
-type PrimarySectionTab = 'timeline' | 'archive' | 'titles' | 'presidents' | 'stadiums';
+type PrimarySectionTab = 'timeline' | 'museum' | 'archive' | 'titles' | 'presidents' | 'stadiums';
 type TimelineLayoutMode = 'zigzag' | 'horizontal';
 
 interface LightboxItem {
@@ -223,15 +229,22 @@ function TimelineRevealCard({
 }
 
 function entryToLightboxItem(entry: HistoryTimelineEntry): LightboxItem {
+  const images =
+    Array.isArray(entry.images) && entry.images.length > 0
+      ? entry.images
+      : entry.imageUrl
+        ? [entry.imageUrl]
+        : [];
   return {
     uid: entry.uid,
     title: entry.title,
     description: entry.description,
     displayYear: entry.displayYear,
-    badgeLabel: entry.eraLabel,
+    badgeLabel: entry.archiveCategoryLabel || entry.eraLabel,
     kind: entry.kind,
-    imageUrl: entry.imageUrl,
-    mediaUrl: entry.mediaUrl,
+    imageUrl: images[0] || entry.imageUrl,
+    images,
+    mediaUrl: images[0] || entry.mediaUrl,
     videoUrl: entry.videoUrl,
     mediaSource: entry.mediaSource,
   };
@@ -360,6 +373,7 @@ export default function History() {
 
   const initialTabParam = searchParams.get('tab');
   const resolvedInitialTab: PrimarySectionTab =
+    initialTabParam === 'museum' ||
     initialTabParam === 'archive' ||
     initialTabParam === 'titles' ||
     initialTabParam === 'presidents' ||
@@ -370,6 +384,9 @@ export default function History() {
   const [activeTab, setActiveTab] = useState<PrimarySectionTab>(resolvedInitialTab);
   const [mediaFilter, setMediaFilter] = useState<HistoryMediaFilter>('all');
   const [archiveMediaFilter, setArchiveMediaFilter] = useState<HistoryMediaFilter>('all');
+  const [archiveCategoryFilter, setArchiveCategoryFilter] = useState<HistoryArchiveCategoryFilter>(() =>
+    searchParams.get('category') === 'jerseys' ? 'jerseys' : 'all'
+  );
   const [archiveSearchQuery, setArchiveSearchQuery] = useState('');
   const [presidentSearchQuery, setPresidentSearchQuery] = useState('');
   const [trophyFilter, setTrophyFilter] = useState<'all' | 'football' | 'basketball'>('all');
@@ -388,12 +405,15 @@ export default function History() {
     index: number;
   } | null>(null);
   const [lightboxSlideIndex, setLightboxSlideIndex] = useState(0);
+  const [lightboxSlideDragX, setLightboxSlideDragX] = useState(0);
 
   useEffect(() => {
     setLightboxSlideIndex(0);
+    setLightboxSlideDragX(0);
     const activeItem = lightboxState ? lightboxState.items[lightboxState.index] : null;
     const totalSlides = activeItem?.images?.length || 0;
-    if (totalSlides <= 1) return;
+    // Keep manual-only slide control for multi-photo gallery albums (e.g. jerseys)
+    if (activeItem?.kind !== 'president' || totalSlides <= 1) return;
     const timer = window.setInterval(() => {
       setLightboxSlideIndex((prev) => (prev + 1) % totalSlides);
     }, 3500);
@@ -410,12 +430,19 @@ export default function History() {
     const paramTab = searchParams.get('tab');
     if (
       paramTab === 'timeline' ||
+      paramTab === 'museum' ||
       paramTab === 'archive' ||
       paramTab === 'titles' ||
       paramTab === 'presidents' ||
       paramTab === 'stadiums'
     ) {
       setActiveTab(paramTab);
+    }
+    const categoryParam = searchParams.get('category');
+    if (categoryParam === 'jerseys') {
+      setArchiveCategoryFilter('jerseys');
+    } else if (categoryParam === 'history') {
+      setArchiveCategoryFilter('history');
     }
   }, [searchParams]);
 
@@ -521,11 +548,43 @@ export default function History() {
     [historyEvents]
   );
 
-  // Separate standalone section for "أرشيف الذاكرة والنجوم" (from `"تاريخ النادي"` playlist)
+  // Separate standalone section for "أرشيف الذاكرة والنجوم" & "تيشيرتات الاتحاد"
   const allArchiveEntries = useMemo(
     () => buildMemoryArchiveEntries(media || [], mediaPlaylists || []),
     [media, mediaPlaylists]
   );
+
+  // Interactive Museum Exhibits ("متحف الاتحاد")
+  const museumExhibits = useMemo(
+    () => buildMuseumExhibits(media || [], mediaPlaylists || []),
+    [media, mediaPlaylists]
+  );
+
+  const archiveCategoryCounts = useMemo(() => {
+    let historyCount = 0;
+    let jerseysCount = 0;
+    for (const entry of allArchiveEntries) {
+      if (entry.archiveCategory === 'jerseys') jerseysCount += 1;
+      else historyCount += 1;
+    }
+    return {
+      all: allArchiveEntries.length,
+      history: historyCount,
+      jerseys: jerseysCount,
+    };
+  }, [allArchiveEntries]);
+
+  const handleArchiveCategorySwitch = (nextCategory: HistoryArchiveCategoryFilter) => {
+    setArchiveCategoryFilter(nextCategory);
+    if (nextCategory === 'jerseys') {
+      setArchiveMediaFilter('all');
+      setSearchParams({ tab: 'archive', category: 'jerseys' }, { replace: true });
+    } else if (nextCategory === 'history') {
+      setSearchParams({ tab: 'archive', category: 'history' }, { replace: true });
+    } else {
+      setSearchParams({ tab: 'archive' }, { replace: true });
+    }
+  };
 
   const filteredArchiveEntries = useMemo(
     () =>
@@ -533,8 +592,9 @@ export default function History() {
         mediaFilter: archiveMediaFilter,
         eraFilter: 'all',
         searchQuery: archiveSearchQuery,
+        archiveCategoryFilter,
       }),
-    [allArchiveEntries, archiveMediaFilter, archiveSearchQuery]
+    [allArchiveEntries, archiveMediaFilter, archiveSearchQuery, archiveCategoryFilter]
   );
 
   // Club Presidents strictly from Firestore (`settings/club_presidents`),
@@ -790,11 +850,13 @@ export default function History() {
 
   const closeLightbox = useCallback(() => {
     setLightboxState(null);
+    setLightboxSlideDragX(0);
     setLightboxVideoFallback(false);
   }, []);
 
   const stepLightbox = useCallback((delta: number) => {
     setLightboxVideoFallback(false);
+    setLightboxSlideDragX(0);
     setLightboxState((prev) => {
       if (!prev || prev.items.length === 0) return prev;
       const nextIdx = prev.index + delta;
@@ -802,6 +864,37 @@ export default function History() {
       return { ...prev, index: nextIdx };
     });
   }, []);
+
+  const currentLightboxItem = lightboxState
+    ? lightboxState.items[lightboxState.index] || null
+    : null;
+
+  const currentLightboxSlides = useMemo(
+    () => (Array.isArray(currentLightboxItem?.images) ? currentLightboxItem.images.filter(Boolean) : []),
+    [currentLightboxItem]
+  );
+
+  const isMultiPhotoAlbum = Boolean(
+    currentLightboxItem &&
+      currentLightboxItem.kind === 'photo' &&
+      currentLightboxSlides.length > 1
+  );
+
+  const stepLightboxOrSlide = useCallback(
+    (delta: number) => {
+      if (isMultiPhotoAlbum) {
+        setLightboxSlideDragX(0);
+        setLightboxSlideIndex((prev) => {
+          const next = prev + delta;
+          if (next < 0 || next >= currentLightboxSlides.length) return prev;
+          return next;
+        });
+        return;
+      }
+      stepLightbox(delta);
+    },
+    [isMultiPhotoAlbum, currentLightboxSlides.length, stepLightbox]
+  );
 
   // Lightbox keyboard shortcuts & body scroll lock
   useEffect(() => {
@@ -814,12 +907,12 @@ export default function History() {
         e.preventDefault();
         closeLightbox();
       } else if (e.key === 'ArrowRight') {
-        // In RTL reading flow, right arrow goes back to previous item
+        // In RTL reading flow, right arrow goes back to previous slide/item
         e.preventDefault();
-        stepLightbox(-1);
+        stepLightboxOrSlide(-1);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        stepLightbox(1);
+        stepLightboxOrSlide(1);
       }
     };
 
@@ -828,11 +921,7 @@ export default function History() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [lightboxState, closeLightbox, stepLightbox]);
-
-  const currentLightboxItem = lightboxState
-    ? lightboxState.items[lightboxState.index] || null
-    : null;
+  }, [lightboxState, closeLightbox, stepLightboxOrSlide]);
 
   const currentVideoPlayback = useMemo(() => {
     if (!currentLightboxItem || !currentLightboxItem.videoUrl) {
@@ -890,6 +979,14 @@ export default function History() {
               >
                 <HistoryIcon size={17} aria-hidden="true" />
                 <span>{sectionLabels.timelineTabTitle}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleTabSwitch('museum')}
+                className="history-hero-museum-btn"
+              >
+                <Landmark size={16} aria-hidden="true" />
+                <span>{MUSEUM_CATEGORY_TITLE}</span>
               </button>
               <button
                 type="button"
@@ -958,8 +1055,8 @@ export default function History() {
         </section>
       )}
 
-      {/* 3. Separated 5-Section Switcher */}
-      <div className="history-tabs history-tabs-5" role="tablist" aria-label="أقسام تاريخ النادي">
+      {/* 3. Separated 6-Section Switcher */}
+      <div className="history-tabs history-tabs-6" role="tablist" aria-label="أقسام تاريخ النادي">
         <button
           type="button"
           role="tab"
@@ -973,6 +1070,23 @@ export default function History() {
           <span className="history-tab-copy">
             <strong>{sectionLabels.timelineTabTitle}</strong>
             <small>المعالم والأحداث التاريخية</small>
+          </span>
+          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'museum'}
+          onClick={() => handleTabSwitch('museum')}
+          className={`history-tab is-museum-tab ${activeTab === 'museum' ? 'is-active' : ''}`}
+        >
+          <span className="history-tab-icon">
+            <Landmark size={18} aria-hidden="true" />
+          </span>
+          <span className="history-tab-copy">
+            <strong>{MUSEUM_CATEGORY_TITLE}</strong>
+            <small>قاعة المقتنيات والتيشيرتات</small>
           </span>
           <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
         </button>
@@ -1045,6 +1159,11 @@ export default function History() {
           <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
         </button>
       </div>
+
+      {/* 3B. متحف الاتحاد (Al Ittihad Interactive Club Museum) */}
+      {activeTab === 'museum' && (
+        <MuseumHall exhibits={museumExhibits} reducedMotion={reducedMotion} />
+      )}
 
       {/* 4. Interactive Timeline Panel */}
       {activeTab === 'timeline' && (
@@ -1318,6 +1437,27 @@ export default function History() {
       {/* 4B. Separate Section: أرشيف الذاكرة والنجوم */}
       {activeTab === 'archive' && (
         <section className="history-panel history-archive-panel" aria-label={sectionLabels.archiveTabTitle}>
+          <button
+            type="button"
+            onClick={() => handleTabSwitch('museum')}
+            className="history-museum-banner-cta"
+          >
+            <div className="history-museum-banner-lead">
+              <span className="history-museum-banner-icon">
+                <Landmark size={22} aria-hidden="true" />
+              </span>
+              <div className="history-museum-banner-copy">
+                <small>تجربة عرض متحفي بإضاءة خاصة</small>
+                <strong>دخول قاعة «{MUSEUM_CATEGORY_TITLE}»</strong>
+                <p>استعرض قمصان الاتحاد والمقتنيات التاريخية مرتبة حسب الحقبة الزمنية مع بطاقة كل مقتنى.</p>
+              </div>
+            </div>
+            <span className="history-museum-banner-action">
+              <span>زيارة المتحف</span>
+              <ChevronLeft size={16} aria-hidden="true" />
+            </span>
+          </button>
+
           <div className="history-controls-bar">
             <div className="history-controls-top">
               <div>
@@ -1373,31 +1513,90 @@ export default function History() {
                 </label>
               </div>
             </div>
+
+            {/* Archive Categories (including تيشيرتات الاتحاد) */}
+            <div className="history-archive-categories" role="tablist" aria-label="تصنيفات معرض الصور">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={archiveCategoryFilter === 'all'}
+                onClick={() => handleArchiveCategorySwitch('all')}
+                className={`history-filter-pill ${archiveCategoryFilter === 'all' ? 'is-active' : ''}`}
+              >
+                <Layers size={14} aria-hidden="true" />
+                <span>الكل</span>
+                <span className="history-archive-cat-count" dir="ltr">
+                  {archiveCategoryCounts.all}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={archiveCategoryFilter === 'history'}
+                onClick={() => handleArchiveCategorySwitch('history')}
+                className={`history-filter-pill ${archiveCategoryFilter === 'history' ? 'is-active' : ''}`}
+              >
+                <ImageIcon size={14} aria-hidden="true" />
+                <span>{sectionLabels.archiveTabTitle}</span>
+                <span className="history-archive-cat-count" dir="ltr">
+                  {archiveCategoryCounts.history}
+                </span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={archiveCategoryFilter === 'jerseys'}
+                onClick={() => handleArchiveCategorySwitch('jerseys')}
+                className={`history-filter-pill ${archiveCategoryFilter === 'jerseys' ? 'is-active' : ''}`}
+              >
+                <Shirt size={14} aria-hidden="true" />
+                <span>{ITTIHAD_JERSEYS_CATEGORY_TITLE}</span>
+                {archiveCategoryCounts.jerseys > 0 && (
+                  <span className="history-archive-cat-count" dir="ltr">
+                    {archiveCategoryCounts.jerseys}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
 
           {filteredArchiveEntries.length === 0 ? (
             <div className="history-empty">
-              <ImageIcon aria-hidden="true" />
-              <h3>لا توجد عناصر مطابقة في {sectionLabels.archiveTabTitle}</h3>
-              <p>جرّب تغيير نوع المحتوى أو مسح كلمة البحث لعرض جميع الصور والفيديوهات التاريخية.</p>
-              {(archiveMediaFilter !== 'all' || archiveSearchQuery) && (
+              {archiveCategoryFilter === 'jerseys' ? (
+                <Shirt aria-hidden="true" />
+              ) : (
+                <ImageIcon aria-hidden="true" />
+              )}
+              <h3>
+                {archiveCategoryFilter === 'jerseys'
+                  ? `لا توجد عناصر في ${ITTIHAD_JERSEYS_CATEGORY_TITLE} بعد`
+                  : `لا توجد عناصر مطابقة في ${sectionLabels.archiveTabTitle}`}
+              </h3>
+              <p>
+                {archiveCategoryFilter === 'jerseys'
+                  ? 'ستظهر تيشيرتات نادي الاتحاد السكندري وألبوماتها هنا فور إضافتها من لوحة التحكم.'
+                  : 'جرّب تغيير نوع المحتوى أو مسح كلمة البحث لعرض جميع الصور والفيديوهات التاريخية.'}
+              </p>
+              {(archiveMediaFilter !== 'all' || archiveSearchQuery || archiveCategoryFilter !== 'all') && (
                 <button
                   type="button"
                   onClick={() => {
                     setArchiveMediaFilter('all');
                     setArchiveSearchQuery('');
+                    handleArchiveCategorySwitch('all');
                   }}
                   className="history-reset-btn"
                 >
-                  إعادة ضبط الفلاتر
+                  عرض جميع التصنيفات
                 </button>
               )}
             </div>
           ) : (
             <div className="history-archive-grid">
               {filteredArchiveEntries.map((entry, idx) => {
-                const thumbSrc = refreshedThumbs[entry.uid] || entry.imageUrl;
+                const thumbSrc = refreshedThumbs[entry.uid] || entry.images?.[0] || entry.imageUrl;
                 const hasValidThumb = Boolean(thumbSrc) && !brokenImages[entry.uid];
+                const photoCount = Array.isArray(entry.images) ? entry.images.length : 0;
                 return (
                   <TimelineRevealCard
                     key={entry.uid}
@@ -1425,6 +1624,15 @@ export default function History() {
                               <Play size={16} fill="currentColor" aria-hidden="true" />
                             </span>
                           )}
+                          {!entry.hasVideo && photoCount > 1 && (
+                            <span
+                              className="history-album-count-badge"
+                              aria-label={`${photoCount} صور`}
+                            >
+                              <Layers size={12} aria-hidden="true" />
+                              <span dir="ltr">{photoCount}</span>
+                            </span>
+                          )}
                           <span className="history-era-tag">{entry.displayYear}</span>
                         </div>
                       ) : entry.hasVideo ? (
@@ -1437,7 +1645,7 @@ export default function History() {
                       ) : (
                         <div className="history-milestone-banner">
                           <span className="history-milestone-year">{entry.displayYear}</span>
-                          <small>{sectionLabels.archiveTabTitle}</small>
+                          <small>{entry.archiveCategoryLabel || sectionLabels.archiveTabTitle}</small>
                         </div>
                       )}
 
@@ -1445,7 +1653,11 @@ export default function History() {
                         <div className="history-card-meta">
                           <span className="history-gold-year">{entry.displayYear}</span>
                           <span className={`history-type-chip is-${entry.kind}`}>
-                            {entry.hasVideo ? 'فيديو' : 'صورة'}
+                            {entry.hasVideo
+                              ? 'فيديو'
+                              : entry.archiveCategory === 'jerseys'
+                                ? ITTIHAD_JERSEYS_CATEGORY_TITLE
+                                : 'صورة'}
                           </span>
                         </div>
                         <h3>{entry.title}</h3>
@@ -1796,7 +2008,7 @@ export default function History() {
         </section>
       )}
 
-      {/* 7. Fullscreen Lightbox Modal with Prev/Next & Mobile Touch Swipe */}
+      {/* 7. Fullscreen Lightbox Modal & Multi-Photo RTL Slider */}
       {lightboxState &&
         currentLightboxItem &&
         createPortal(
@@ -1805,180 +2017,215 @@ export default function History() {
             aria-modal="true"
             aria-labelledby="history-lightbox-title"
             className="history-lightbox-backdrop"
-          onClick={closeLightbox}
-          onTouchStart={(e) => {
-            if (e.touches.length === 1) {
-              touchStartRef.current = {
-                x: e.touches[0].clientX,
-                y: e.touches[0].clientY,
-              };
-            }
-          }}
-          onTouchEnd={(e) => {
-            const start = touchStartRef.current;
-            touchStartRef.current = null;
-            if (!start || e.changedTouches.length === 0) return;
-            const dx = e.changedTouches[0].clientX - start.x;
-            const dy = e.changedTouches[0].clientY - start.y;
-            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
-              // Swipe left -> next, swipe right -> prev (matching RTL timeline progression)
-              stepLightbox(dx < 0 ? 1 : -1);
-            }
-          }}
-        >
-          <div
-            className={`history-lightbox-shell${currentLightboxItem.kind === 'president' ? ' is-president' : ''}`}
-            onClick={(e) => e.stopPropagation()}
+            onClick={closeLightbox}
+            onTouchStart={(e) => {
+              if (e.touches.length === 1) {
+                touchStartRef.current = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }
+            }}
+            onTouchMove={(e) => {
+              const start = touchStartRef.current;
+              if (!start || !isMultiPhotoAlbum || e.touches.length !== 1) return;
+              const dx = e.touches[0].clientX - start.x;
+              const dy = e.touches[0].clientY - start.y;
+              if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+                setLightboxSlideDragX(Math.max(-140, Math.min(140, dx)));
+              }
+            }}
+            onTouchEnd={(e) => {
+              const start = touchStartRef.current;
+              touchStartRef.current = null;
+              setLightboxSlideDragX(0);
+              if (!start || e.changedTouches.length === 0) return;
+              const dx = e.changedTouches[0].clientX - start.x;
+              const dy = e.changedTouches[0].clientY - start.y;
+              if (Math.abs(dx) > Math.abs(dy)) {
+                const delta = resolveRtlSliderDelta(dx, 42);
+                if (delta !== 0) {
+                  stepLightboxOrSlide(delta);
+                }
+              }
+            }}
+            onTouchCancel={() => {
+              touchStartRef.current = null;
+              setLightboxSlideDragX(0);
+            }}
           >
-            {/* Header Bar */}
-            <header className="history-lightbox-header">
-              <div className="history-lightbox-badges">
-                <span className="history-lightbox-year">{currentLightboxItem.displayYear}</span>
-                <span className="history-lightbox-era">{currentLightboxItem.badgeLabel}</span>
-                <span className="history-lightbox-counter" dir="ltr">
-                  {lightboxState.index + 1} / {lightboxState.items.length}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={closeLightbox}
-                className="history-lightbox-close"
-                aria-label="إغلاق العرض"
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            </header>
+            <div
+              className={`history-lightbox-shell${currentLightboxItem.kind === 'president' ? ' is-president' : ''}${currentLightboxItem.kind === 'photo' ? ' is-photo-album' : ''}`}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header Bar */}
+              <header className="history-lightbox-header">
+                <div className="history-lightbox-badges">
+                  <span className="history-lightbox-year">{currentLightboxItem.displayYear}</span>
+                  <span className="history-lightbox-era">{currentLightboxItem.badgeLabel}</span>
+                  <span className="history-lightbox-counter" dir="ltr">
+                    {isMultiPhotoAlbum
+                      ? `${(lightboxSlideIndex % currentLightboxSlides.length) + 1} / ${currentLightboxSlides.length}`
+                      : `${lightboxState.index + 1} / ${lightboxState.items.length}`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={closeLightbox}
+                  className="history-lightbox-close"
+                  aria-label="إغلاق العرض"
+                >
+                  <X size={20} aria-hidden="true" />
+                </button>
+              </header>
 
-            {/* Media / Visual Stage */}
-            <div className="history-lightbox-stage">
-              <button
-                type="button"
-                onClick={() => stepLightbox(-1)}
-                disabled={lightboxState.index <= 0}
-                className="history-lightbox-nav is-prev"
-                aria-label="العنصر السابق"
-              >
-                <ChevronRight size={24} aria-hidden="true" />
-              </button>
+              {/* Media / Visual Stage */}
+              <div className="history-lightbox-stage">
+                <button
+                  type="button"
+                  onClick={() => stepLightboxOrSlide(-1)}
+                  disabled={
+                    isMultiPhotoAlbum
+                      ? lightboxSlideIndex <= 0
+                      : lightboxState.index <= 0
+                  }
+                  className="history-lightbox-nav is-prev"
+                  aria-label={isMultiPhotoAlbum ? 'الصورة السابقة' : 'العنصر السابق'}
+                >
+                  <ChevronRight size={24} aria-hidden="true" />
+                </button>
 
-              <div className="history-lightbox-media">
-                {currentLightboxItem.kind === 'video' &&
-                currentVideoPlayback &&
-                !lightboxVideoFallback ? (
-                  currentVideoPlayback.mode === 'iframe' ? (
-                    <div className="history-lightbox-video-box">
-                      <iframe
+                <div className="history-lightbox-media">
+                  {currentLightboxItem.kind === 'video' &&
+                  currentVideoPlayback &&
+                  !lightboxVideoFallback ? (
+                    currentVideoPlayback.mode === 'iframe' ? (
+                      <div className="history-lightbox-video-box">
+                        <iframe
+                          src={currentVideoPlayback.src}
+                          title={currentLightboxItem.title}
+                          allow="autoplay; encrypted-media; picture-in-picture"
+                          allowFullScreen
+                          onError={() => setLightboxVideoFallback(true)}
+                        />
+                      </div>
+                    ) : currentVideoPlayback.mode === 'video' ? (
+                      <video
+                        key={currentLightboxItem.uid}
                         src={currentVideoPlayback.src}
-                        title={currentLightboxItem.title}
-                        allow="autoplay; encrypted-media; picture-in-picture"
-                        allowFullScreen
+                        poster={currentLightboxItem.imageUrl || undefined}
+                        controls
+                        autoPlay
+                        playsInline
+                        className="history-lightbox-video-el"
                         onError={() => setLightboxVideoFallback(true)}
                       />
-                    </div>
-                  ) : currentVideoPlayback.mode === 'video' ? (
-                    <video
-                      key={currentLightboxItem.uid}
-                      src={currentVideoPlayback.src}
-                      poster={currentLightboxItem.imageUrl || undefined}
-                      controls
-                      autoPlay
-                      playsInline
-                      className="history-lightbox-video-el"
-                      onError={() => setLightboxVideoFallback(true)}
-                    />
-                  ) : null
-                ) : currentLightboxItem.images && currentLightboxItem.images.length > 1 ? (
-                  <div className="relative w-full h-full flex items-center justify-center">
-                    {(() => {
-                      const slides = currentLightboxItem.images!;
-                      const safeIdx = lightboxSlideIndex % slides.length;
-                      const slideSrc = slides[safeIdx] || currentLightboxItem.imageUrl;
-                      const slideKey = `lb:${currentLightboxItem.uid}:slide:${safeIdx}`;
-                      return !brokenImages[slideKey] ? (
-                        <img
-                          key={slideKey}
-                          src={getOptimizedImage(slideSrc, 1400)}
-                          alt={`${currentLightboxItem.title} - صورة ${safeIdx + 1}`}
-                          className="history-lightbox-img transition-opacity duration-300"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          onError={() =>
-                            setBrokenImages((prev) => ({
-                              ...prev,
-                              [slideKey]: true,
-                            }))
-                          }
-                        />
-                      ) : (
-                        <div className="history-lightbox-landmark-card">
-                          <span>{currentLightboxItem.displayYear}</span>
-                          <small>{currentLightboxItem.badgeLabel}</small>
-                        </div>
-                      );
-                    })()}
+                    ) : null
+                  ) : currentLightboxSlides.length > 1 ? (
                     <div
-                      className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-sm z-10"
-                      role="tablist"
-                      aria-label="صور رئيس النادي"
+                      className="relative w-full h-full flex items-center justify-center transition-transform duration-100 ease-out"
+                      style={
+                        lightboxSlideDragX !== 0
+                          ? { transform: `translate3d(${lightboxSlideDragX}px, 0, 0)` }
+                          : undefined
+                      }
                     >
-                      {currentLightboxItem.images.map((_, sIdx) => {
-                        const isActive = (lightboxSlideIndex % currentLightboxItem.images!.length) === sIdx;
-                        return (
-                          <button
-                            key={sIdx}
-                            type="button"
-                            role="tab"
-                            aria-selected={isActive}
-                            aria-label={`صورة ${sIdx + 1}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setLightboxSlideIndex(sIdx);
-                            }}
-                            className={`h-2 rounded-full transition-all ${
-                              isActive ? 'w-6 bg-emerald-400' : 'w-2 bg-white/50 hover:bg-white/80'
-                            }`}
+                      {(() => {
+                        const safeIdx = Math.max(0, Math.min(lightboxSlideIndex, currentLightboxSlides.length - 1));
+                        const slideSrc = currentLightboxSlides[safeIdx] || currentLightboxItem.imageUrl;
+                        const slideKey = `lb:${currentLightboxItem.uid}:slide:${safeIdx}`;
+                        return !brokenImages[slideKey] ? (
+                          <img
+                            key={slideKey}
+                            src={getOptimizedImage(slideSrc, 1400)}
+                            alt={`${currentLightboxItem.title} - صورة ${safeIdx + 1}`}
+                            className="history-lightbox-img transition-opacity duration-300"
+                            loading={safeIdx === 0 ? 'eager' : 'lazy'}
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            draggable={false}
+                            onError={() =>
+                              setBrokenImages((prev) => ({
+                                ...prev,
+                                [slideKey]: true,
+                              }))
+                            }
                           />
+                        ) : (
+                          <div className="history-lightbox-landmark-card">
+                            <span>{currentLightboxItem.displayYear}</span>
+                            <small>{currentLightboxItem.badgeLabel}</small>
+                          </div>
                         );
-                      })}
+                      })()}
+                      <div
+                        className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/65 backdrop-blur-sm z-10 max-w-[90%] overflow-x-auto no-scrollbar"
+                        role="tablist"
+                        aria-label="صور العنصر"
+                      >
+                        {currentLightboxSlides.map((_, sIdx) => {
+                          const safeIdx = Math.max(0, Math.min(lightboxSlideIndex, currentLightboxSlides.length - 1));
+                          const isActive = safeIdx === sIdx;
+                          return (
+                            <button
+                              key={sIdx}
+                              type="button"
+                              role="tab"
+                              aria-selected={isActive}
+                              aria-label={`صورة ${sIdx + 1}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setLightboxSlideIndex(sIdx);
+                              }}
+                              className={`h-2 rounded-full transition-all shrink-0 ${
+                                isActive ? 'w-6 bg-emerald-400' : 'w-2 bg-white/50 hover:bg-white/80'
+                              }`}
+                            />
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ) : currentLightboxItem.imageUrl &&
-                  !brokenImages[`lb:${currentLightboxItem.uid}`] ? (
-                  <img
-                    key={currentLightboxItem.uid}
-                    src={getOptimizedImage(
-                      currentLightboxItem.mediaUrl || currentLightboxItem.imageUrl,
-                      1400
-                    )}
-                    alt={currentLightboxItem.title}
-                    className="history-lightbox-img"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setBrokenImages((prev) => ({
-                        ...prev,
-                        [`lb:${currentLightboxItem.uid}`]: true,
-                      }))
-                    }
-                  />
-                ) : (
-                  <div className="history-lightbox-landmark-card">
-                    <span>{currentLightboxItem.displayYear}</span>
-                    <small>{currentLightboxItem.badgeLabel}</small>
-                  </div>
-                )}
-              </div>
+                  ) : currentLightboxItem.imageUrl &&
+                    !brokenImages[`lb:${currentLightboxItem.uid}`] ? (
+                    <img
+                      key={currentLightboxItem.uid}
+                      src={getOptimizedImage(
+                        currentLightboxItem.mediaUrl || currentLightboxItem.imageUrl,
+                        1400
+                      )}
+                      alt={currentLightboxItem.title}
+                      className="history-lightbox-img"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setBrokenImages((prev) => ({
+                          ...prev,
+                          [`lb:${currentLightboxItem.uid}`]: true,
+                        }))
+                      }
+                    />
+                  ) : (
+                    <div className="history-lightbox-landmark-card">
+                      <span>{currentLightboxItem.displayYear}</span>
+                      <small>{currentLightboxItem.badgeLabel}</small>
+                    </div>
+                  )}
+                </div>
 
-              <button
-                type="button"
-                onClick={() => stepLightbox(1)}
-                disabled={lightboxState.index >= lightboxState.items.length - 1}
-                className="history-lightbox-nav is-next"
-                aria-label="العنصر التالي"
-              >
-                <ChevronLeft size={24} aria-hidden="true" />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => stepLightboxOrSlide(1)}
+                  disabled={
+                    isMultiPhotoAlbum
+                      ? lightboxSlideIndex >= currentLightboxSlides.length - 1
+                      : lightboxState.index >= lightboxState.items.length - 1
+                  }
+                  className="history-lightbox-nav is-next"
+                  aria-label={isMultiPhotoAlbum ? 'الصورة التالية' : 'العنصر التالي'}
+                >
+                  <ChevronLeft size={24} aria-hidden="true" />
+                </button>
+              </div>
 
             {/* Caption & Full Details */}
             <footer className="history-lightbox-caption">
@@ -2054,16 +2301,24 @@ export default function History() {
                 <div className="history-lightbox-mobile-nav">
                   <button
                     type="button"
-                    onClick={() => stepLightbox(-1)}
-                    disabled={lightboxState.index <= 0}
+                    onClick={() => stepLightboxOrSlide(-1)}
+                    disabled={
+                      isMultiPhotoAlbum
+                        ? lightboxSlideIndex <= 0
+                        : lightboxState.index <= 0
+                    }
                   >
                     <ChevronRight size={17} aria-hidden="true" />
                     <span>السابق</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => stepLightbox(1)}
-                    disabled={lightboxState.index >= lightboxState.items.length - 1}
+                    onClick={() => stepLightboxOrSlide(1)}
+                    disabled={
+                      isMultiPhotoAlbum
+                        ? lightboxSlideIndex >= currentLightboxSlides.length - 1
+                        : lightboxState.index >= lightboxState.items.length - 1
+                    }
                   >
                     <span>التالي</span>
                     <ChevronLeft size={17} aria-hidden="true" />

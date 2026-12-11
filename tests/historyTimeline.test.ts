@@ -216,7 +216,54 @@ test('buildMemoryArchiveEntries keeps archive separate from founding timeline an
     ['m1', 'm2']
   );
   assert.equal(archive[0].hasPhoto, true);
+  assert.deepEqual(archive[0].images, ['/1926.jpg']);
+  assert.equal(archive[0].archiveCategory, 'history');
   assert.equal(archive[1].hasVideo, true);
+
+  // Adding a multi-photo jersey item places it under «تيشيرتات الاتحاد» with ordered images
+  const mediaWithJersey: MediaItem[] = [
+    ...media,
+    {
+      id: 'm_jersey_1',
+      title: 'تيشيرت الاتحاد موسم 1995',
+      type: 'photo',
+      url: '/jersey-front.webp',
+      thumbnailUrl: '/jersey-front.webp',
+      images: ['/jersey-front.webp', '/jersey-back.webp', '/jersey-detail.webp'],
+      source: 'upload',
+      date: '2026-12-10T10:00:00Z',
+      likes: [],
+      playlistId: 'pl_ittihad_jerseys',
+    },
+  ];
+  const combinedArchive = buildMemoryArchiveEntries(mediaWithJersey, [
+    ...playlists,
+    { id: 'pl_ittihad_jerseys', title: 'تيشيرتات الاتحاد', type: 'photo', createdAt: '' },
+  ]);
+  assert.equal(combinedArchive.length, 3);
+
+  const jerseysOnly = filterHistoryEntries(combinedArchive, {
+    mediaFilter: 'all',
+    eraFilter: 'all',
+    searchQuery: '',
+    archiveCategoryFilter: 'jerseys',
+  });
+  assert.equal(jerseysOnly.length, 1);
+  assert.equal(jerseysOnly[0].sourceId, 'm_jersey_1');
+  assert.deepEqual(jerseysOnly[0].images, [
+    '/jersey-front.webp',
+    '/jersey-back.webp',
+    '/jersey-detail.webp',
+  ]);
+  assert.equal(jerseysOnly[0].archiveCategoryLabel, 'تيشيرتات الاتحاد');
+
+  const historyOnly = filterHistoryEntries(combinedArchive, {
+    mediaFilter: 'all',
+    eraFilter: 'all',
+    searchQuery: '',
+    archiveCategoryFilter: 'history',
+  });
+  assert.equal(historyOnly.length, 2);
 });
 
 test('dedupeClubTitles removes duplicate titles within same category keeping highest count', () => {

@@ -21,6 +21,23 @@ import {
   getClubTitleDedupeKey,
   type HistorySectionLabels,
 } from '../lib/historyTimeline';
+import {
+  ITTIHAD_JERSEYS_CATEGORY_TITLE,
+  ITTIHAD_JERSEYS_PLAYLIST_ID,
+  isJerseysPlaylist,
+  mergePhotoPlaylistsWithJerseys,
+  resolveMediaItemImages,
+} from '../lib/mediaGallery';
+import {
+  MUSEUM_CATEGORY_TITLE,
+  MUSEUM_ERAS,
+  MUSEUM_PLAYLIST_ID,
+  getMuseumEraLabel,
+  isMuseumPlaylist,
+  mergePlaylistsWithMuseum,
+  normalizeMuseumEra,
+} from '../lib/museumExhibits';
+import MultiImageManager from '../components/admin/MultiImageManager';
 import { 
   collection, 
   getDocs,
@@ -119,6 +136,7 @@ import {
   Code,
   PenTool,
   Crown,
+  Landmark,
   User
 } from 'lucide-react';
 import { parseLiveStreamUrl, isYouTubeUrl, isFacebookUrl, isEmbedCode, getYouTubeThumbnail, fetchVideoThumbnail } from '../lib/videoUtils';
@@ -819,7 +837,12 @@ export default function Admin() {
   const searchRef = useRef<HTMLDivElement>(null);
 
   const [fetchingThumbnail, setFetchingThumbnail] = useState(false);
+  const [mediaMultiUploading, setMediaMultiUploading] = useState(false);
   const [thumbnailAutoStatus, setThumbnailAutoStatus] = useState<'' | 'loading' | 'success' | 'error'>('');
+  const mediaPlaylistOptions = useMemo(
+    () => mergePlaylistsWithMuseum(mergePhotoPlaylistsWithJerseys(mediaPlaylists)),
+    [mediaPlaylists]
+  );
   const lastAutoThumbRef = useRef<string>('');
   const thumbAbortRef = useRef<AbortController | null>(null);
   const thumbDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -998,12 +1021,27 @@ export default function Admin() {
         extraData = { selectedMediaIds };
       } else {
         const vUrl = item.url || item.videoUrl || '';
+        const itemType = item.type || 'video';
         const src = item.source || (isYouTubeUrl(vUrl) ? 'youtube' : isFacebookUrl(vUrl) ? 'facebook' : 'upload');
+        const resolvedImages = itemType === 'photo' ? resolveMediaItemImages(item) : [];
         extraData = {
-          type: item.type || 'video',
+          type: itemType,
           source: src,
-          url: vUrl,
-          videoUrl: vUrl
+          url: itemType === 'photo' ? (resolvedImages[0] || vUrl) : vUrl,
+          videoUrl: itemType === 'photo' ? '' : vUrl,
+          images: resolvedImages,
+          ...(itemType === 'photo'
+            ? {
+                era: normalizeMuseumEra(item.era),
+                season: item.season || '',
+                story: item.story || item.description || '',
+                isMuseumExhibit: Boolean(
+                  item.isMuseumExhibit ||
+                    isMuseumPlaylist({ id: item.playlistId }) ||
+                    isJerseysPlaylist({ id: item.playlistId })
+                ),
+              }
+            : {}),
         };
       }
     } else if (activeTab === 'music') {
@@ -1460,6 +1498,10 @@ export default function Admin() {
   };
 
   const handleAdd = async () => {
+    if (uploading || mediaMultiUploading) {
+      toast.error('يرجى انتظار اكتمال رفع الصور والملفات أولاً');
+      return;
+    }
     setLoading(true);
     const cleanPayload = (obj: any) => JSON.parse(JSON.stringify(obj));
     try {
@@ -1528,30 +1570,88 @@ export default function Admin() {
             }
           }
         } else {
-          const videoUrlValue = formData.url || '';
-          const detectedSource = isYouTubeUrl(videoUrlValue)
-            ? 'youtube'
-            : isFacebookUrl(videoUrlValue)
-              ? 'facebook'
-              : (formData.source || 'upload');
-          const autoYoutubeThumb = (formData.type || 'video') === 'video' && isYouTubeUrl(videoUrlValue)
-            ? getYouTubeThumbnail(videoUrlValue)
+          const itemType = formData.type || 'video';
+          const orderedImages = itemType === 'photo' ? resolveMediaItemImages(formData) : [];
+          const primaryUrl = itemType === 'photo'
+            ? (orderedImages[0] || formData.url || '')
+            : (formData.url || '');
+          const detectedSource = itemType === 'photo'
+            ? 'upload'
+            : isYouTubeUrl(primaryUrl)
+              ? 'youtube'
+              : isFacebookUrl(primaryUrl)
+                ? 'facebook'
+                : (formData.source || 'upload');
+          const autoYoutubeThumb = itemType === 'video' && isYouTubeUrl(primaryUrl)
+            ? getYouTubeThumbnail(primaryUrl)
             : '';
 
-          const payload = {
-            title: formData.title || 'فيديو جديد',
-            type: formData.type || 'video',
+          const resolvedThumbnailUrl = itemType === 'photo'
+            ? (orderedImages[0] || formData.thumbnailUrl || primaryUrl || DEFAULT_VIDEO_PLACEHOLDER)
+            : (formData.thumbnailUrl || autoYoutubeThumb || DEFAULT_VIDEO_PLACEHOLDER);
+
+          const selectedPlaylistId = formData.playlistId || '';
+          if (
+            selectedPlaylistId === ITTIHAD_JERSEYS_PLAYLIST_ID &&
+            !mediaPlaylists.some((p) => p.id === ITTIHAD_JERSEYS_PLAYLIST_ID)
+          ) {
+            await setDoc(
+              doc(db, 'media_playlists', ITTIHAD_JERSEYS_PLAYLIST_ID),
+              cleanPayload({
+                title: ITTIHAD_JERSEYS_CATEGORY_TITLE,
+                description: 'ألبوم تيشيرتات نادي الاتحاد السكندري عبر التاريخ',
+                coverUrl: resolvedThumbnailUrl !== DEFAULT_VIDEO_PLACEHOLDER ? resolvedThumbnailUrl : '',
+                type: 'photo',
+                createdAt: new Date().toISOString(),
+              }),
+              { merge: true }
+            );
+          } else if (
+            selectedPlaylistId === MUSEUM_PLAYLIST_ID &&
+            !mediaPlaylists.some((p) => p.id === MUSEUM_PLAYLIST_ID)
+          ) {
+            await setDoc(
+              doc(db, 'media_playlists', MUSEUM_PLAYLIST_ID),
+              cleanPayload({
+                title: MUSEUM_CATEGORY_TITLE,
+                description: 'مقتنيات وتيشيرتات نادي الاتحاد السكندري عبر العصور',
+                coverUrl: resolvedThumbnailUrl !== DEFAULT_VIDEO_PLACEHOLDER ? resolvedThumbnailUrl : '',
+                type: 'photo',
+                createdAt: new Date().toISOString(),
+              }),
+              { merge: true }
+            );
+          }
+
+          const payload: Record<string, unknown> = {
+            title: formData.title || (itemType === 'photo' ? 'صورة جديدة' : 'فيديو جديد'),
+            type: itemType,
             source: detectedSource,
-            url: videoUrlValue,
-            videoUrl: (formData.type || 'video') === 'video' ? videoUrlValue : '',
-            thumbnailUrl: formData.thumbnailUrl || autoYoutubeThumb || ((formData.type || 'video') === 'video' ? DEFAULT_VIDEO_PLACEHOLDER : (videoUrlValue || DEFAULT_VIDEO_PLACEHOLDER)),
+            url: primaryUrl,
+            videoUrl: itemType === 'video' ? primaryUrl : '',
+            thumbnailUrl: resolvedThumbnailUrl,
             date: isEditing ? (formData.date || new Date().toISOString()) : new Date().toISOString(),
             duration: formData.duration || '',
             views: formData.views || '0',
             likes: isEditing ? (formData.likes || []) : [],
-            playlistId: formData.playlistId || '',
-            isFeatured: formData.isFeatured ?? false
+            playlistId: selectedPlaylistId,
+            isFeatured: formData.isFeatured ?? false,
           };
+          if (itemType === 'photo') {
+            const cleanStory = String(formData.story || '').trim();
+            payload.images = orderedImages;
+            payload.era = normalizeMuseumEra(formData.era);
+            payload.season = String(formData.season || '').trim();
+            payload.story = cleanStory;
+            payload.description = cleanStory;
+            payload.isMuseumExhibit =
+              typeof formData.isMuseumExhibit === 'boolean'
+                ? formData.isMuseumExhibit
+                : Boolean(
+                    isMuseumPlaylist({ id: selectedPlaylistId }) ||
+                      isJerseysPlaylist({ id: selectedPlaylistId })
+                  );
+          }
 
           if (isEditing && editingId) {
             await updateDoc(doc(db, 'media', editingId), cleanPayload(payload));
@@ -2967,7 +3067,7 @@ export default function Admin() {
     } else if (activeTab === 'polls') {
       initialData = { options: ['', ''], active: true };
     } else if (activeTab === 'media') {
-      initialData = { type: 'video', source: 'youtube', url: '', videoUrl: '', date: new Date().toISOString() };
+      initialData = { type: 'video', source: 'youtube', url: '', videoUrl: '', images: [], date: new Date().toISOString() };
     } else if (activeTab === 'music') {
       if (musicSubTab === 'songs') {
         initialData = { title: '', artist: 'نادي الاتحاد السكندري', category: 'chant', audioUrl: '', coverUrl: '', duration: '03:30', albumId: '', hidden: false };
@@ -4187,6 +4287,32 @@ export default function Admin() {
 
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
+                    type="button"
+                    onClick={() => {
+                      setMediaSubTab('items');
+                      setIsEditing(false);
+                      setEditingId(null);
+                      setBaseData(null);
+                      lastAutoThumbRef.current = '';
+                      setThumbnailAutoStatus('');
+                      setFormData({
+                        type: 'photo',
+                        source: 'upload',
+                        playlistId: MUSEUM_PLAYLIST_ID,
+                        images: [],
+                        era: '',
+                        season: '',
+                        story: '',
+                        isMuseumExhibit: true,
+                      });
+                      setShowModal(true);
+                    }}
+                    className="ds-control flex items-center gap-1.5 px-3.5 py-2 bg-[#0B3D2E] hover:bg-[#082d22] text-[#F4D87F] border border-amber-400/40 rounded-xl text-xs font-bold transition-all shadow-sm"
+                  >
+                    <Landmark size={14} />
+                    <span>+ إضافة مقتنى لمتحف الاتحاد</span>
+                  </button>
+                  <button
                     onClick={() => setIsCsvVideosImporterOpen(true)}
                     className="ds-control flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-emerald-600/20"
                   >
@@ -4223,6 +4349,24 @@ export default function Admin() {
                             <span className="text-[12px] font-bold uppercase px-2 py-1 bg-slate-100 dark:bg-surface-dark text-slate-500 rounded-lg">
                               {item.type === 'video' ? 'فيديو' : 'صورة'}
                             </span>
+                            {item.type === 'photo' && resolveMediaItemImages(item).length > 1 && (
+                              <span className="text-[12px] font-bold px-2 py-1 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg">
+                                {resolveMediaItemImages(item).length} صور
+                              </span>
+                            )}
+                            {item.type === 'photo' &&
+                              (item.isMuseumExhibit ||
+                                isMuseumPlaylist({ id: item.playlistId }) ||
+                                isJerseysPlaylist({ id: item.playlistId })) && (
+                                <span className="text-[12px] font-bold px-2 py-1 bg-[#0B3D2E]/10 text-[#0B3D2E] dark:bg-amber-500/15 dark:text-amber-300 rounded-lg flex items-center gap-1 border border-amber-500/30">
+                                  <Landmark size={10} />
+                                  <span>
+                                    {MUSEUM_CATEGORY_TITLE}
+                                    {getMuseumEraLabel(item.era) ? ` · ${getMuseumEraLabel(item.era)}` : ''}
+                                    {item.season ? ` (${item.season})` : ''}
+                                  </span>
+                                </span>
+                              )}
                             {item.isFeatured && (
                               <span className="text-[12px] font-bold px-2 py-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-lg flex items-center gap-1 border border-amber-500/20">
                                 <Sparkles size={10} className="fill-amber-500 text-amber-500" />
@@ -4233,7 +4377,7 @@ export default function Admin() {
                                <div className="flex items-center gap-1.5 px-2 py-1 bg-primary/10 text-primary rounded-lg">
                                   <Layers size={10} className="shrink-0" />
                                   <span className="text-[12px] font-bold truncate max-w-[120px]">
-                                     {mediaPlaylists.find(p => p.id === item.playlistId)?.title || 'قائمة غير موجودة'}
+                                     {mediaPlaylistOptions.find(p => p.id === item.playlistId)?.title || 'قائمة غير موجودة'}
                                   </span>
                                </div>
                             )}
@@ -8415,16 +8559,55 @@ export default function Admin() {
                         <div className="grid grid-cols-2 gap-2">
                          <div>
                            <label className="text-[12px] font-bold text-slate-500 mb-1 block">النوع</label>
-                           <select className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-sm font-bold" value={formData.type || 'video'} onChange={(e) => setFormData({...formData, type: e.target.value, source: formData.source || 'youtube'})}>
+                           <select
+                             className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-sm font-bold"
+                             value={formData.type || 'video'}
+                             onChange={(e) => {
+                               const nextType = e.target.value;
+                               setFormData((prev: any) => ({
+                                 ...prev,
+                                 type: nextType,
+                                 source: nextType === 'photo' ? 'upload' : (prev.source || 'youtube'),
+                                 images: nextType === 'photo' ? resolveMediaItemImages(prev) : prev.images,
+                               }));
+                             }}
+                           >
                               <option value="video">فيديو</option>
-                              <option value="photo">صورة</option>
+                              <option value="photo">صورة / ألبوم صور</option>
                            </select>
                          </div>
                          <div>
-                            <label className="text-[12px] font-bold text-slate-500 mb-1 block">قائمة التشغيل (اختياري)</label>
-                            <select className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-sm font-bold" value={formData.playlistId || ''} onChange={(e) => setFormData({...formData, playlistId: e.target.value})}>
+                            <label className="text-[12px] font-bold text-slate-500 mb-1 block">القسم / قائمة التشغيل</label>
+                            <select
+                              className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-sm font-bold"
+                              value={formData.playlistId || ''}
+                              onChange={(e) => {
+                                const nextPlaylistId = e.target.value;
+                                const selectedOption = mediaPlaylistOptions.find((p) => p.id === nextPlaylistId);
+                                setFormData((prev: any) => {
+                                  const isMuseumOrJersey =
+                                    isJerseysPlaylist(selectedOption || { id: nextPlaylistId }) ||
+                                    isMuseumPlaylist(selectedOption || { id: nextPlaylistId });
+                                  const shouldSwitchToPhoto =
+                                    isMuseumOrJersey &&
+                                    (prev.type || 'video') !== 'photo';
+                                  return {
+                                    ...prev,
+                                    playlistId: nextPlaylistId,
+                                    ...(isMuseumOrJersey ? { isMuseumExhibit: true } : {}),
+                                    ...(shouldSwitchToPhoto
+                                      ? {
+                                          type: 'photo',
+                                          source: 'upload',
+                                          images: resolveMediaItemImages(prev),
+                                        }
+                                      : {}),
+                                  };
+                                });
+                              }}
+                            >
                                <option value="">بدون قائمة</option>
-                               {mediaPlaylists.map(p => (
+                               {mediaPlaylistOptions.map(p => (
                                  <option key={p.id} value={p.id}>{p.title}</option>
                                ))}
                             </select>
@@ -8516,13 +8699,116 @@ export default function Admin() {
                           <UploadOrUrlField label="ملف الفيديو" fieldName="url" currentUrl={formData.url || formData.videoUrl} formData={formData} setFormData={(val) => setFormData({...val, videoUrl: val.url})} uploading={uploading} handleFileUpload={handleFileUpload} type="video" />
                         )}
 
-                        {formData.type === 'photo' && (
-                          <UploadOrUrlField label="الصورة" fieldName="url" currentUrl={formData.url} formData={formData} setFormData={setFormData} uploading={uploading} handleFileUpload={handleFileUpload} />
-                        )}
+                        {formData.type === 'photo' ? (
+                          <div className="space-y-3">
+                            <MultiImageManager
+                              images={resolveMediaItemImages(formData)}
+                              onChange={(nextImages) => {
+                                setFormData((prev: any) => ({
+                                  ...prev,
+                                  images: nextImages,
+                                  url: nextImages[0] || '',
+                                  thumbnailUrl: nextImages[0] || '',
+                                }));
+                              }}
+                              onUploadingChange={setMediaMultiUploading}
+                            />
 
-                        <div>
-                          <UploadOrUrlField label="الصورة المصغرة" fieldName="thumbnailUrl" currentUrl={formData.thumbnailUrl} formData={formData} setFormData={setFormData} uploading={uploading} handleFileUpload={handleFileUpload} />
-                        </div>
+                            {/* Museum Exhibit Fields */}
+                            <div className="p-3.5 rounded-xl border border-amber-500/30 bg-[#0B3D2E]/5 dark:bg-[#0B3D2E]/30 space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <label
+                                  htmlFor="isMuseumExhibitCheckbox"
+                                  className="text-xs font-extrabold text-slate-800 dark:text-amber-300 flex items-center gap-2 cursor-pointer select-none"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    id="isMuseumExhibitCheckbox"
+                                    checked={Boolean(
+                                      formData.isMuseumExhibit ||
+                                        isMuseumPlaylist({ id: formData.playlistId }) ||
+                                        isJerseysPlaylist({ id: formData.playlistId })
+                                    )}
+                                    onChange={(e) =>
+                                      setFormData((prev: any) => ({
+                                        ...prev,
+                                        isMuseumExhibit: e.target.checked,
+                                      }))
+                                    }
+                                    className="ds-form-control w-4 h-4 rounded text-primary focus:ring-primary cursor-pointer"
+                                  />
+                                  <Landmark size={14} className="text-amber-600 dark:text-amber-400" />
+                                  <span>عرض كمقتنى في قاعة «{MUSEUM_CATEGORY_TITLE}»</span>
+                                </label>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1 block">
+                                    الحقبة الزمنية (اختياري)
+                                  </label>
+                                  <select
+                                    className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-xs font-bold"
+                                    value={normalizeMuseumEra(formData.era)}
+                                    onChange={(e) =>
+                                      setFormData((prev: any) => ({
+                                        ...prev,
+                                        era: e.target.value,
+                                      }))
+                                    }
+                                  >
+                                    <option value="">بدون حقبة محددة (يظهر في «الكل» فقط)</option>
+                                    {MUSEUM_ERAS.map((era) => (
+                                      <option key={era.id} value={era.id}>
+                                        {era.label} ({era.rangeLabel})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+
+                                <div>
+                                  <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1 block">
+                                    الموسم / السنة
+                                  </label>
+                                  <input
+                                    type="text"
+                                    placeholder="مثلاً: 1995 أو موسم 1994 – 1995"
+                                    className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-xs font-bold"
+                                    value={formData.season || ''}
+                                    onChange={(e) =>
+                                      setFormData((prev: any) => ({
+                                        ...prev,
+                                        season: e.target.value,
+                                      }))
+                                    }
+                                  />
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1 block">
+                                  قصة المقتنى / التوثيق المتحفي
+                                </label>
+                                <textarea
+                                  rows={3}
+                                  placeholder="اكتب القصة أو المعلومات الموثقة للمقتنى لتُعرض على البطاقة المتحفية..."
+                                  className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-xs leading-relaxed"
+                                  value={formData.story || ''}
+                                  onChange={(e) =>
+                                    setFormData((prev: any) => ({
+                                      ...prev,
+                                      story: e.target.value,
+                                    }))
+                                  }
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div>
+                            <UploadOrUrlField label="الصورة المصغرة" fieldName="thumbnailUrl" currentUrl={formData.thumbnailUrl} formData={formData} setFormData={setFormData} uploading={uploading} handleFileUpload={handleFileUpload} />
+                          </div>
+                        )}
 
                         {(formData.type || 'video') === 'video' && (
                           <div className="grid grid-cols-2 gap-2">
@@ -9284,11 +9570,15 @@ export default function Admin() {
             <div className="flex items-center gap-2.5 mt-6">
               <button 
                 onClick={handleAdd} 
-                disabled={loading}
-                className="ds-control flex-1 bg-primary text-white py-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2"
+                disabled={loading || uploading || mediaMultiUploading}
+                className="ds-control flex-1 bg-primary text-white py-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {loading && <Loader2 className="animate-spin" size={18} />}
-                {isEditing ? 'تعديل وحفظ' : 'إضافة وحفظ'}
+                {(loading || uploading || mediaMultiUploading) && <Loader2 className="animate-spin" size={18} />}
+                {uploading || mediaMultiUploading
+                  ? 'جاري رفع الصور... انتظر'
+                  : isEditing
+                    ? 'تعديل وحفظ'
+                    : 'إضافة وحفظ'}
               </button>
               <button
                 type="button"

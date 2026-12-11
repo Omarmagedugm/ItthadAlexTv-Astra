@@ -1,5 +1,10 @@
 import type { ClubTitle, HistoryEvent, MediaItem, MediaPlaylist, StadiumItem } from '../store';
 import {
+  ITTIHAD_JERSEYS_CATEGORY_TITLE,
+  resolveJerseysPlaylistIds,
+  resolveMediaItemImages,
+} from './mediaGallery';
+import {
   extractEmbedSrc,
   extractYouTubeId,
   getFacebookEmbedUrl,
@@ -11,6 +16,7 @@ import {
 
 export type EraId = 'founding' | 'golden' | 'championships' | 'modern' | 'archive';
 export type HistoryMediaFilter = 'all' | 'photo' | 'video';
+export type HistoryArchiveCategoryFilter = 'all' | 'history' | 'jerseys';
 
 export interface HistorySectionLabels {
   heroTitle: string;
@@ -123,9 +129,12 @@ export interface HistoryTimelineEntry {
   eraId: EraId;
   eraLabel: string;
   imageUrl: string;
+  images?: string[];
   mediaUrl: string;
   videoUrl: string;
   mediaSource?: MediaItem['source'];
+  archiveCategory?: 'history' | 'jerseys';
+  archiveCategoryLabel?: string;
   dateIso?: string;
   order?: number;
 }
@@ -380,7 +389,7 @@ export function buildHistoryTimelineEntries(
 }
 
 /**
- * Builds the standalone "أرشيف الذاكرة والنجوم" gallery strictly from `"تاريخ النادي"` media playlist items.
+ * Builds the standalone "أرشيف الذاكرة والنجوم" gallery from `"تاريخ النادي"` and `"تيشيرتات الاتحاد"` media items.
  */
 export function buildMemoryArchiveEntries(
   media: MediaItem[],
@@ -389,9 +398,14 @@ export function buildMemoryArchiveEntries(
   const seenIds = new Set<string>();
   const entries: HistoryTimelineEntry[] = [];
   const historyPlaylistIds = resolveHistoryPlaylistIds(mediaPlaylists);
+  const jerseysPlaylistIds = resolveJerseysPlaylistIds(mediaPlaylists);
 
   for (const item of media || []) {
-    if (!item?.id || !isMediaInHistoryPlaylists(item, historyPlaylistIds)) continue;
+    if (!item?.id) continue;
+    const inJerseys = isMediaInHistoryPlaylists(item, jerseysPlaylistIds);
+    const inHistory = isMediaInHistoryPlaylists(item, historyPlaylistIds);
+    if (!inHistory && !inJerseys) continue;
+
     const ext = item as MediaItem & {
       hidden?: boolean;
       description?: string;
@@ -404,8 +418,9 @@ export function buildMemoryArchiveEntries(
     seenIds.add(item.id);
 
     const isVideo = item.type === 'video' || (Boolean(item.videoUrl) && !item.type);
+    const orderedImages = isVideo ? [] : resolveMediaItemImages(ext);
     const imageUrl = sanitizeUrlCandidate(
-      isVideo ? item.thumbnailUrl : item.url,
+      isVideo ? item.thumbnailUrl : orderedImages[0] || item.url,
       item.thumbnailUrl,
       item.url,
       ext.imageUrl,
@@ -415,6 +430,8 @@ export function buildMemoryArchiveEntries(
     const fullDesc = (ext.description || ext.desc || '').trim();
     const parsed = extractHistoricalDate(null, item.title, fullDesc);
     const era = getEraFromYear(parsed.parsedYear);
+    const archiveCategory: 'history' | 'jerseys' = inJerseys ? 'jerseys' : 'history';
+    const archiveCategoryLabel = inJerseys ? ITTIHAD_JERSEYS_CATEGORY_TITLE : 'أرشيف الذاكرة والنجوم';
 
     entries.push({
       uid: `media:${item.id}`,
@@ -423,18 +440,29 @@ export function buildMemoryArchiveEntries(
       kind: isVideo ? 'video' : 'photo',
       hasPhoto: !isVideo && Boolean(imageUrl),
       hasVideo: isVideo,
-      title: (item.title || '').trim() || 'من ذاكرة نادي الاتحاد السكندري',
+      title: (item.title || '').trim() || (inJerseys ? 'تيشيرت نادي الاتحاد السكندري' : 'من ذاكرة نادي الاتحاد السكندري'),
       description: fullDesc,
       shortDescription: summarizeText(fullDesc),
-      displayYear: parsed.parsedYear ? parsed.displayYear : 'أرشيف الذاكرة',
+      displayYear: parsed.parsedYear
+        ? parsed.displayYear
+        : inJerseys
+          ? ITTIHAD_JERSEYS_CATEGORY_TITLE
+          : 'أرشيف الذاكرة',
       parsedYear: parsed.parsedYear,
       isExactYear: parsed.isExactYear,
       eraId: era.id,
-      eraLabel: era.id === 'archive' ? 'أرشيف الذاكرة والنجوم' : era.label,
+      eraLabel: inJerseys
+        ? ITTIHAD_JERSEYS_CATEGORY_TITLE
+        : era.id === 'archive'
+          ? 'أرشيف الذاكرة والنجوم'
+          : era.label,
       imageUrl,
-      mediaUrl: sanitizeUrlCandidate(item.url, item.thumbnailUrl, ext.imageUrl),
+      images: orderedImages,
+      mediaUrl: imageUrl || sanitizeUrlCandidate(item.url, item.thumbnailUrl, ext.imageUrl),
       videoUrl,
       mediaSource: item.source,
+      archiveCategory,
+      archiveCategoryLabel,
       dateIso: item.date,
     });
   }
@@ -462,17 +490,20 @@ export function filterHistoryEntries(
     mediaFilter: HistoryMediaFilter;
     eraFilter: EraId | 'all';
     searchQuery: string;
+    archiveCategoryFilter?: HistoryArchiveCategoryFilter;
   }
 ): HistoryTimelineEntry[] {
   const q = normalizeDigits(options.searchQuery || '').trim().toLowerCase();
+  const categoryFilter = options.archiveCategoryFilter || 'all';
 
   return entries.filter((entry) => {
     if (options.mediaFilter === 'photo' && !entry.hasPhoto) return false;
     if (options.mediaFilter === 'video' && !entry.hasVideo) return false;
     if (options.eraFilter !== 'all' && entry.eraId !== options.eraFilter) return false;
+    if (categoryFilter !== 'all' && entry.archiveCategory !== categoryFilter) return false;
     if (q) {
       const haystack = normalizeDigits(
-        `${entry.displayYear} ${entry.title} ${entry.description} ${entry.eraLabel}`
+        `${entry.displayYear} ${entry.title} ${entry.description} ${entry.eraLabel} ${entry.archiveCategoryLabel || ''}`
       ).toLowerCase();
       if (!haystack.includes(q)) return false;
     }

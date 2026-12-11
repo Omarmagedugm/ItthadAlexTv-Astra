@@ -113,7 +113,13 @@ export interface MediaItem {
   source?: 'upload' | 'youtube' | 'facebook' | 'embed';
   url: string;
   thumbnailUrl: string;
+  images?: string[];
   videoUrl?: string;
+  description?: string;
+  story?: string;
+  season?: string;
+  era?: string;
+  isMuseumExhibit?: boolean;
   date: string;
   duration?: string;
   views?: string | number;
@@ -1416,7 +1422,12 @@ export const useAppStore = create<AppState>()(
             state.playlists = state.playlists.filter((p: any) => !p.id?.startsWith('pl-'));
           }
           if (Array.isArray(state.mediaPlaylists)) {
-            state.mediaPlaylists = state.mediaPlaylists.filter((p: any) => !p.id?.startsWith('pl_'));
+            state.mediaPlaylists = state.mediaPlaylists.filter(
+              (p: any) =>
+                p.id === 'pl_ittihad_jerseys' ||
+                p.id === 'pl_ittihad_museum' ||
+                !p.id?.startsWith('pl_')
+            );
           }
           if (Array.isArray(state.media)) {
             state.media = state.media.filter((m: any) => !m.id?.startsWith('media_photo_') && !m.id?.startsWith('media_video_'));
