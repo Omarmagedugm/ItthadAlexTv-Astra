@@ -150,11 +150,6 @@ const PWAInstallPrompt: React.FC = () => {
     }
   };
 
-  const handleMarkInstalled = () => {
-    rememberAppInstalled();
-    setVisible(false);
-  };
-
   if (isStandalone) return null;
 
   const isIOS = device === 'ios';
@@ -226,10 +221,6 @@ const PWAInstallPrompt: React.FC = () => {
                 تثبيت التطبيق الآن
               </button>
             )}
-
-            <button type="button" onClick={handleMarkInstalled} className="mt-3 w-full text-center text-xs text-slate-500 underline">
-              التطبيق مثبت بالفعل
-            </button>
 
             {!isIOS && showManualInstructions && (
               <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-[12px] leading-6 font-bold text-slate-600 dark:border-emerald-600/20 dark:bg-[#0b3322] dark:text-slate-200">
