@@ -117,14 +117,19 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
     };
   }, [syncedActiveExhibit, closeExhibitModal, stepSlide]);
 
-  // Center active thumbnail in view without preloading unviewed slides
+  // Center active thumbnail inside the strip without scrolling outer containers (RTL-safe)
   useEffect(() => {
-    if (!syncedActiveExhibit || !hasMultipleSlides) return;
-    const activeThumb = thumbStripRef.current?.querySelector<HTMLElement>('[data-active-thumb="true"]');
-    activeThumb?.scrollIntoView({
+    if (!syncedActiveExhibit || !hasMultipleSlides || !thumbStripRef.current) return;
+    const strip = thumbStripRef.current;
+    const activeThumb = strip.querySelector<HTMLElement>('[data-active-thumb="true"]');
+    if (!activeThumb) return;
+    const stripRect = strip.getBoundingClientRect();
+    const thumbRect = activeThumb.getBoundingClientRect();
+    const delta =
+      thumbRect.left - stripRect.left - (stripRect.width - thumbRect.width) / 2;
+    strip.scrollTo({
+      left: strip.scrollLeft + delta,
       behavior: reducedMotion ? 'auto' : 'smooth',
-      inline: 'center',
-      block: 'nearest',
     });
   }, [syncedActiveExhibit?.id, hasMultipleSlides, safeSlideIndex, reducedMotion]);
 
@@ -355,81 +360,8 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
                 {/* Spotlight Media Stage & Slider */}
                 <div className="museum-exhibit-stage-col">
                   <div
-                    className={`museum-exhibit-stage${hasMultipleSlides ? ' is-draggable' : ''}`}
-                    onTouchStart={(e) => {
-                      if (!hasMultipleSlides || e.touches.length !== 1) return;
-                      swipeStartRef.current = {
-                        x: e.touches[0].clientX,
-                        y: e.touches[0].clientY,
-                        isTouch: true,
-                        lockedHorizontal: false,
-                      };
-                    }}
-                    onTouchMove={(e) => {
-                      const start = swipeStartRef.current;
-                      if (!hasMultipleSlides || !start || !start.isTouch || e.touches.length !== 1) return;
-                      const dx = e.touches[0].clientX - start.x;
-                      const dy = e.touches[0].clientY - start.y;
-                      if (!start.lockedHorizontal) {
-                        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
-                          start.lockedHorizontal = true;
-                        } else if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
-                          swipeStartRef.current = null;
-                          setDragOffsetX(0);
-                          return;
-                        }
-                      }
-                      if (start.lockedHorizontal) {
-                        setDragOffsetX(Math.max(-140, Math.min(140, dx)));
-                      }
-                    }}
-                    onTouchEnd={(e) => {
-                      const start = swipeStartRef.current;
-                      swipeStartRef.current = null;
-                      setDragOffsetX(0);
-                      if (!hasMultipleSlides || !start || !start.isTouch || e.changedTouches.length === 0) return;
-                      const dx = e.changedTouches[0].clientX - start.x;
-                      const dy = e.changedTouches[0].clientY - start.y;
-                      if (Math.abs(dx) > Math.abs(dy)) {
-                        const delta = resolveRtlSliderDelta(dx, 36);
-                        if (delta !== 0) stepSlide(delta);
-                      }
-                    }}
-                    onTouchCancel={() => {
-                      swipeStartRef.current = null;
-                      setDragOffsetX(0);
-                    }}
-                    onMouseDown={(e) => {
-                      if (!hasMultipleSlides || e.button !== 0) return;
-                      swipeStartRef.current = {
-                        x: e.clientX,
-                        y: e.clientY,
-                        isTouch: false,
-                        lockedHorizontal: true,
-                      };
-                    }}
-                    onMouseMove={(e) => {
-                      const start = swipeStartRef.current;
-                      if (!hasMultipleSlides || !start || start.isTouch) return;
-                      setDragOffsetX(Math.max(-140, Math.min(140, e.clientX - start.x)));
-                    }}
-                    onMouseUp={(e) => {
-                      const start = swipeStartRef.current;
-                      swipeStartRef.current = null;
-                      setDragOffsetX(0);
-                      if (!hasMultipleSlides || !start || start.isTouch) return;
-                      const delta = resolveRtlSliderDelta(e.clientX - start.x, 36);
-                      if (delta !== 0) stepSlide(delta);
-                    }}
-                    onMouseLeave={() => {
-                      if (swipeStartRef.current && !swipeStartRef.current.isTouch) {
-                        swipeStartRef.current = null;
-                        setDragOffsetX(0);
-                      }
-                    }}
+                    className={`museum-exhibit-stage-outer${hasMultipleSlides ? ' has-arrows' : ''}`}
                   >
-                    <div className="museum-stage-spotlight" aria-hidden="true" />
-
                     {hasMultipleSlides && (
                       <>
                         <button
@@ -460,64 +392,141 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
                     )}
 
                     <div
-                      className="museum-stage-frame"
-                      style={
-                        dragOffsetX !== 0
-                          ? { transform: `translate3d(${dragOffsetX}px, 0, 0)` }
-                          : undefined
-                      }
-                    >
-                      {activeSlideUrl && !brokenUrls[`slide:${syncedActiveExhibit.id}:${safeSlideIndex}`] ? (
-                        <img
-                          key={`${syncedActiveExhibit.id}::${safeSlideIndex}`}
-                          src={getOptimizedImage(activeSlideUrl, 1400) || activeSlideUrl}
-                          alt={`${syncedActiveExhibit.title}${hasMultipleSlides ? ` - صورة ${safeSlideIndex + 1}` : ''}`}
-                          loading={safeSlideIndex === 0 ? 'eager' : 'lazy'}
-                          decoding="async"
-                          draggable={false}
-                          referrerPolicy="no-referrer"
-                          className="museum-stage-img"
-                          onError={() =>
-                            setBrokenUrls((prev) => ({
-                              ...prev,
-                              [`slide:${syncedActiveExhibit.id}:${safeSlideIndex}`]: true,
-                            }))
+                      className={`museum-exhibit-stage${hasMultipleSlides ? ' is-draggable' : ' is-single-slide'}`}
+                      onTouchStart={(e) => {
+                        if (!hasMultipleSlides || e.touches.length !== 1) return;
+                        swipeStartRef.current = {
+                          x: e.touches[0].clientX,
+                          y: e.touches[0].clientY,
+                          isTouch: true,
+                          lockedHorizontal: false,
+                        };
+                      }}
+                      onTouchMove={(e) => {
+                        const start = swipeStartRef.current;
+                        if (!hasMultipleSlides || !start || !start.isTouch || e.touches.length !== 1) return;
+                        const dx = e.touches[0].clientX - start.x;
+                        const dy = e.touches[0].clientY - start.y;
+                        if (!start.lockedHorizontal) {
+                          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) {
+                            start.lockedHorizontal = true;
+                          } else if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+                            swipeStartRef.current = null;
+                            setDragOffsetX(0);
+                            return;
                           }
-                        />
-                      ) : (
-                        <div className="museum-vitrine-fallback">
-                          <Shirt size={44} aria-hidden="true" />
-                          <span>{syncedActiveExhibit.title}</span>
-                        </div>
-                      )}
-                    </div>
+                        }
+                        if (start.lockedHorizontal) {
+                          setDragOffsetX(Math.max(-140, Math.min(140, dx)));
+                        }
+                      }}
+                      onTouchEnd={(e) => {
+                        const start = swipeStartRef.current;
+                        swipeStartRef.current = null;
+                        setDragOffsetX(0);
+                        if (!hasMultipleSlides || !start || !start.isTouch || e.changedTouches.length === 0) return;
+                        const dx = e.changedTouches[0].clientX - start.x;
+                        const dy = e.changedTouches[0].clientY - start.y;
+                        if (Math.abs(dx) > Math.abs(dy)) {
+                          const delta = resolveRtlSliderDelta(dx, 36);
+                          if (delta !== 0) stepSlide(delta);
+                        }
+                      }}
+                      onTouchCancel={() => {
+                        swipeStartRef.current = null;
+                        setDragOffsetX(0);
+                      }}
+                      onMouseDown={(e) => {
+                        if (!hasMultipleSlides || e.button !== 0) return;
+                        swipeStartRef.current = {
+                          x: e.clientX,
+                          y: e.clientY,
+                          isTouch: false,
+                          lockedHorizontal: true,
+                        };
+                      }}
+                      onMouseMove={(e) => {
+                        const start = swipeStartRef.current;
+                        if (!hasMultipleSlides || !start || start.isTouch) return;
+                        setDragOffsetX(Math.max(-140, Math.min(140, e.clientX - start.x)));
+                      }}
+                      onMouseUp={(e) => {
+                        const start = swipeStartRef.current;
+                        swipeStartRef.current = null;
+                        setDragOffsetX(0);
+                        if (!hasMultipleSlides || !start || start.isTouch) return;
+                        const delta = resolveRtlSliderDelta(e.clientX - start.x, 36);
+                        if (delta !== 0) stepSlide(delta);
+                      }}
+                      onMouseLeave={() => {
+                        if (swipeStartRef.current && !swipeStartRef.current.isTouch) {
+                          swipeStartRef.current = null;
+                          setDragOffsetX(0);
+                        }
+                      }}
+                    >
+                      <div className="museum-stage-spotlight" aria-hidden="true" />
 
-                    {hasMultipleSlides && (
                       <div
-                        className="museum-stage-dots"
-                        role="tablist"
-                        aria-label="صور المقتنى"
+                        className="museum-stage-frame"
+                        style={
+                          dragOffsetX !== 0
+                            ? { transform: `translate3d(${dragOffsetX}px, 0, 0)` }
+                            : undefined
+                        }
                       >
-                        {activeSlides.map((_, idx) => {
-                          const isActiveDot = safeSlideIndex === idx;
-                          return (
-                            <button
-                              key={idx}
-                              type="button"
-                              role="tab"
-                              aria-selected={isActiveDot}
-                              aria-label={`صورة ${idx + 1}`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSlideIndex(idx);
-                              }}
-                              className={`museum-stage-dot ${isActiveDot ? 'is-active' : ''}`}
-                            />
-                          );
-                        })}
+                        {activeSlideUrl && !brokenUrls[`slide:${syncedActiveExhibit.id}:${safeSlideIndex}`] ? (
+                          <img
+                            key={`${syncedActiveExhibit.id}::${safeSlideIndex}`}
+                            src={getOptimizedImage(activeSlideUrl, 1400) || activeSlideUrl}
+                            alt={`${syncedActiveExhibit.title}${hasMultipleSlides ? ` - صورة ${safeSlideIndex + 1}` : ''}`}
+                            loading={safeSlideIndex === 0 ? 'eager' : 'lazy'}
+                            decoding="async"
+                            draggable={false}
+                            referrerPolicy="no-referrer"
+                            className="museum-stage-img"
+                            onError={() =>
+                              setBrokenUrls((prev) => ({
+                                ...prev,
+                                [`slide:${syncedActiveExhibit.id}:${safeSlideIndex}`]: true,
+                              }))
+                            }
+                          />
+                        ) : (
+                          <div className="museum-vitrine-fallback">
+                            <Shirt size={44} aria-hidden="true" />
+                            <span>{syncedActiveExhibit.title}</span>
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
+
+                  {hasMultipleSlides && (
+                    <div
+                      className="museum-stage-dots"
+                      role="tablist"
+                      aria-label="صور المقتنى"
+                    >
+                      {activeSlides.map((_, idx) => {
+                        const isActiveDot = safeSlideIndex === idx;
+                        return (
+                          <button
+                            key={idx}
+                            type="button"
+                            role="tab"
+                            aria-selected={isActiveDot}
+                            aria-label={`صورة ${idx + 1}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSlideIndex(idx);
+                            }}
+                            className={`museum-stage-dot ${isActiveDot ? 'is-active' : ''}`}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* Lazy-loaded Thumbnail Strip */}
                   {hasMultipleSlides && (
@@ -543,6 +552,27 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
                           </button>
                         );
                       })}
+                    </div>
+                  )}
+
+                  {hasMultipleSlides && (
+                    <div className="museum-label-mobile-nav">
+                      <button
+                        type="button"
+                        onClick={() => stepSlide(-1)}
+                        disabled={safeSlideIndex <= 0}
+                      >
+                        <ChevronRight size={17} aria-hidden="true" />
+                        <span>الصورة السابقة</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepSlide(1)}
+                        disabled={safeSlideIndex >= activeSlides.length - 1}
+                      >
+                        <span>الصورة التالية</span>
+                        <ChevronLeft size={17} aria-hidden="true" />
+                      </button>
                     </div>
                   )}
                 </div>
@@ -585,27 +615,6 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
                     <div className="museum-label-story">
                       <h3>التوثيق والقصة</h3>
                       <p>{syncedActiveExhibit.story}</p>
-                    </div>
-                  )}
-
-                  {hasMultipleSlides && (
-                    <div className="museum-label-mobile-nav">
-                      <button
-                        type="button"
-                        onClick={() => stepSlide(-1)}
-                        disabled={safeSlideIndex <= 0}
-                      >
-                        <ChevronRight size={17} aria-hidden="true" />
-                        <span>الصورة السابقة</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => stepSlide(1)}
-                        disabled={safeSlideIndex >= activeSlides.length - 1}
-                      >
-                        <span>الصورة التالية</span>
-                        <ChevronLeft size={17} aria-hidden="true" />
-                      </button>
                     </div>
                   )}
                 </aside>

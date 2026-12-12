@@ -2221,10 +2221,10 @@ html.dark .history-archive-cat-count {
   .history-lightbox-backdrop {
     padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
   }
-  .history-lightbox-stage { grid-template-columns: 1fr; min-height: 0; }
+  .history-lightbox-stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .history-lightbox-nav { display: none; }
-  .history-lightbox-shell { max-height: 94dvh; overflow: hidden; }
-  .history-lightbox-media { max-height: 30dvh; width: 100%; flex-shrink: 0; }
+  .history-lightbox-shell { max-height: 94dvh; overflow: hidden; min-width: 0; }
+  .history-lightbox-media { max-height: 30dvh; width: 100%; min-width: 0; flex-shrink: 0; }
   .history-lightbox-img,
   .history-lightbox-video-el { max-height: 30dvh; max-width: 100%; width: auto; height: auto; object-fit: contain; }
   .history-lightbox-shell.is-photo-album .history-lightbox-media { max-height: 56dvh; min-height: 220px; }
@@ -2423,6 +2423,8 @@ html.dark .history-archive-cat-count {
 .museum-hall-shell {
   position: relative;
   overflow: hidden;
+  max-width: 100%;
+  min-width: 0;
   border-radius: 26px;
   padding: clamp(20px, 3.2vw, 34px);
   color: #F3F8F5;
@@ -2450,11 +2452,14 @@ html.dark .history-archive-cat-count {
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
+  min-width: 0;
   padding-bottom: 22px;
   border-bottom: 1px solid rgba(212, 175, 55, 0.24);
 }
 .museum-plaque-copy {
   max-width: 620px;
+  min-width: 0;
+  flex: 1 1 300px;
 }
 .museum-plaque-kicker {
   font-size: 11px;
@@ -2464,22 +2469,25 @@ html.dark .history-archive-cat-count {
 }
 .museum-plaque-copy h2 {
   margin-top: 6px;
-  font-size: clamp(24px, 3.2vw, 34px);
+  font-size: clamp(22px, 3.2vw, 34px);
   font-weight: 850;
   color: #FFFFFF;
   line-height: 1.28;
+  overflow-wrap: anywhere;
 }
 .museum-plaque-subtitle {
   margin-top: 8px;
   font-size: 13px;
   line-height: 1.85;
   color: rgba(232, 241, 236, 0.78);
+  overflow-wrap: anywhere;
 }
 .museum-plaque-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 .museum-plaque-metric {
   display: flex;
@@ -2537,11 +2545,13 @@ html.dark .history-archive-cat-count {
 .museum-search-box button {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  margin-inline-end: -4px;
   border-radius: 999px;
-  color: rgba(244, 247, 245, 0.8);
-  background: rgba(255, 255, 255, 0.08);
+  color: rgba(244, 247, 245, 0.86);
+  background: rgba(255, 255, 255, 0.1);
   cursor: pointer;
 }
 
@@ -2550,13 +2560,18 @@ html.dark .history-archive-cat-count {
   z-index: 1;
   margin-top: 18px;
   padding: 4px 0 6px;
+  min-width: 0;
 }
 .museum-eras-rail {
   display: flex;
   align-items: stretch;
   gap: 10px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  padding-bottom: 6px;
   scrollbar-width: thin;
   scrollbar-color: rgba(212, 175, 55, 0.35) transparent;
 }
@@ -2567,6 +2582,7 @@ html.dark .history-archive-cat-count {
   justify-content: center;
   gap: 3px;
   flex: 0 0 auto;
+  scroll-snap-align: start;
   min-height: 48px;
   padding: 10px 16px;
   border-radius: 14px;
@@ -2731,6 +2747,7 @@ html.dark .history-archive-cat-count {
   font-size: 13px;
   font-weight: 700;
   color: rgba(243, 248, 245, 0.86);
+  overflow-wrap: anywhere;
 }
 .museum-photo-count {
   position: absolute;
@@ -2760,24 +2777,30 @@ html.dark .history-archive-cat-count {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
   padding: 16px 18px 18px;
   border-top: 1px solid rgba(212, 175, 55, 0.22);
   background: linear-gradient(180deg, rgba(7, 29, 21, 0.96), rgba(4, 17, 12, 0.98));
 }
 .museum-stand-meta {
+  min-width: 0;
   font-size: 11px;
   font-weight: 700;
   color: #E8C96D;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 .museum-stand-title {
+  min-width: 0;
   margin-top: 5px;
   font-size: 15.5px;
   font-weight: 850;
   line-height: 1.48;
   color: #FFFFFF;
+  overflow-wrap: anywhere;
 }
 .museum-stand-story {
+  min-width: 0;
   margin-top: 7px;
   font-size: 12px;
   line-height: 1.8;
@@ -2786,6 +2809,7 @@ html.dark .history-archive-cat-count {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 /* Museum Exhibit Modal */
@@ -2796,6 +2820,9 @@ html.dark .history-archive-cat-count {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
   padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
   background: rgba(2, 9, 6, 0.88);
   backdrop-filter: blur(8px);
@@ -2804,6 +2831,8 @@ html.dark .history-archive-cat-count {
   display: flex;
   flex-direction: column;
   width: min(1100px, 100%);
+  max-width: 100%;
+  min-width: 0;
   max-height: 92dvh;
   border-radius: 24px;
   overflow: hidden;
@@ -2815,9 +2844,11 @@ html.dark .history-archive-cat-count {
 }
 .museum-modal-topbar {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
   padding: 13px 18px;
   border-bottom: 1px solid rgba(212, 175, 55, 0.22);
   background: rgba(3, 12, 8, 0.72);
@@ -2826,13 +2857,18 @@ html.dark .history-archive-cat-count {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 .museum-modal-kicker {
   font-size: 12px;
   font-weight: 850;
   color: #F4D87F;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .museum-modal-counter {
+  flex-shrink: 0;
   font-size: 12px;
   font-weight: 700;
   color: rgba(244, 247, 245, 0.78);
@@ -2840,8 +2876,9 @@ html.dark .history-archive-cat-count {
 .museum-modal-close {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   border: 1px solid rgba(212, 175, 55, 0.28);
   background: rgba(255, 255, 255, 0.06);
@@ -2856,31 +2893,55 @@ html.dark .history-archive-cat-count {
 
 .museum-exhibit-layout {
   display: grid;
+  flex: 1 1 auto;
   grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
   gap: 0;
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 .museum-exhibit-stage-col {
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 18px;
   gap: 12px;
   border-left: 1px solid rgba(212, 175, 55, 0.2);
   background: radial-gradient(circle at 50% 10%, rgba(212, 175, 55, 0.09), transparent 65%);
 }
-.museum-exhibit-stage {
+.museum-exhibit-stage-outer {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 360px;
-  height: clamp(320px, 54dvh, 520px);
-  border-radius: 18px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.museum-exhibit-stage-outer.has-arrows {
+  padding-inline: 54px;
+}
+.museum-exhibit-stage {
+  position: relative;
+  display: block;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  margin-inline: auto;
+  border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 55, 0.22);
+  border: 1px solid rgba(212, 175, 55, 0.34);
   background:
-    radial-gradient(ellipse 70% 52% at 50% 6%, rgba(250, 224, 144, 0.18), transparent 66%),
+    radial-gradient(ellipse 70% 52% at 50% 6%, rgba(250, 224, 144, 0.14), transparent 66%),
     linear-gradient(180deg, #04120D 0%, #082319 76%, #04110C 100%);
   user-select: none;
 }
@@ -2895,26 +2956,30 @@ html.dark .history-archive-cat-count {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 0%, rgba(255, 240, 188, 0.16), transparent 60%);
+  background: radial-gradient(circle at 50% 0%, rgba(255, 240, 188, 0.14), transparent 60%);
 }
 .museum-stage-frame {
   position: relative;
   z-index: 1;
-  width: 100%;
-  height: 100%;
-  padding: 20px 28px 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
   transition: transform .12s ease-out;
 }
 .museum-stage-img {
+  display: block;
   max-width: 100%;
-  max-height: 100%;
+  max-height: min(62dvh, 540px);
   width: auto;
   height: auto;
   object-fit: contain;
-  filter: drop-shadow(0 20px 28px rgba(0, 0, 0, 0.6));
+}
+.museum-exhibit-stage .museum-vitrine-fallback {
+  min-width: min(260px, 78vw);
+  min-height: 200px;
 }
 .museum-stage-arrow {
   position: absolute;
@@ -2932,8 +2997,8 @@ html.dark .history-archive-cat-count {
   cursor: pointer;
   transition: background .18s ease, transform .18s ease, opacity .18s ease;
 }
-.museum-stage-arrow.is-prev { right: 12px; }
-.museum-stage-arrow.is-next { left: 12px; }
+.museum-stage-arrow.is-prev { right: 0; }
+.museum-stage-arrow.is-next { left: 0; }
 .museum-stage-arrow:hover:not(:disabled) {
   background: rgba(212, 175, 55, 0.26);
   transform: translateY(-50%) scale(1.06);
@@ -2943,20 +3008,23 @@ html.dark .history-archive-cat-count {
   cursor: default;
 }
 .museum-stage-dots {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
   display: flex;
   align-items: center;
+  align-self: center;
   gap: 6px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 6px 10px;
   border-radius: 999px;
   background: rgba(3, 13, 9, 0.75);
   border: 1px solid rgba(212, 175, 55, 0.25);
 }
+.museum-stage-dots::-webkit-scrollbar {
+  display: none;
+}
 .museum-stage-dot {
+  flex: 0 0 auto;
   width: 8px;
   height: 8px;
   border-radius: 999px;
@@ -2972,13 +3040,23 @@ html.dark .history-archive-cat-count {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.35) transparent;
   padding-bottom: 4px;
 }
 .museum-stage-thumb {
   flex: 0 0 64px;
   width: 64px;
   height: 54px;
+  scroll-snap-align: start;
   border-radius: 10px;
   overflow: hidden;
   border: 1.5px solid rgba(212, 175, 55, 0.24);
@@ -2997,11 +3075,14 @@ html.dark .history-archive-cat-count {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  display: block;
 }
 
 .museum-label-plaque {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
   gap: 18px;
   padding: 22px;
   background: rgba(4, 16, 11, 0.92);
@@ -3011,22 +3092,29 @@ html.dark .history-archive-cat-count {
   font-weight: 700;
   color: #E8C96D;
 }
+.museum-label-plaque-head {
+  min-width: 0;
+}
 .museum-label-plaque-head h2 {
   margin-top: 6px;
   font-size: 20px;
   font-weight: 850;
   line-height: 1.45;
   color: #FFFFFF;
+  overflow-wrap: anywhere;
 }
 .museum-label-facts {
   margin: 0;
+  min-width: 0;
   border-top: 1px solid rgba(212, 175, 55, 0.24);
 }
 .museum-label-fact-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
+  min-width: 0;
   padding: 11px 0;
   border-bottom: 1px solid rgba(212, 175, 55, 0.16);
 }
@@ -3037,10 +3125,15 @@ html.dark .history-archive-cat-count {
 }
 .museum-label-fact-row dd {
   margin: 0;
+  min-width: 0;
   font-size: 13px;
   font-weight: 800;
   color: #F4D87F;
-  text-align: left;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+.museum-label-story {
+  min-width: 0;
 }
 .museum-label-story h3 {
   font-size: 12px;
@@ -3053,12 +3146,13 @@ html.dark .history-archive-cat-count {
   line-height: 1.95;
   color: rgba(241, 247, 244, 0.88);
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .museum-label-mobile-nav {
   display: none;
   gap: 10px;
-  margin-top: auto;
-  padding-top: 8px;
+  width: 100%;
+  min-width: 0;
 }
 .museum-label-mobile-nav button {
   display: inline-flex;
@@ -3066,6 +3160,7 @@ html.dark .history-archive-cat-count {
   justify-content: center;
   gap: 6px;
   flex: 1;
+  min-width: 0;
   min-height: 44px;
   padding: 10px 12px;
   border-radius: 12px;
@@ -3088,19 +3183,22 @@ html.dark .history-archive-cat-count {
 }
 @media (max-width: 900px) {
   .museum-exhibit-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
   }
   .museum-exhibit-stage-col {
     border-left: 0;
     border-bottom: 1px solid rgba(212, 175, 55, 0.22);
     padding: 14px;
+    gap: 10px;
   }
-  .museum-exhibit-stage {
-    min-height: 260px;
-    height: 40dvh;
+  .museum-stage-img {
+    max-height: min(60dvh, 500px);
   }
   .museum-label-plaque {
     padding: 16px;
+    gap: 14px;
   }
   .museum-label-mobile-nav {
     display: flex;
@@ -3121,15 +3219,27 @@ html.dark .history-archive-cat-count {
     border-radius: 20px;
     padding: 16px 14px;
   }
+  .museum-plaque-copy {
+    flex-basis: 100%;
+  }
   .museum-plaque-tools {
     width: 100%;
+    gap: 10px;
+  }
+  .museum-plaque-metric {
+    min-width: 82px;
+    padding: 8px 12px;
   }
   .museum-search-box {
-    flex: 1;
+    flex: 1 1 200px;
     min-width: 0;
   }
   .museum-search-box input {
     font-size: 16px;
+  }
+  .museum-era-btn {
+    min-height: 44px;
+    padding: 8px 13px;
   }
   .museum-pedestals-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3137,19 +3247,77 @@ html.dark .history-archive-cat-count {
   }
   .museum-vitrine {
     aspect-ratio: 1 / 1;
-    padding: 12px;
+    padding: 10px 10px 14px;
+  }
+  .museum-photo-count {
+    top: 8px;
+    left: 8px;
+    padding: 3px 7px;
+    font-size: 10px;
+    border-radius: 8px;
   }
   .museum-stand-plaque {
-    padding: 11px 12px 13px;
+    padding: 10px 11px 12px;
+  }
+  .museum-stand-meta {
+    font-size: 10px;
   }
   .museum-stand-title {
-    font-size: 13px;
+    font-size: 12.5px;
+    line-height: 1.45;
   }
   .museum-stand-story {
     display: none;
   }
+  .museum-modal-backdrop {
+    padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+  }
+  .museum-modal-shell {
+    width: 100%;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    border-radius: 18px;
+  }
+  .museum-modal-topbar {
+    padding: 10px 14px;
+  }
+  .museum-exhibit-stage-col {
+    padding: 12px;
+    gap: 10px;
+  }
+  .museum-exhibit-stage-outer.has-arrows {
+    padding-inline: 0;
+  }
+  .museum-exhibit-stage {
+    border-radius: 14px;
+  }
+  .museum-stage-img {
+    max-height: min(58dvh, 460px);
+  }
   .museum-stage-arrow {
     display: none;
+  }
+  .museum-stage-thumb {
+    flex: 0 0 54px;
+    width: 54px;
+    height: 48px;
+    border-radius: 9px;
+  }
+  .museum-label-plaque {
+    padding: 14px 16px 18px;
+    gap: 14px;
+  }
+  .museum-label-plaque-head h2 {
+    font-size: clamp(16px, 4.4vw, 19px);
+  }
+}
+@media (max-height: 560px) and (max-width: 900px) {
+  .museum-stage-img {
+    max-height: 54dvh;
+  }
+}
+@media (max-width: 359px) {
+  .museum-pedestals-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {
