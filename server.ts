@@ -16,7 +16,12 @@ import crypto from 'crypto';
 import { safeFetchExternal } from './server/proxySecurity.ts';
 import { handleStreamProxy, handleIframeProxy } from './server/streamProxyHandler.ts';
 import { jerseyTryOnHandler } from './server/jerseyTryOnHandler.ts';
-import { fetchNewsMetadata as fetchNewsMetadataWithStatus, injectNotFoundMetaTags } from './api/seo.ts';
+import {
+  fetchNewsMetadata as fetchNewsMetadataWithStatus,
+  injectNotFoundMetaTags,
+  injectNewsMetaTags,
+  injectBusinessNoindexTags
+} from './api/seo.ts';
 import { MIGRATED_IMAGES_MAP } from './src/lib/migratedImagesMap.ts';
 import { fetchImageFromFirestore, saveImageToFirestoreServer } from './server/firestoreImages.ts';
 import { 
@@ -27,8 +32,7 @@ import {
   verifyDownloadUrl,
   cleanChunkSubcollections
 } from './server/firebaseStorage.ts';
-import { injectNewsMetaTags } from './server/newsMetaHandler.ts';
-import { generateSitemapXml, generateNewsSitemapXml } from './server/sitemapHandler.ts';
+import { generateSitemapXml, generateNewsSitemapXml, resolveNewsSlug } from './server/sitemapHandler.ts';
 import { authenticateUser, requireAdmin, setUserRoleInFirestore } from './server/authMiddleware.ts';
 import {
   getGameInfo,
@@ -213,12 +217,12 @@ async function startServer() {
     }
   });
 
-  // Dynamic Sitemap (all pages and published articles)
+  // Dynamic Sitemap (all indexable pages and published articles using canonical slug URLs)
   app.get('/sitemap.xml', async (req, res) => {
     try {
-      const xml = await generateSitemapXml();
+      const xml = await generateSitemapXml({ fresh: true });
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, must-revalidate');
       return res.status(200).send(xml);
     } catch (e: any) {
       console.error('[Server] Error generating sitemap.xml:', e?.message || e);
@@ -232,12 +236,12 @@ async function startServer() {
     }
   });
 
-  // Dynamic Google News Sitemap (last 48 hours published articles)
+  // Dynamic Google News Sitemap (last 48 hours published articles, always fresh from Firestore)
   app.get('/news-sitemap.xml', async (req, res) => {
     try {
-      const xml = await generateNewsSitemapXml();
+      const xml = await generateNewsSitemapXml({ fresh: true });
       res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, must-revalidate');
       return res.status(200).send(xml);
     } catch (e: any) {
       console.error('[Server] Error generating news-sitemap.xml:', e?.message || e);
@@ -688,45 +692,57 @@ async function startServer() {
   };
   app.post(['/api/storage/upload', '/api/upload'], authenticateUser, upload.single('image'), handleAuthenticatedImageUpload);
 
-  // Dynamic Open Graph / Twitter preview handler & 301 canonical redirects for news links
+  // Shared helper to load and optionally Vite-transform the base index.html template
+  const loadBaseHtmlTemplate = async (originalUrl: string): Promise<string | null> => {
+    if (!isProduction && !viteReady && !viteFailed) {
+      await viteInitPromise;
+    }
+    const possibleIndexPaths = !isProduction
+      ? [
+          path.join(process.cwd(), 'index.html'),
+          path.join(distPath, 'index.html'),
+          ...(typeof __dirname !== 'undefined' ? [path.join(__dirname, 'index.html')] : [])
+        ]
+      : [
+          path.join(distPath, 'index.html'),
+          path.join(process.cwd(), 'index.html'),
+          ...(typeof __dirname !== 'undefined' ? [path.join(__dirname, 'index.html')] : [])
+        ];
+    const indexPath = possibleIndexPaths.find(p => fs.existsSync(p));
+    if (!indexPath) return null;
+    let baseHtml = fs.readFileSync(indexPath, 'utf8');
+    if (!isProduction && viteInstance) {
+      baseHtml = await viteInstance.transformIndexHtml(originalUrl, baseHtml);
+    }
+    return baseHtml;
+  };
+
+  // Dynamic Open Graph / NewsArticle SSR & 301 canonical redirects from legacy ID/UUID URLs to canonical slug URLs
   app.get(['/news/:id', '/news/:id/:slug'], async (req: any, res: any, next: any) => {
     try {
       const { id, slug } = req.params;
-      
-      // If accessed with an alternative slug or trailing slash, permanently redirect (301) to canonical /news/:id
-      if (slug || (req.path.length > 6 && req.path.endsWith('/'))) {
-        const cleanId = encodeURIComponent((id || '').trim());
-        return res.redirect(301, `/news/${cleanId}`);
-      }
+      let decodedId = (id || '').trim();
+      try {
+        decodedId = decodeURIComponent(decodedId);
+      } catch {}
 
-      const fetchResult = await fetchNewsMetadataWithStatus(id);
+      const fetchResult = await fetchNewsMetadataWithStatus(decodedId);
       if (fetchResult.status === 'upstream_error') {
         return next();
       }
 
-      if (!isProduction && !viteReady && !viteFailed) {
-        await viteInitPromise;
+      if (fetchResult.status === 'found') {
+        const canonicalSlug = resolveNewsSlug(fetchResult.meta);
+        const canonicalPath = `/news/${encodeURIComponent(canonicalSlug)}`;
+        const hasTrailingSlash = req.path.length > 6 && req.path.endsWith('/');
+        if (slug || hasTrailingSlash || decodedId !== canonicalSlug) {
+          return res.redirect(301, canonicalPath);
+        }
       }
 
-      const possibleIndexPaths = !isProduction
-        ? [
-            path.join(process.cwd(), 'index.html'),
-            path.join(distPath, 'index.html'),
-            ...(typeof __dirname !== 'undefined' ? [path.join(__dirname, 'index.html')] : [])
-          ]
-        : [
-            path.join(distPath, 'index.html'),
-            path.join(process.cwd(), 'index.html'),
-            ...(typeof __dirname !== 'undefined' ? [path.join(__dirname, 'index.html')] : [])
-          ];
-      const indexPath = possibleIndexPaths.find(p => fs.existsSync(p));
-      if (!indexPath) {
+      const baseHtml = await loadBaseHtmlTemplate(req.originalUrl);
+      if (!baseHtml) {
         return next();
-      }
-
-      let baseHtml = fs.readFileSync(indexPath, 'utf8');
-      if (!isProduction && viteInstance) {
-        baseHtml = await viteInstance.transformIndexHtml(req.originalUrl, baseHtml);
       }
 
       if (fetchResult.status === 'not_found') {
@@ -736,13 +752,40 @@ async function startServer() {
       }
 
       const meta = fetchResult.meta;
-      const canonicalUrl = `https://itthadalextv.com/news/${encodeURIComponent(meta.id)}`;
+      const canonicalSlug = resolveNewsSlug(meta);
+      const canonicalUrl = `https://itthadalextv.com/news/${encodeURIComponent(canonicalSlug)}`;
 
       const enrichedHtml = injectNewsMetaTags(baseHtml, meta, canonicalUrl);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.send(enrichedHtml);
     } catch (e) {
       console.warn('[NewsMeta] Fallback to standard SPA serving:', e);
+      return next();
+    }
+  });
+
+  // Business detail pages work normally for visitors inside the app, with strict noindex in SSR head
+  app.get(['/business/:id', '/business/:id/*splat'], async (req: any, res: any, next: any) => {
+    try {
+      const baseHtml = await loadBaseHtmlTemplate(req.originalUrl);
+      if (!baseHtml) return next();
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(injectBusinessNoindexTags(baseHtml));
+    } catch (e) {
+      console.warn('[BusinessNoindex] Fallback to standard SPA serving:', e);
+      return next();
+    }
+  });
+
+  // Public route SEO metadata injection (canonical, title, meta description, OpenGraph, JSON-LD)
+  app.get(Object.keys(PUBLIC_PAGE_METADATA), async (req: any, res: any, next: any) => {
+    try {
+      const baseHtml = await loadBaseHtmlTemplate(req.originalUrl);
+      if (!baseHtml) return next();
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(injectPageMetadata(baseHtml, req.path));
+    } catch (e) {
+      console.warn('[PublicPageMeta] Fallback to standard SPA serving:', e);
       return next();
     }
   });
@@ -787,9 +830,6 @@ async function startServer() {
     : ((typeof __dirname !== 'undefined' && fs.existsSync(path.join(__dirname, 'index.html'))) ? __dirname : distPath);
 
   if (fs.existsSync(staticPath) && fs.existsSync(path.join(staticPath, 'index.html'))) {
-    app.get(Object.keys(PUBLIC_PAGE_METADATA), (req, res) => {
-      res.type('html').send(injectPageMetadata(fs.readFileSync(path.join(staticPath, 'index.html'), 'utf8'), req.path));
-    });
     app.use(express.static(staticPath));
     const SPA_PATH_PATTERN = new RegExp(
       '^\\/(?:' +

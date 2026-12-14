@@ -4,7 +4,13 @@ import fs from 'fs';
 import path from 'path';
 import https from 'https';
 import { fileURLToPath } from 'url';
-import { generateSitemapXml, generateNewsSitemapXml } from '../server/sitemapHandler.js';
+import {
+  generateSitemapXml,
+  generateNewsSitemapXml,
+  fetchPublishedNewsForSitemap,
+  resolveNewsSlug,
+  slugifyArabic
+} from '../server/sitemapHandler.js';
 
 function getCurrentDir(): string {
   try {
@@ -29,9 +35,28 @@ function getSeoType(req: any): string {
   return '';
 }
 
-async function handleSitemap(_req: any, res: any) {
+function safeDecode(value: string): string {
   try {
-    // 1. Serve pre-generated static sitemap if available (fastest & 100% resilient)
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+async function handleSitemap(_req: any, res: any) {
+  const cacheHeader = 'public, max-age=0, s-maxage=15, must-revalidate';
+  try {
+    // 1. Live dynamic generation first so newly published news appears immediately
+    try {
+      const xml = await generateSitemapXml({ fresh: true });
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', cacheHeader);
+      return res.status(200).send(xml);
+    } catch (dynamicErr: any) {
+      console.warn('[Vercel API] Dynamic sitemap generation failed, using static fallback:', dynamicErr?.message || dynamicErr);
+    }
+
+    // 2. Fallback to pre-generated static sitemap only if Firestore fails
     const currentDir = getCurrentDir();
     const possiblePaths = [
       path.join(process.cwd(), 'dist', 'sitemap.xml'),
@@ -47,24 +72,15 @@ async function handleSitemap(_req: any, res: any) {
           const content = fs.readFileSync(p, 'utf8');
           if (content && content.includes('<urlset')) {
             res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-            res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
+            res.setHeader('Cache-Control', cacheHeader);
             return res.status(200).send(content);
           }
         }
       } catch (_) {}
     }
 
-    // 2. Dynamic generation fallback
-    try {
-      const xml = await generateSitemapXml();
-      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
-      return res.status(200).send(xml);
-    } catch (dynamicErr: any) {
-      console.warn('[Vercel API] Dynamic sitemap generation failed:', dynamicErr?.message || dynamicErr);
-    }
-
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', cacheHeader);
     return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://itthadalextv.com/</loc><changefreq>always</changefreq><priority>1.0</priority></url></urlset>');
   } catch (error: any) {
     console.error('[Vercel API] Sitemap generation error:', error?.message || error);
@@ -74,8 +90,19 @@ async function handleSitemap(_req: any, res: any) {
 }
 
 async function handleNewsSitemap(_req: any, res: any) {
+  const cacheHeader = 'public, max-age=0, s-maxage=15, must-revalidate';
   try {
-    // 1. Serve pre-generated static news sitemap if available
+    // 1. Live dynamic generation first so every 48h article appears immediately on publish
+    try {
+      const xml = await generateNewsSitemapXml({ fresh: true });
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Cache-Control', cacheHeader);
+      return res.status(200).send(xml);
+    } catch (dynamicErr: any) {
+      console.warn('[Vercel API] Dynamic news sitemap generation failed, using static fallback:', dynamicErr?.message || dynamicErr);
+    }
+
+    // 2. Fallback to pre-generated static news sitemap only if Firestore fails
     const currentDir = getCurrentDir();
     const possiblePaths = [
       path.join(process.cwd(), 'dist', 'news-sitemap.xml'),
@@ -91,24 +118,15 @@ async function handleNewsSitemap(_req: any, res: any) {
           const content = fs.readFileSync(p, 'utf8');
           if (content && content.includes('<urlset')) {
             res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-            res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600');
+            res.setHeader('Cache-Control', cacheHeader);
             return res.status(200).send(content);
           }
         }
       } catch (_) {}
     }
 
-    // 2. Dynamic generation fallback
-    try {
-      const xml = await generateNewsSitemapXml();
-      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600');
-      return res.status(200).send(xml);
-    } catch (dynamicErr: any) {
-      console.warn('[Vercel API] Dynamic news sitemap generation failed:', dynamicErr?.message || dynamicErr);
-    }
-
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', cacheHeader);
     return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"></urlset>');
   } catch (error: any) {
     console.error('[Vercel API] News sitemap generation error:', error?.message || error);
@@ -119,10 +137,12 @@ async function handleNewsSitemap(_req: any, res: any) {
 
 export interface NewsMeta {
   id: string;
+  slug?: string;
   title: string;
   summary?: string;
   image?: string;
   date?: string;
+  updatedAt?: string;
   author?: string;
   category?: string;
   newsType?: string;
@@ -181,21 +201,49 @@ export type FetchNewsResult =
   | { status: 'not_found' }
   | { status: 'upstream_error'; error: string };
 
-export async function fetchNewsMetadata(id: string): Promise<FetchNewsResult> {
-  const config = getFirebaseConfig();
-  if (!config.projectId || !config.apiKey) {
-    return { status: 'upstream_error', error: 'Missing Firebase configuration' };
+function parseFirestoreNewsDoc(docId: string, json: any): NewsMeta | null {
+  const fields = json?.fields || {};
+  if (fields.draft?.booleanValue === true || fields.published?.booleanValue === false) {
+    return null;
   }
+  const title = (fields.title?.stringValue || '').trim();
+  if (!title) return null;
+  const content = fields.content?.stringValue || fields.body?.stringValue || '';
+  const summary = fields.summary?.stringValue || content.slice(0, 160) || '';
+  const image = fields.image?.stringValue || '';
+  const date = fields.date?.stringValue || fields.createdAt?.stringValue || json.createTime || '';
+  const updatedAt = fields.updatedAt?.stringValue || json.updateTime || date || '';
+  const author = fields.author?.stringValue || fields.editorName?.stringValue || '';
+  const category = fields.category?.stringValue || 'أخبار النادي';
+  const newsType = fields.newsType?.stringValue || 'news';
+  const slug = fields.slug?.stringValue?.trim() || undefined;
+  return {
+    id: docId,
+    slug,
+    title,
+    summary,
+    image,
+    date,
+    updatedAt,
+    author,
+    category,
+    newsType,
+    content
+  };
+}
+
+function fetchFirestoreDocById(config: any, docId: string): Promise<FetchNewsResult> {
   const dbId = config.firestoreDatabaseId || '(default)';
-  const cleanId = id.trim();
-  const docUrl = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/news/${encodeURIComponent(cleanId)}?key=${config.apiKey}`;
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/news/${encodeURIComponent(docId)}?key=${config.apiKey}`;
 
   return new Promise((resolve) => {
     const req = https.get(docUrl, { timeout: 3500 }, (res) => {
       if (res.statusCode === 404) {
+        res.resume();
         return resolve({ status: 'not_found' });
       }
       if (res.statusCode !== 200) {
+        res.resume();
         return resolve({ status: 'upstream_error', error: `Upstream HTTP ${res.statusCode}` });
       }
       let raw = '';
@@ -203,23 +251,10 @@ export async function fetchNewsMetadata(id: string): Promise<FetchNewsResult> {
       res.on('end', () => {
         try {
           const json = JSON.parse(raw);
-          const fields = json.fields || {};
-          const title = fields.title?.stringValue || '';
-          if (!title.trim()) {
-            return resolve({ status: 'not_found' });
-          }
-          const summary = fields.summary?.stringValue || fields.content?.stringValue?.slice(0, 160) || '';
-          const image = fields.image?.stringValue || '';
-          const date = fields.date?.stringValue || fields.createdAt?.stringValue || json.createTime || '';
-          const author = fields.author?.stringValue || fields.editorName?.stringValue || '';
-          const category = fields.category?.stringValue || 'أخبار النادي';
-          const newsType = fields.newsType?.stringValue || 'news';
-          const content = fields.content?.stringValue || fields.body?.stringValue || '';
-          resolve({
-            status: 'found',
-            meta: { id: cleanId, title: title.trim(), summary, image, date, author, category, newsType, content }
-          });
-        } catch (e: any) {
+          const meta = parseFirestoreNewsDoc(docId, json);
+          if (!meta) return resolve({ status: 'not_found' });
+          resolve({ status: 'found', meta });
+        } catch {
           resolve({ status: 'upstream_error', error: 'Invalid JSON response from upstream' });
         }
       });
@@ -232,42 +267,177 @@ export async function fetchNewsMetadata(id: string): Promise<FetchNewsResult> {
   });
 }
 
+function queryFirestoreNewsBySlugField(config: any, slugValue: string): Promise<FetchNewsResult> {
+  const dbId = config.firestoreDatabaseId || '(default)';
+  const url = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents:runQuery?key=${config.apiKey}`;
+  const queryBody = JSON.stringify({
+    structuredQuery: {
+      from: [{ collectionId: 'news' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'slug' },
+          op: 'EQUAL',
+          value: { stringValue: slugValue }
+        }
+      },
+      limit: 1
+    }
+  });
+
+  return new Promise((resolve) => {
+    const req = https.request(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(queryBody)
+        },
+        timeout: 3500
+      },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          return resolve({ status: 'not_found' });
+        }
+        let raw = '';
+        res.on('data', chunk => raw += chunk);
+        res.on('end', () => {
+          try {
+            const list = JSON.parse(raw);
+            if (!Array.isArray(list)) return resolve({ status: 'not_found' });
+            for (const item of list) {
+              if (!item.document) continue;
+              const docId = (item.document.name || '').split('/').pop() || '';
+              if (!docId) continue;
+              const meta = parseFirestoreNewsDoc(docId, item.document);
+              if (meta) return resolve({ status: 'found', meta });
+            }
+            resolve({ status: 'not_found' });
+          } catch {
+            resolve({ status: 'not_found' });
+          }
+        });
+      }
+    );
+    req.on('error', () => resolve({ status: 'not_found' }));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ status: 'not_found' });
+    });
+    req.write(queryBody);
+    req.end();
+  });
+}
+
+export async function fetchNewsMetadata(idOrSlug: string): Promise<FetchNewsResult> {
+  const config = getFirebaseConfig();
+  if (!config.projectId || !config.apiKey) {
+    return { status: 'upstream_error', error: 'Missing Firebase configuration' };
+  }
+  const cleanId = safeDecode(String(idOrSlug || '')).trim();
+  if (!cleanId) return { status: 'not_found' };
+
+  // 1. Direct doc ID lookup (supports legacy UUID / Firestore doc ID URLs)
+  const direct = await fetchFirestoreDocById(config, cleanId);
+  if (direct.status === 'found' || direct.status === 'upstream_error') {
+    return direct;
+  }
+
+  // 2. Direct stored slug field lookup
+  const bySlugField = await queryFirestoreNewsBySlugField(config, cleanId);
+  if (bySlugField.status === 'found') {
+    return bySlugField;
+  }
+
+  // 3. Slug / legacy prefix scan across published news (cached first, then fresh for just-published articles)
+  const targetSlug = slugifyArabic(cleanId);
+  for (const fresh of [false, true]) {
+    try {
+      const articles = await fetchPublishedNewsForSitemap(fresh ? { fresh: true } : undefined);
+      const matched = articles.find((a) => {
+        const canonicalSlug = resolveNewsSlug(a);
+        return (
+          canonicalSlug === cleanId ||
+          (targetSlug && canonicalSlug === targetSlug) ||
+          cleanId.startsWith(`${a.id}-`) ||
+          (a.id.length > 8 && cleanId.includes(a.id))
+        );
+      });
+      if (matched) {
+        const full = await fetchFirestoreDocById(config, matched.id);
+        if (full.status === 'found') return full;
+        return {
+          status: 'found',
+          meta: {
+            id: matched.id,
+            slug: matched.slug,
+            title: matched.title,
+            summary: matched.summary,
+            image: matched.image,
+            date: matched.date,
+            updatedAt: matched.updatedAt,
+            category: matched.category,
+            newsType: 'news'
+          }
+        };
+      }
+    } catch {
+      break;
+    }
+  }
+
+  return { status: 'not_found' };
+}
+
 export function injectNotFoundMetaTags(html: string): string {
   const notFoundTitle = 'الخبر غير موجود | قناة الاتحاد السكندري';
   const notFoundDesc = 'عذراً، هذا الخبر أو المقال غير موجود أو تم حذفه من المنصة.';
   let result = html;
 
-  // 1. Replace <title>
   result = result.replace(/<title>.*?<\/title>/i, () => `<title>${notFoundTitle}</title>`);
 
-  // 2. Robots meta: strictly noindex, nofollow for missing articles
   if (result.includes('name="robots"')) {
     result = result.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="robots" content="noindex, nofollow" />`);
   } else {
     result = result.replace('</head>', () => `  <meta name="robots" content="noindex, nofollow" />\n  </head>`);
   }
 
-  // 3. Remove canonical link (missing page should not specify a canonical URL)
   result = result.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/gi, '');
 
-  // 4. Update meta description
   if (result.includes('name="description"')) {
     result = result.replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="description" content="${notFoundDesc}" />`);
   } else {
     result = result.replace('</head>', () => `  <meta name="description" content="${notFoundDesc}" />\n  </head>`);
   }
 
-  // 5. Update OpenGraph tags
   result = result.replace(/<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i, () => `<meta property="og:title" content="${notFoundTitle}" />`);
   result = result.replace(/<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i, () => `<meta property="og:description" content="${notFoundDesc}" />`);
 
-  // 6. Update Twitter tags
   result = result.replace(/<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:title" content="${notFoundTitle}" />`);
   result = result.replace(/<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="twitter:description" content="${notFoundDesc}" />`);
 
-  // 7. Strip any existing app/NewsArticle JSON-LD schema
   result = result.replace(/<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '');
   result = result.replace(/<script\s+type="application\/ld\+json">[\s\S]*?"NewsArticle"[\s\S]*?<\/script>/gi, '');
+
+  return result;
+}
+
+export function injectBusinessNoindexTags(html: string): string {
+  const businessTitle = 'دليل أعمال وخدمات جماهير الاتحاد | قناة الاتحاد السكندري';
+  let result = html;
+
+  result = result.replace(/<title>.*?<\/title>/i, () => `<title>${businessTitle}</title>`);
+
+  if (result.includes('name="robots"')) {
+    result = result.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="robots" content="noindex, nofollow" />`);
+  } else {
+    result = result.replace('</head>', () => `  <meta name="robots" content="noindex, nofollow" />\n  </head>`);
+  }
+
+  // Business detail pages must not be indexed or advertise a canonical indexable URL
+  result = result.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/gi, '');
+  result = result.replace(/<script\b[^>]*id=["']app-structured-data["'][^>]*>[\s\S]*?<\/script>/gi, '');
 
   return result;
 }
@@ -292,8 +462,8 @@ function articleParagraphs(meta: NewsMeta): string[] {
 }
 
 function injectArticleBody(html: string, meta: NewsMeta): string {
-  const paragraphs = articleParagraphs(meta).join('\n').slice(0, 3000).split('\n').map(p => p.trim()).filter(Boolean);
-  if (!paragraphs.length) return html;
+  const paragraphs = articleParagraphs(meta);
+  if (!meta.title && !paragraphs.length) return html;
   const metaLine = [meta.category, meta.author, meta.date].filter(Boolean).map(v => escapeHtml(String(v))).join(' · ');
   const article = [
     '<article dir="rtl" lang="ar" style="max-width:760px;margin:0 auto;padding:16px;color:inherit;font-size:.95rem;line-height:1.9">',
@@ -315,12 +485,14 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
   const desc = (meta.summary || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر وسيد البلد').replace(/\s+/g, ' ').trim();
   let image = meta.image || '/icon.png';
 
-  // If relative image, ensure absolute URL
   if (image && !image.startsWith('http')) {
     image = `${siteOrigin}${image.startsWith('/') ? '' : '/'}${image}`;
   }
 
-  const effectiveCanonical = canonicalUrl || `${siteOrigin}/news/${encodeURIComponent(meta.id)}`;
+  const canonicalSlug = resolveNewsSlug(meta);
+  const effectiveCanonical = canonicalUrl || `${siteOrigin}/news/${encodeURIComponent(canonicalSlug)}`;
+  const datePublished = meta.date || new Date().toISOString();
+  const dateModified = meta.updatedAt || meta.date || datePublished;
 
   let result = html;
 
@@ -332,6 +504,14 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     result = result.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, () => `<link rel="canonical" href="${escapeHtml(effectiveCanonical)}" />`);
   } else {
     result = result.replace('</head>', () => `  <link rel="canonical" href="${escapeHtml(effectiveCanonical)}" />\n  </head>`);
+  }
+
+  // 2b. Ensure index, follow robots tag on valid article pages
+  const robotsContent = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+  if (result.includes('name="robots"')) {
+    result = result.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="robots" content="${robotsContent}" />`);
+  } else {
+    result = result.replace('</head>', () => `  <meta name="robots" content="${robotsContent}" />\n  </head>`);
   }
 
   // 3. Meta description
@@ -353,6 +533,7 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     { prop: 'og:site_name', val: siteName },
     { prop: 'og:locale', val: 'ar_EG' },
     ...(meta.date ? [{ prop: 'article:published_time', val: meta.date }] : []),
+    ...(dateModified ? [{ prop: 'article:modified_time', val: dateModified }] : []),
     ...(meta.category ? [{ prop: 'article:section', val: meta.category }] : []),
     ...(meta.author ? [{ prop: 'article:author', val: meta.author }] : [])
   ];
@@ -395,8 +576,8 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     "headline": title,
     "description": desc,
     "image": [image],
-    "datePublished": meta.date || new Date().toISOString(),
-    "dateModified": meta.date || new Date().toISOString(),
+    "datePublished": datePublished,
+    "dateModified": dateModified,
     "author": {
       "@type": meta.newsType === 'article' ? "Person" : "Organization",
       "name": meta.author || "المحرر الصحفي",
@@ -423,11 +604,13 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
   // 7. Article data for the client, so the server-rendered text survives a failed client fetch
   const ssrDataTag = `\n  <script type="application/json" id="news-ssr-data">${serializeJsonLd({
     id: meta.id,
+    slug: canonicalSlug,
     title: meta.title,
     content: meta.content || '',
     summary: meta.summary || '',
     image: meta.image || '',
     date: meta.date || '',
+    updatedAt: meta.updatedAt || '',
     author: meta.author || '',
     category: meta.category || '',
     newsType: meta.newsType || 'news'
@@ -475,20 +658,33 @@ function getIndexHtml(): string {
   return '';
 }
 
+async function handleBusinessNoindex(_req: any, res: any) {
+  const html = getIndexHtml();
+  if (!html) {
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    return res.status(200).send('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><meta name="robots" content="noindex, nofollow" /><title>قناة الاتحاد السكندري</title></head><body><div id="root"></div></body></html>');
+  }
+  const patchedHtml = injectBusinessNoindexTags(html);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
+  return res.status(200).send(patchedHtml);
+}
+
 async function handleNewsMeta(
   req: any,
   res: any,
   deps: { fetchNewsMetadata?: typeof fetchNewsMetadata } = {}
 ) {
   try {
-    // 1. Extract ID and optional slug from query params, forwarded headers, or URL
+    // 1. Extract ID/slug from query params, forwarded headers, or URL
     let id = '';
     let slug = '';
 
     if (req.query?.id && typeof req.query.id === 'string') {
-      id = decodeURIComponent(req.query.id).trim();
+      id = safeDecode(req.query.id).trim();
       if (req.query.slug && typeof req.query.slug === 'string') {
-        slug = decodeURIComponent(req.query.slug).trim();
+        slug = safeDecode(req.query.slug).trim();
       }
     }
 
@@ -500,21 +696,13 @@ async function handleNewsMeta(
       const cleanPath = rawUrl.split('?')[0];
       const match = cleanPath.match(/\/news\/([^/?#]+)(?:\/([^/?#]+))?/);
       if (match) {
-        id = decodeURIComponent(match[1]).trim();
-        slug = match[2] ? decodeURIComponent(match[2]).trim() : '';
+        id = safeDecode(match[1]).trim();
+        slug = match[2] ? safeDecode(match[2]).trim() : '';
       }
     }
 
-    // 2. Canonical 301 redirect for alternative slugs or trailing slashes
-    const cleanPath = rawUrl.split('?')[0];
-    if (id && (slug || (cleanPath.length > 6 && cleanPath.endsWith('/')))) {
-      const canonicalTarget = `/news/${encodeURIComponent(id)}`;
-      res.setHeader('Location', canonicalTarget);
-      return res.status(301).end();
-    }
-
-    // 3. Load base HTML template
-    let html = getIndexHtml();
+    // 2. Load base HTML template
+    const html = getIndexHtml();
 
     if (!html) {
       console.error('[news-meta] dist/index.html is missing on disk for news request:', id || '(root)');
@@ -523,19 +711,29 @@ async function handleNewsMeta(
       return res.status(500).send('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"/><title>قناة الاتحاد السكندري</title></head><body>حدث خطأ في تحميل الصفحة</body></html>');
     }
 
-    // If accessed as generic /news without an ID, serve base app
     if (!id) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
       return res.status(200).send(html);
     }
 
-    // 4. Fetch dynamic news article metadata from Firestore
+    // 3. Fetch article first, then enforce permanent 301 redirect from legacy IDs/UUIDs/extra slugs/trailing slashes to canonical slug URL
     try {
       const fetchResult = await (deps.fetchNewsMetadata || fetchNewsMetadata)(id);
 
       if (fetchResult.status === 'found') {
-        const canonicalUrl = `https://itthadalextv.com/news/${encodeURIComponent(fetchResult.meta.id)}`;
+        const canonicalSlug = resolveNewsSlug(fetchResult.meta);
+        const canonicalPath = `/news/${encodeURIComponent(canonicalSlug)}`;
+        const cleanPath = rawUrl.split('?')[0];
+        const hasTrailingSlash = req.query?.trailing === '1' || (cleanPath.length > 6 && cleanPath.endsWith('/'));
+
+        if (slug || hasTrailingSlash || id !== canonicalSlug) {
+          res.setHeader('Location', canonicalPath);
+          res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+          return res.status(301).end();
+        }
+
+        const canonicalUrl = `https://itthadalextv.com${canonicalPath}`;
         const enrichedHtml = injectNewsMetaTags(html, fetchResult.meta, canonicalUrl);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');
@@ -543,14 +741,13 @@ async function handleNewsMeta(
       }
 
       if (fetchResult.status === 'not_found') {
-        console.warn(`[news-meta] Article not found in Firestore for ID: "${id}"`);
+        console.warn(`[news-meta] Article not found in Firestore for ID/slug: "${id}"`);
         const notFoundHtml = injectNotFoundMetaTags(html);
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=60');
         return res.status(404).send(notFoundHtml);
       }
 
-      // Upstream Error: Log without masking, serve base SPA shell with no-cache so client-side hydration can try directly
       console.error(`[news-meta] Upstream Firestore error fetching news "${id}":`, fetchResult.error);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -589,6 +786,8 @@ export default async function handler(
       return handleSitemap(req, res);
     case 'news-sitemap':
       return handleNewsSitemap(req, res);
+    case 'business-noindex':
+      return handleBusinessNoindex(req, res);
     case 'meta':
     case '':
       return handleNewsMeta(req, res, deps);

@@ -1,14 +1,17 @@
 import { escapeHtml, serializeJsonLd } from './htmlSafety.js';
+import { fetchPublishedNewsForSitemap, resolveNewsSlug, slugifyArabic } from './sitemapHandler.js';
 import fs from 'fs';
 import path from 'path';
 import https from 'https';
 
 export interface NewsMeta {
   id: string;
+  slug?: string;
   title: string;
   summary?: string;
   image?: string;
   date?: string;
+  updatedAt?: string;
   author?: string;
   category?: string;
   newsType?: string;
@@ -41,34 +44,40 @@ function getFirebaseConfig() {
   return cachedConfig;
 }
 
-export async function fetchNewsMetadata(id: string): Promise<NewsMeta | null> {
-  const config = getFirebaseConfig();
-  if (!config.projectId || !config.apiKey) return null;
-  const dbId = config.firestoreDatabaseId || '(default)';
-  const cleanId = id.trim();
-  const docUrl = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/news/${encodeURIComponent(cleanId)}?key=${config.apiKey}`;
+function parseDocToMeta(docId: string, json: any): NewsMeta | null {
+  const fields = json?.fields || {};
+  if (fields.draft?.booleanValue === true || fields.published?.booleanValue === false) {
+    return null;
+  }
+  const title = (fields.title?.stringValue || '').trim();
+  if (!title) return null;
+  const content = fields.content?.stringValue || fields.body?.stringValue || '';
+  const summary = fields.summary?.stringValue || content.slice(0, 160) || '';
+  const image = fields.image?.stringValue || '';
+  const date = fields.date?.stringValue || fields.createdAt?.stringValue || json.createTime || '';
+  const updatedAt = fields.updatedAt?.stringValue || json.updateTime || date || '';
+  const author = fields.author?.stringValue || fields.editorName?.stringValue || '';
+  const category = fields.category?.stringValue || 'أخبار النادي';
+  const newsType = fields.newsType?.stringValue || 'news';
+  const slug = fields.slug?.stringValue?.trim() || undefined;
+  return { id: docId, slug, title, summary, image, date, updatedAt, author, category, newsType, content };
+}
 
+async function fetchDocDirect(config: any, docId: string): Promise<NewsMeta | null> {
+  const dbId = config.firestoreDatabaseId || '(default)';
+  const docUrl = `https://firestore.googleapis.com/v1/projects/${config.projectId}/databases/${dbId}/documents/news/${encodeURIComponent(docId)}?key=${config.apiKey}`;
   return new Promise((resolve) => {
     const req = https.get(docUrl, { timeout: 3500 }, (res) => {
       if (res.statusCode !== 200) {
+        res.resume();
         return resolve(null);
       }
       let raw = '';
       res.on('data', chunk => raw += chunk);
       res.on('end', () => {
         try {
-          const json = JSON.parse(raw);
-          const fields = json.fields || {};
-          const title = fields.title?.stringValue || '';
-          const summary = fields.summary?.stringValue || fields.content?.stringValue?.slice(0, 160) || '';
-          const image = fields.image?.stringValue || '';
-          const date = fields.date?.stringValue || fields.createdAt?.stringValue || json.createTime || '';
-          const author = fields.author?.stringValue || fields.editorName?.stringValue || '';
-          const category = fields.category?.stringValue || 'أخبار النادي';
-          const newsType = fields.newsType?.stringValue || 'news';
-          const content = fields.content?.stringValue || fields.body?.stringValue || '';
-          resolve({ id: cleanId, title, summary, image, date, author, category, newsType, content });
-        } catch (e) {
+          resolve(parseDocToMeta(docId, JSON.parse(raw)));
+        } catch {
           resolve(null);
         }
       });
@@ -79,6 +88,50 @@ export async function fetchNewsMetadata(id: string): Promise<NewsMeta | null> {
       resolve(null);
     });
   });
+}
+
+export async function fetchNewsMetadata(idOrSlug: string): Promise<NewsMeta | null> {
+  const config = getFirebaseConfig();
+  if (!config.projectId || !config.apiKey) return null;
+  const cleanId = idOrSlug.trim();
+  if (!cleanId) return null;
+
+  const direct = await fetchDocDirect(config, cleanId);
+  if (direct) return direct;
+
+  const targetSlug = slugifyArabic(cleanId);
+  for (const fresh of [false, true]) {
+    try {
+      const articles = await fetchPublishedNewsForSitemap(fresh ? { fresh: true } : undefined);
+      const matched = articles.find((a) => {
+        const canonicalSlug = resolveNewsSlug(a);
+        return (
+          canonicalSlug === cleanId ||
+          (targetSlug && canonicalSlug === targetSlug) ||
+          cleanId.startsWith(`${a.id}-`) ||
+          (a.id.length > 8 && cleanId.includes(a.id))
+        );
+      });
+      if (matched) {
+        const full = await fetchDocDirect(config, matched.id);
+        if (full) return full;
+        return {
+          id: matched.id,
+          slug: matched.slug,
+          title: matched.title,
+          summary: matched.summary,
+          image: matched.image,
+          date: matched.date,
+          updatedAt: matched.updatedAt,
+          category: matched.category,
+          newsType: 'news'
+        };
+      }
+    } catch {
+      break;
+    }
+  }
+  return null;
 }
 
 function articleParagraphs(meta: NewsMeta): string[] {
@@ -101,8 +154,8 @@ function articleParagraphs(meta: NewsMeta): string[] {
 }
 
 function injectArticleBody(html: string, meta: NewsMeta): string {
-  const paragraphs = articleParagraphs(meta).join('\n').slice(0, 3000).split('\n').map(p => p.trim()).filter(Boolean);
-  if (!paragraphs.length) return html;
+  const paragraphs = articleParagraphs(meta);
+  if (!meta.title && !paragraphs.length) return html;
   const metaLine = [meta.category, meta.author, meta.date].filter(Boolean).map(v => escapeHtml(String(v))).join(' · ');
   const article = [
     '<article dir="rtl" lang="ar" style="max-width:760px;margin:0 auto;padding:16px;color:inherit;font-size:.95rem;line-height:1.9">',
@@ -124,33 +177,38 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
   const desc = (meta.summary || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر وسيد البلد').replace(/\s+/g, ' ').trim();
   let image = meta.image || '/icon.png';
 
-  // If relative image, ensure absolute URL
   if (image && !image.startsWith('http')) {
     image = `${siteOrigin}${image.startsWith('/') ? '' : '/'}${image}`;
   }
 
-  const effectiveCanonical = canonicalUrl || `${siteOrigin}/news/${encodeURIComponent(meta.id)}`;
+  const canonicalSlug = resolveNewsSlug(meta);
+  const effectiveCanonical = canonicalUrl || `${siteOrigin}/news/${encodeURIComponent(canonicalSlug)}`;
+  const datePublished = meta.date || new Date().toISOString();
+  const dateModified = meta.updatedAt || meta.date || datePublished;
 
   let result = html;
 
-  // 1. Replace <title>
   result = result.replace(/<title>.*?<\/title>/i, () => `<title>${escapeHtml(titleTag)}</title>`);
 
-  // 2. Inject or replace canonical link
   if (result.includes('rel="canonical"')) {
     result = result.replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i, () => `<link rel="canonical" href="${escapeHtml(effectiveCanonical)}" />`);
   } else {
     result = result.replace('</head>', () => `  <link rel="canonical" href="${escapeHtml(effectiveCanonical)}" />\n  </head>`);
   }
 
-  // 3. Meta description
+  const robotsContent = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+  if (result.includes('name="robots"')) {
+    result = result.replace(/<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="robots" content="${robotsContent}" />`);
+  } else {
+    result = result.replace('</head>', () => `  <meta name="robots" content="${robotsContent}" />\n  </head>`);
+  }
+
   if (result.includes('name="description"')) {
     result = result.replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i, () => `<meta name="description" content="${escapeHtml(desc)}" />`);
   } else {
     result = result.replace('</head>', () => `  <meta name="description" content="${escapeHtml(desc)}" />\n  </head>`);
   }
 
-  // 4. OpenGraph tags
   const ogTags = [
     { prop: 'og:title', val: title },
     { prop: 'og:description', val: desc },
@@ -162,6 +220,7 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     { prop: 'og:site_name', val: siteName },
     { prop: 'og:locale', val: 'ar_EG' },
     ...(meta.date ? [{ prop: 'article:published_time', val: meta.date }] : []),
+    ...(dateModified ? [{ prop: 'article:modified_time', val: dateModified }] : []),
     ...(meta.category ? [{ prop: 'article:section', val: meta.category }] : []),
     ...(meta.author ? [{ prop: 'article:author', val: meta.author }] : [])
   ];
@@ -175,7 +234,6 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     }
   }
 
-  // 5. Twitter tags
   const twitterTags = [
     { name: 'twitter:card', val: 'summary_large_image' },
     { name: 'twitter:title', val: title },
@@ -193,7 +251,6 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
     }
   }
 
-  // 6. Schema.org NewsArticle + BreadcrumbList JSON-LD
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -206,8 +263,8 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
         "headline": title,
         "description": desc,
         "image": [image],
-        "datePublished": meta.date || new Date().toISOString(),
-        "dateModified": meta.date || new Date().toISOString(),
+        "datePublished": datePublished,
+        "dateModified": dateModified,
         "author": {
           "@type": meta.newsType === 'article' ? "Person" : "Organization",
           "name": meta.author || "المحرر الصحفي",
@@ -241,14 +298,15 @@ export function injectNewsMetaTags(html: string, meta: NewsMeta, canonicalUrl?: 
   const schemaTag = `\n  <script id="app-structured-data" type="application/ld+json">\n${serializeJsonLd(schema)}\n  </script>\n`;
   result = result.replace('</head>', () => `${schemaTag}</head>`);
 
-  // 7. Article data for the client, so the server-rendered text survives a failed client fetch
   const ssrDataTag = `\n  <script type="application/json" id="news-ssr-data">${serializeJsonLd({
     id: meta.id,
+    slug: canonicalSlug,
     title: meta.title,
     content: meta.content || '',
     summary: meta.summary || '',
     image: meta.image || '',
     date: meta.date || '',
+    updatedAt: meta.updatedAt || '',
     author: meta.author || '',
     category: meta.category || '',
     newsType: meta.newsType || 'news'

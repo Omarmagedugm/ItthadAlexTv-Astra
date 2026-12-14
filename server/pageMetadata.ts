@@ -86,8 +86,7 @@ export const PUBLIC_PAGE_METADATA: Record<string, PublicPageMetaEntry> = {
   },
   '/privacy': {
     title: 'سياسة الخصوصية',
-    description: 'سياسة الخصوصية وحماية البيانات الشخصية لمستخدمي موقع وتطبيق قناة الاتحاد السكندري.',
-    canonicalPath: '/privacy-policy'
+    description: 'سياسة الخصوصية وحماية البيانات الشخصية لمستخدمي موقع وتطبيق قناة الاتحاد السكندري.'
   },
   '/privacy-policy': {
     title: 'سياسة الخصوصية',

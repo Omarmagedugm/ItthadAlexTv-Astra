@@ -3,25 +3,25 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://itthadalextv.com/</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/news</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/matches</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/live</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -33,63 +33,69 @@
   </url>
   <url>
     <loc>https://itthadalextv.com/fanzone</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/social</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/library</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/game</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/store</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/club-members</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/discounts</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/business</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/world-fans</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/services</loc>
-    <lastmod>2026-12-10T21:20:16Z</lastmod>
+    <lastmod>2026-12-12T18:52:17Z</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/privacy</loc>
+    <lastmod>2026-08-01T00:00:00Z</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/privacy-policy</loc>
@@ -110,7 +116,47 @@
     <priority>0.2</priority>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/7dgnnmJFWIxmGAwiepEw</loc>
+    <loc>https://itthadalextv.com/news/%D8%B1%D8%A7%D8%A8%D8%B7%D9%87-%D8%A7%D9%84%D8%A7%D9%86%D8%AF%D9%8A%D9%87-%D8%AA%D9%88%D9%82%D8%B9-%D8%BA%D8%B1%D8%A7%D9%85%D9%87-100-%D8%A7%D9%84%D9%81-%D8%AC%D9%86%D9%8A%D9%87-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D8%B9%D8%AF-%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%A7%D9%84%D8%B4%D8%B1%D9%82%D9%8A%D9%87-%D8%A7%D9%86%D8%A8%D9%8A</loc>
+    <lastmod>2026-12-12T18:52:18Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FTocVMd6WxrZAZkwv5Mpl2xg4Nh12%2Fadmin_image%2F1797101526352_c2ddef18-5848-4257-9226-3ed4947b655b_fine-100k-match.jpg?alt=media&amp;token=6c3eeb6a-9ed8-40fb-aa72-e4445771e920</image:loc>
+      <image:title>رابطة الأندية توقّع غرامة 100 ألف جنيه على الاتحاد السكندري بعد مواجهة الشرقية إنبي</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/%D8%AE%D8%A7%D9%84%D8%B5-%D8%AA%D9%85%D9%86%D9%8A%D8%A7%D8%AA%D9%86%D8%A7-%D8%A8%D8%A7%D9%84%D8%B4%D9%81%D8%A7%D8%A1-%D8%A7%D9%84%D8%B9%D8%A7%D8%AC%D9%84-%D9%84%D9%84%D9%83%D8%A7%D8%A8%D8%AA%D9%86-%D9%85%D8%AD%D9%85%D9%88%D8%AF-%D8%A7%D9%84%D8%AE%D8%B7%D9%8A%D8%A8</loc>
+    <lastmod>2026-12-12T16:17:09Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092226315_e951c11e-a4e5-45f3-a0ae-29d551e5b8a5_images__1__compressed.webp?alt=media&amp;token=d459e668-1375-434c-9f42-3a7a03381565</image:loc>
+      <image:title>خالص تمنياتنا بالشفاء العاجل للكابتن محمود الخطيب</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D9%82%D9%86%D8%A7%D9%87-%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3%D9%87-%D8%AA%D8%B4%D9%8A%D8%AF-%D8%A8%D8%AF%D9%88%D8%B1-%D9%82%D9%86%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%81%D9%8A-%D8%AA%D9%88%D8%AB%D9%8A%D9%82-%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE-%D8%A7%D9%84%D9%86%D8%A7%D8%AF%D9%8A</loc>
+    <lastmod>2026-12-12T16:16:34Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092186733_8711bc53-ab1c-44a4-aca0-9efca2e76f55_Gemini_Generated_Image_p6fwwqp6fwwqp6fw_compresse?alt=media&amp;token=0fdb766b-bd21-4d23-a5ad-700089fb1099</image:loc>
+      <image:title>القناة الخامسة تشيد بدور قناة الاتحاد السكندري في توثيق تاريخ النادي</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D9%81%D8%A7%D8%B9%D9%84%D9%8A%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%85%D8%B9%D9%8A%D9%87-%D8%A7%D9%84%D8%B9%D9%85%D9%88%D9%85%D9%8A%D9%87-%D9%84%D9%86%D8%A7%D8%AF%D9%8A-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%84%D8%B9%D8%A7%D9%85-2026</loc>
+    <lastmod>2026-12-11T18:31:50Z</lastmod>
+    <changefreq>never</changefreq>
+    <priority>0.8</priority>
+    <image:image>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FTocVMd6WxrZAZkwv5Mpl2xg4Nh12%2Fadmin_image%2F1797013897646_c54c9686-349a-45aa-b954-9d0cfd1a4e76_general-assembly-2026-clean.jpg?alt=media&amp;token=918ac16b-a06c-49da-9b12-f7c6573bea4b</image:loc>
+      <image:title>انتهاء فاعليات الجمعية العمومية لنادي الاتحاد السكندري لعام 2026</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D8%AA%D8%AA%D8%AD-%D9%85%D8%B3%D8%AC%D8%AF%D9%87-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF-%D8%A8%D9%81%D8%B1%D8%B9-%D8%B3%D9%85%D9%88%D8%AD%D9%87-%D8%A7%D9%84%D8%AE%D9%85%D9%8A%D8%B3-%D8%A7%D9%84%D9%85%D9%82%D8%A8%D9%84</loc>
     <lastmod>2026-12-10T21:20:16Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -120,7 +166,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/vWseuGTmHXg2AydqbM8J</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-2007-%D9%8A%D8%B9%D9%88%D8%AF-%D9%85%D9%86-%D8%A7%D8%B3%D9%8A%D9%88%D8%B7-%D8%A8%D8%B1%D8%A8%D8%A7%D8%B9%D9%8A%D9%87-%D9%81%D9%8A-%D9%85%D8%B1%D9%85%D9%8A-%D8%A8%D8%AA%D8%B1%D9%88%D9%84-%D8%A7%D8%B3%D9%8A%D9%88%D8%B7</loc>
     <lastmod>2026-12-10T15:09:29Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -130,17 +176,17 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/0b1YexjuOwgxnJ8UVgnz</loc>
-    <lastmod>2026-12-10T12:59:58Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B7%D9%84%D8%B9%D8%AA-%D9%8A%D9%88%D8%B3%D9%81-%D8%B3%D9%8A%D8%A8%D9%88%D8%A7-%D8%AD%D9%85%D8%B2%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%84-%D9%8A%D8%B4%D8%AA%D8%BA%D9%84-%D9%88%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D9%81%D9%8A-%D9%85%D8%B1%D8%AD%D9%84%D9%87-%D8%A8%D9%86%D8%A7%D8%A1-%D9%88%D8%A7%D9%84%D9%85%D8%B7%D8%A8%D8%A7%D8%AA-%D9%85%D8%AA%D9%88%D9%82%D8%B9%D9%87</loc>
+    <lastmod>2026-12-12T16:17:54Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796907587571_59542eeb-53a9-4fde-b3e1-bce3541ea1d8_talaat-youssef-design_compressed.webp?alt=media&amp;token=9b876224-d5c5-4632-a906-b68cafbe31d7</image:loc>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092269919_05529745-c9b5-4d47-86e0-6d6a62d2660a_images__2__compressed.webp?alt=media&amp;token=fd434cf4-0eac-4d30-9022-bfdc8ff2d2c7</image:loc>
       <image:title>طلعت يوسف: سيبوا حمزة الجمل يشتغل.. والاتحاد في مرحلة بناء والمطبات متوقعة</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/kRxdAbJiEMi22uZEnLcW</loc>
+    <loc>https://itthadalextv.com/news/%D8%AD%D9%85%D8%B2%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%84-%D9%8A%D8%B9%D8%AA%D8%B0%D8%B1-%D9%84%D8%AC%D9%85%D8%A7%D9%87%D9%8A%D8%B1-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%84%D9%82%D8%A7%D8%A1-%D8%A7%D9%84%D9%8A%D9%88%D9%85-%D9%84%D9%8A%D9%84%D9%87-%D9%85%D8%B8%D9%84%D9%85%D9%87</loc>
     <lastmod>2026-12-09T05:06:18Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -150,7 +196,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/GdN51mS3QBwoX5M2BkYn</loc>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B4%D8%AE%D9%8A%D8%B5-%D8%A7%D8%B5%D8%A7%D8%A8%D9%87-%D9%85%D8%AD%D9%85%D8%AF-%D9%85%D8%B5%D8%B7%D9%81%D9%8A-%D9%85%D9%8A%D8%AF%D9%88-%D8%A8%D8%AA%D9%85%D8%B2%D9%82-%D9%81%D9%8A-%D8%A7%D8%B1%D8%A8%D8%B7%D9%87-%D8%A7%D9%84%D9%83%D8%A7%D8%AD%D9%84</loc>
     <lastmod>2026-12-09T05:05:41Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -160,7 +206,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/5n2mPVW22Q1uNlERR6J0</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%B5%D8%A7%D8%A8%D9%87-%D9%82%D9%88%D9%8A%D9%87-%D9%84%D9%85%D8%AD%D9%85%D8%AF-%D9%85%D8%B5%D8%B7%D9%81%D9%8A-%D9%85%D9%8A%D8%AF%D9%88-%D8%AE%D9%84%D8%A7%D9%84-%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%A7%D9%84%D8%B4%D8%B1%D9%82%D9%8A%D9%87-%D8%A7%D9%86%D8%A8%D9%8A-%D9%88%D9%86%D9%82%D9%84%D9%87-%D8%A7%D9%84%D9%8A-%D9%85%D8%B3%D8%AA%D8%B4%D9%81%D9%8A-%D8%B2%D9%85%D8%B2%D9%85</loc>
     <lastmod>2026-12-09T05:03:57Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -170,7 +216,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/4wZWORa0ziCA00pqC1Tg</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%87%D9%86%D8%A6-%D9%83%D8%A7%D9%85%D9%84-%D8%A7%D8%A8%D9%88-%D8%B9%D9%84%D9%8A-%D8%A8%D9%81%D9%88%D8%B2%D9%87-%D8%A8%D8%B1%D8%A6%D8%A7%D8%B3%D9%87-%D8%A7%D9%84%D9%86%D8%A7%D8%AF%D9%8A-%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A-%D8%A7%D9%84%D8%A8%D9%88%D8%B1%D8%B3%D8%B9%D9%8A%D8%AF%D9%8A</loc>
     <lastmod>2026-12-07T21:21:18Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -180,38 +226,38 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/KalDIUTbd2EPrmUz7mr9</loc>
-    <lastmod>2026-12-07T18:42:16Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%B5%D8%B1-%D8%A7%D9%84%D9%8A-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D9%83%D8%A7%D8%B3-%D8%A7%D9%81%D8%B1%D9%8A%D9%82%D9%8A%D8%A7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87-33-%D8%A8%D9%85%D8%B4%D8%A7%D8%B1%D9%83%D9%87-%D9%85%D9%8A%D8%AF%D9%88-%D8%B7%D9%87</loc>
+    <lastmod>2026-12-12T16:18:53Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/932775517_1467699384865152_497247877549086883_n.png?stp=dst-jpg_tt6&amp;cstp=mx1080x1350&amp;ctp=s1080x1350&amp;_nc_cat=102&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=FSKl74ra6FgQ7kNvwGLC8Ko&amp;_nc_oc=Ado-WCfCPhl3SFQYRQMxfSiV43l9rpGu1XV_MWQUj2PaFaxJr6ZwyrTcWUOWe4J4Vkk&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=EjZ6jOrtDrQ9KpBLP7tMHA&amp;_nc_ss=7c3a8&amp;oh=00_AQVe-U_UVSxATr6M-puN8nzHgSWq0HPpUZ90mjsOQ_g_ng&amp;oe=6B1CE152</image:loc>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092331743_bbc9fe4e-557e-4af8-8e53-6dbb871e727f_images__3__compressed.webp?alt=media&amp;token=3fc1b39f-1437-42c5-ba3f-31676cc74c91</image:loc>
       <image:title>مصر إلى نهائي كأس أفريقيا لكرة السلة 3×3 بمشاركة ميدو طه</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/v0jVpWs9VnabJE6MTbX3</loc>
-    <lastmod>2026-12-07T18:41:35Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AD%D9%85%D8%B2%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%84-%D9%8A%D8%B2%D9%88%D8%B1-%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D8%A7%D8%AA-%D8%B3%D9%84%D9%87-%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D8%A7%D9%84%D9%8A%D9%88%D9%85-%D9%84%D8%AA%D9%87%D9%86%D8%A6%D8%AA%D9%87%D9%85-%D8%A8%D8%A7%D9%84%D8%A8%D8%B7%D9%88%D9%84%D9%87</loc>
+    <lastmod>2026-12-12T16:20:07Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/931366915_1884605285886821_2673265163075693661_n.png?stp=dst-jpg_tt6&amp;cstp=mx1080x1350&amp;ctp=s1080x1350&amp;_nc_cat=101&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=JxTCtgzdTQIQ7kNvwEwl8og&amp;_nc_oc=Adr07z-0sHS7Pz-C723-c3qSRMbTCESKqK6WHMBSZ9Orfb86O916nya_cEu9GqoBkPM&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=QLmC47F4uWbbwTSx-wygVw&amp;_nc_ss=7c3a8&amp;oh=00_AQVScxRgSVPCWLFb4f8yG124D2-uNnXrX7ry7vVJj_mS7Q&amp;oe=6B1CD1DD</image:loc>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092402074_642204b4-bde4-4795-b4e9-1c7f0b92a2a9_931938044_1606007608230637_1284436560622381730_n_?alt=media&amp;token=4c80469c-00b6-483d-8be2-f6129b2a51e7</image:loc>
       <image:title>حمزة الجمل يزور تدريبات سلة زعيم الثغر اليوم لتهنئتهم بالبطولة</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/GuOne8dpQC7da5X3vfjM</loc>
-    <lastmod>2026-12-07T18:40:47Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%83%D8%B1%D9%8A%D9%85-%D8%AD%D8%B3%D8%A7%D9%86-%D9%8A%D8%AD%D8%AA%D9%81%D9%84-%D9%85%D8%B9-%D8%B7%D9%84%D8%A7%D8%A8%D9%87-%D8%A8%D8%AA%D8%AA%D9%88%D9%8A%D8%AC-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A8%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
+    <lastmod>2026-12-12T16:21:38Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/931938134_1695551328638304_2637839394949685177_n.png?stp=dst-jpg_tt6&amp;cstp=mx1440x1440&amp;ctp=s1440x1440&amp;_nc_cat=104&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=833d8c&amp;_nc_ohc=ren7R1tVKs8Q7kNvwHcwmtu&amp;_nc_oc=AdpDZfkN_Srnj1NAMJoI9nYJIs2omnuWb7XiuVO2iwdNTb0YGIgzv2AhhJJlj_pN8L0&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=GUU7wqCIP0EdhLKfQHqYtw&amp;_nc_ss=7c3a8&amp;oh=00_AQWWIjrW_FPjO7SfuGs85hJS0GwkTG0DLgX7-Dg_RbBFQQ&amp;oe=6B1CC96F</image:loc>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092495268_11886e61-e7ca-4a07-8520-88bab4aafe9a_933410009_1174692995313117_1874708782761507081_n_?alt=media&amp;token=9984eb3b-167e-4e17-aa0f-6a50846c7318</image:loc>
       <image:title>كريم حسان يحتفل مع طلابه بتتويج سلة الاتحاد ببطولة دوري المرتبط</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/9y0U3QbmbpoEo7upjWiY</loc>
-    <lastmod>2026-12-06T19:31:37Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D9%8A%D8%AF%D9%88-%D8%B7%D9%87-%D9%8A%D8%AA%D8%B5%D8%AF%D8%B1-%D9%87%D8%AF%D8%A7%D9%81%D9%8A-%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%A7%D9%81%D8%B1%D9%8A%D9%82%D9%8A%D8%A7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87-3x3</loc>
+    <lastmod>2026-12-06T19:32:22Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -220,8 +266,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/rQOb9HRrw1JhsdiC3zZ3</loc>
-    <lastmod>2026-12-06T16:55:16Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%AD%D9%85%D8%AF-%D8%B3%D9%84%D8%A7%D9%85%D9%87-%D9%84%D8%A7-%D8%A7%D8%AD%D8%AA%D9%81%D8%A7%D9%84-%D8%A8%D8%AF%D9%88%D9%86-%D8%A7%D8%B5%D8%AD%D8%A7%D8%A8-%D8%A7%D9%84%D9%81%D8%B1%D8%AD</loc>
+    <lastmod>2026-12-06T16:55:15Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -230,8 +276,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/r6WJCS75Ri8VR7sQL1ny</loc>
-    <lastmod>2026-12-06T16:33:08Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%B5%D8%A7%D8%A8%D8%A7%D8%AA-%D8%AA%D8%B6%D8%B1%D8%A8-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%82%D8%A8%D9%84-%D8%A7%D9%86%D8%B7%D9%84%D8%A7%D9%82-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D8%B3%D9%88%D8%A8%D8%B1</loc>
+    <lastmod>2026-12-06T16:53:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -240,7 +286,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/jF7FhBuGML9aczat5ECG</loc>
+    <loc>https://itthadalextv.com/news/%D9%81%D8%B1%D8%A7%D9%86%D9%83-%D9%85%D9%8A%D8%B3%D9%88%D9%86-%D9%8A%D8%B8%D9%87%D8%B1-%D9%84%D8%A7%D9%88%D9%84-%D9%85%D8%B1%D9%87-%D9%81%D9%8A-%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D8%A7%D8%AA-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
     <lastmod>2026-12-05T16:30:17Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -250,7 +296,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/B7yYXfOWc610vljhaMVL</loc>
+    <loc>https://itthadalextv.com/news/%D8%B5%D9%84%D8%A7%D8%AD-%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D9%86%D8%A8%D9%8A-%D9%8A%D8%B9%D9%84%D9%86-%D8%A7%D8%B9%D8%AA%D8%B0%D8%A7%D8%B1%D9%87-%D8%B9%D9%86-%D8%A7%D8%B3%D8%AA%D9%83%D9%85%D8%A7%D9%84-%D9%85%D8%B4%D9%88%D8%A7%D8%B1%D9%87-%D9%85%D8%B9-%D9%81%D8%B1%D9%8A%D9%82-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%85%D9%88%D8%A7%D9%84%D9%8A%D8%AF-2007</loc>
     <lastmod>2026-12-03T21:50:13Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -260,8 +306,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/QUGl6TKZWibwrHVvrJao</loc>
-    <lastmod>2026-12-03T15:30:58Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%A8%D8%B1%D8%B2-%D8%AA%D8%B5%D8%B1%D9%8A%D8%AD%D8%A7%D8%AA-%D8%B3%D9%84%D8%A7%D9%85%D9%87-%D8%B9%D8%A8%D8%B1-%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D8%AC-%D8%A7%D9%84%D8%A8%D8%B1%D9%8A%D9%85%D9%88</loc>
+    <lastmod>2026-12-03T15:31:57Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -270,8 +316,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/ZQaDXcnXfaJDkGFE6Kn5</loc>
-    <lastmod>2026-12-02T17:55:32Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%AD%D8%A7%D9%81%D8%B8-%D8%A7%D9%84%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87-%D9%8A%D8%B9%D9%84%D9%86-%D8%AA%D8%B9%D8%B7%D9%8A%D9%84-%D8%A7%D9%84%D8%AF%D8%B1%D8%A7%D8%B3%D9%87-%D8%BA%D8%AF%D8%A7-%D8%A7%D9%84%D8%AE%D9%85%D9%8A%D8%B3-%D8%A8%D8%B3%D8%A8%D8%A8-%D8%B3%D9%88%D8%A1-%D8%A7%D9%84%D8%A7%D8%AD%D9%88%D8%A7%D9%84-%D8%A7%D9%84%D8%AC%D9%88%D9%8A%D9%87</loc>
+    <lastmod>2026-12-02T17:55:58Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -280,17 +326,17 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/OuI5bD5mUi8dKr3vYaLo</loc>
-    <lastmod>2026-12-02T16:03:04Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D9%86%D8%A7%D8%A6%D8%A8-%D9%85%D8%AD%D9%85%D8%AF-%D9%85%D8%B5%D9%8A%D9%84%D8%AD%D9%8A-%D9%8A%D8%B3%D8%AA%D9%82%D8%A8%D9%84-%D9%85%D8%AD%D9%85%D8%AF-%D8%B3%D9%84%D8%A7%D9%85%D9%87-%D8%AD%D8%A7%D9%85%D9%84%D8%A7-%D9%83%D8%A7%D8%B3-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-12-02T16:06:05Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1796227562526_c2e33dcf-c147-4350-aebf-bf5b7b8f6945_Gemini_Generated_Image_uhwb99uhwb99uhwb_compresse?alt=media&amp;token=14893345-9f03-4eb6-aca5-5fe64b1f75fe</image:loc>
-      <image:title>النائب محمد مصيلحي يستقبل محم�� سلامة حاملا كأس دوري المرتبط لكرة السلة</image:title>
+      <image:title>النائب محمد مصيلحي يستقبل محمد سلامة حاملا كأس دوري المرتبط لكرة السلة</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/DMmw12vLrPddchX9SByU</loc>
+    <loc>https://itthadalextv.com/news/%D8%AD%D9%85%D8%B2%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%84-%D9%8A%D8%B9%D9%84%D9%86-%D9%82%D8%A7%D8%A6%D9%85%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%84%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%B7%D9%84%D8%A7%D8%A6%D8%B9-%D8%A7%D9%84%D8%AC%D9%8A%D8%B4-%D9%81%D9%8A-%D9%83%D8%A7%D8%B3-%D8%B9%D8%A7%D8%B5%D9%85%D9%87-%D9%85%D8%B5%D8%B1</loc>
     <lastmod>2026-12-02T15:49:25Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -300,27 +346,27 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/ujnBR8Fmekf1sqJs2onE</loc>
-    <lastmod>2026-12-01T21:02:40Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%81%D8%B1%D9%8A%D9%82-%D8%B9%D9%85%D9%84-%D9%82%D9%86%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B2%D9%88%D8%B1-%D9%85%D8%B4%D8%AC%D8%B9-%D8%B3%D9%8A%D8%AF-%D8%A7%D9%84%D8%A8%D9%84%D8%AF-%D9%85%D8%AD%D9%85%D9%88%D8%AF-%D9%81%D8%AA%D8%AD%D9%8A</loc>
+    <lastmod>2026-12-12T16:22:54Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://scontent.fshj1-1.fna.fbcdn.net/v/t39.99422-6/930232806_1708581880930731_8901729350089952071_n.png?stp=dst-jpg_tt6&amp;cstp=mx1639x2048&amp;ctp=s1639x2048&amp;_nc_cat=101&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=127cfc&amp;_nc_ohc=fh_3G7R17v0Q7kNvwEqbqnr&amp;_nc_oc=Adpw6jAw6WBoDXEY8iVR2xhjaB14BPvzKMDxyHbm4X0TpxpPtl_kConPhEKwmfEmtC8&amp;_nc_zt=14&amp;_nc_ht=scontent.fshj1-1.fna&amp;_nc_gid=-s4FVFyodfGmSz9Ctc9RCA&amp;_nc_ss=7c3a8&amp;oh=00_AQWNCSS6lKHZvtm7IRWkcyK5C5xzH7Z4BZZTfN3JvmswUg&amp;oe=6B151434</image:loc>
-      <image:title>فريق عمل قناة ��لاتحاد السكندري يزور مشجع سيد البلد محمود فتحي</image:title>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092572087_642e24b0-c80e-453d-9c93-36b198462d8d_930232806_1708581880930731_8901729350089952071_n_?alt=media&amp;token=ee8b8f52-e98b-40de-9a6b-0c9f27c07e23</image:loc>
+      <image:title>فريق عمل قناة الاتحاد السكندري يزور مشجع سيد البلد محمود فتحي</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/VeiRMs1EPbpTxg3iVAaj</loc>
-    <lastmod>2026-12-01T12:35:36Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D9%83%D8%A7%D8%A8%D8%AA%D9%86-%D8%A7%D9%85%D8%A7%D9%85-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%A8%D8%AF%D9%8A%D8%B9-%D9%85%D9%8A%D8%B4%D9%88-%D9%8A%D8%B4%D9%8A%D8%AF-%D8%A8%D8%A7%D8%AD%D9%85%D8%AF-%D8%B9%D9%85%D8%B1-%D9%88%D8%A7%D9%8A%D9%85%D9%86-%D8%B5%D8%AF%D9%82%D9%8A-%D8%B9%D9%82%D8%A8-%D8%AA%D8%AA%D9%88%D9%8A%D8%AC-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-12-12T16:22:24Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
-      <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.99422-6/935043685_2235660103682921_4740690025605423429_n.png?stp=dst-jpg_tt6&amp;cstp=mx1080x1350&amp;ctp=s640x640&amp;_nc_cat=108&amp;_nc_map=urlgen_bucketless&amp;ccb=1-7&amp;_nc_sid=127cfc&amp;_nc_ohc=8Z5VIHdDH0QQ7kNvwFwyIO6&amp;_nc_oc=AdpXxBht_tCxkawxLngMT3EA9mLdq7vJswbi3RMQfbKbqgfwbxaQy6Ahf4OJnNo5qOg&amp;_nc_zt=14&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=2Goio4KORSjs2AjAVsh0lg&amp;_nc_ss=7c3a8&amp;oh=00_AQV_yZwLTt9VBVNzn5DzFXbho-N1RXa-u4uCUEwxTOa0RQ&amp;oe=6B148D48</image:loc>
+      <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FHRDB2ppkGqOfBrat2D0xThuTkRe2%2Fadmin_image%2F1797092536234_5e9e0417-1d10-4c29-8fde-55cacc96fe4e_images__4__compressed.webp?alt=media&amp;token=69bd7e6b-4767-4800-bb40-3577a4656ce9</image:loc>
       <image:title>الكابتن أمام عبد البديع (ميشو) يشيد بأحمد عمر وأيمن صدقي عقب تتويج الاتحاد السكندري بدوري المرتبط لكرة السلة</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/2FJGi5lMDUPGFdqZV3iu</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%87%D8%B2%D9%85-%D8%A7%D9%84%D8%A7%D9%87%D9%84%D9%8A-80-76-%D9%88%D9%8A%D8%AA%D9%88%D8%AC-%D8%A8%D8%B7%D9%84%D8%A7-%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
     <lastmod>2026-11-30T19:48:30Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -330,8 +376,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/r12mmBIdjRRl5yINZE7L</loc>
-    <lastmod>2026-11-28T21:10:03Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%B5%D8%A7%D8%A8%D9%87-%D9%85%D8%B5%D8%B7%D9%81%D9%8A-%D9%83%D9%8A%D8%AC%D9%88-%D8%A8%D8%AA%D9%85%D8%B2%D9%82-%D9%81%D9%8A-%D8%B9%D8%B6%D9%84%D9%87-%D8%A7%D9%84%D8%B3%D9%85%D8%A7%D9%86%D9%87-%D9%88%D8%BA%D9%8A%D8%A7%D8%A8%D9%87-%D8%B9%D9%86-%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D8%AD%D8%B3%D9%85-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%A7%D9%87%D9%84%D9%8A</loc>
+    <lastmod>2026-11-28T21:10:59Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -340,8 +386,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/u4Fp5kRg9nugrfJj2NMJ</loc>
-    <lastmod>2026-11-28T20:19:44Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B1%D8%AD%D9%84%D8%A7%D8%AA-%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D9%87-%D9%84%D8%AC%D9%85%D8%A7%D9%87%D9%8A%D8%B1-%D8%B3%D9%8A%D8%AF-%D8%A7%D9%84%D8%A8%D9%84%D8%AF-%D9%84%D8%AD%D8%B6%D9%88%D8%B1-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D9%81%D8%A7%D8%B5%D9%84%D9%87-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%A7%D9%87%D9%84%D9%8A</loc>
+    <lastmod>2026-11-28T20:19:43Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -350,8 +396,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/LWtF2mQAZZObmcUoqPXJ</loc>
-    <lastmod>2026-11-28T19:53:03Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B7%D8%A7%D8%A6%D8%B1%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%AA%D9%87%D8%B2%D9%85-%D8%AF%D9%84%D9%81%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D9%85%D8%AA%D8%A7%D8%B2</loc>
+    <lastmod>2026-11-28T20:04:54Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -360,7 +406,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/UF6n5mG4m0IRBaNtRp1Q</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D9%8A%D9%86-%D8%B7%D9%85%D9%88%D8%AD-%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82-%D8%A7%D9%84%D8%A7%D9%88%D9%84-%D9%88%D8%A7%D8%B2%D9%85%D9%87-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-%D9%87%D9%84-%D9%8A%D8%AA%D8%AD%D8%B1%D9%83-%D8%A7%D9%84%D9%85%D8%B3%D8%A4%D9%88%D9%84%D9%88%D9%86-%D9%84%D8%AA%D8%B5%D8%AD%D9%8A%D8%AD-%D8%A7%D9%84%D9%85%D8%B3%D8%A7%D8%B1</loc>
     <lastmod>2026-11-27T22:22:33Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -370,18 +416,18 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/LhjzLU68XEOQiphqGFet</loc>
-    <lastmod>2026-11-27T21:30:28Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%84%D9%87-%D9%8A%D8%B9%D9%84%D9%86-%D8%AA%D8%B9%D8%AF%D9%8A%D9%84-%D9%85%D9%88%D8%B9%D8%AF-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D9%81%D8%A7%D8%B5%D9%84%D9%87-%D9%84%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
+    <lastmod>2026-11-27T22:42:35Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FTocVMd6WxrZAZkwv5Mpl2xg4Nh12%2Fadmin_image%2F1795815015546_10d8c33c-a1d7-4264-9024-d8092f062302_IMG_7186_compressed.webp?alt=media&amp;token=2213dccb-f69b-45fd-87e3-e7e77d860cc3</image:loc>
-      <image:title>اتحاد السلة يعلن تعديل موعد المباراة الفاصلة لنهائي دوري المرتبط</image:title>
+      <image:title>��تحاد السلة يعلن تعديل موعد المباراة الفاصلة لنهائي دوري المرتبط</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/j15QBYm58raHB8nd8syW</loc>
-    <lastmod>2026-11-27T19:16:36Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%A7%D9%87%D9%84%D9%8A-9684-%D9%81%D9%8A-%D8%A7%D9%8A%D8%A7%D8%A8-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
+    <lastmod>2026-11-27T19:16:34Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -390,8 +436,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/YCUJfwKX1bCEO104xHqB</loc>
-    <lastmod>2026-11-27T19:02:33Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D9%88%D8%AF%D9%8A%D8%A7-%D8%B9%D9%84%D9%8A-%D8%A7%D8%A8%D9%88%D9%82%D9%8A%D8%B1-%D9%84%D9%84%D8%A7%D8%B3%D9%85%D8%AF%D9%87-%D8%A8%D9%87%D8%AF%D9%81-%D9%86%D8%B8%D9%8A%D9%81</loc>
+    <lastmod>2026-11-27T19:10:13Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -400,8 +446,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/R242L8qe6fn4rog9975N</loc>
-    <lastmod>2026-11-25T21:52:21Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%82%D9%86%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%AA%D9%86%D8%B9%D9%8A-%D8%B6%D8%AD%D8%A7%D9%8A%D8%A7-%D8%AD%D8%A7%D8%AF%D8%AB-%D8%A7%D9%84%D9%88%D8%B1%D8%A7%D9%82</loc>
+    <lastmod>2026-11-25T22:02:49Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -410,8 +456,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/A3EQhSOfg3gmqoV9f8cT</loc>
-    <lastmod>2026-11-25T21:50:07Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%87%D8%B2%D9%85-%D8%A7%D9%84%D8%A7%D9%87%D9%84%D9%8A-69-63-%D9%81%D9%8A-%D8%B0%D9%87%D8%A7%D8%A8-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
+    <lastmod>2026-11-25T21:50:09Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -420,8 +466,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/zegKLT1RiDlusCVQsuYg</loc>
-    <lastmod>2026-11-24T12:28:15Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%84%D9%87-%D9%8A%D8%B9%D9%84%D9%86-%D8%AD%D8%B6%D9%88%D8%B1-2000-%D9%85%D8%B4%D8%AC%D8%B9-%D9%81%D9%8A-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
+    <lastmod>2026-11-24T12:28:16Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -430,7 +476,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/8nHLqKw19Duq4qjs1hdt</loc>
+    <loc>https://itthadalextv.com/news/%D8%AF%D8%B9%D9%85-%D8%B3%D9%8A%D8%AF-%D8%A7%D9%84%D8%A8%D9%84%D8%AF-%D9%81%D9%8A-%D8%A7%D9%84%D8%B3%D9%88%D9%8A%D8%B3-%D8%AA%D9%81%D8%A7%D8%B5%D9%8A%D9%84-%D8%B1%D8%AD%D9%84%D9%87-%D8%AC%D9%85%D8%A7%D9%87%D9%8A%D8%B1-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D9%84%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D9%88%D8%A7%D8%AF%D9%8A-%D8%AF%D8%AC%D9%84%D9%87</loc>
     <lastmod>2026-11-22T12:57:47Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -440,7 +486,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/fzV4lA34J4ErX7XZnskL</loc>
+    <loc>https://itthadalextv.com/news/%D8%B3%D9%8A%D8%AF-%D8%A7%D9%84%D8%A8%D9%84%D8%AF-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%AC%D9%88%D9%86%D9%87-%D9%84%D9%8A%D8%AA%D8%A7%D9%87%D9%84-%D8%A7%D9%84%D9%8A-%D8%A7%D9%84%D8%AF%D9%88%D8%B1-%D8%A7%D9%84%D8%AB%D9%85%D8%A7%D9%86%D9%8A%D9%87-%D9%81%D9%8A-%D9%83%D8%A7%D8%B3-%D9%85%D8%B5%D8%B1</loc>
     <lastmod>2026-11-18T17:53:44Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -450,7 +496,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/54DBUBFBR6kzxJQix8Hi</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AA%D8%AE%D8%B7%D9%8A-%D8%B3%D9%85%D9%88%D8%AD%D9%87-%D9%88%D9%8A%D8%B6%D8%B1%D8%A8-%D9%85%D9%88%D8%B9%D8%AF%D8%A7-%D9%85%D8%B9-%D8%A7%D9%84%D8%AC%D8%B2%D9%8A%D8%B1%D9%87-%D9%81%D9%8A-%D9%86%D8%B5%D9%81-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
     <lastmod>2026-11-13T22:05:54Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -460,8 +506,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/9xnI7f1jEzTez0TfOf1p</loc>
-    <lastmod>2026-11-13T18:54:52Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D9%8A%D9%88%D8%A7%D8%B5%D9%84-%D8%B9%D8%B1%D9%88%D8%B6%D9%87-%D8%A7%D9%84%D9%82%D9%88%D9%8A%D9%87%D8%AB%D9%85-%D9%8A%D8%AA%D8%A7%D9%87%D9%84-%D8%A7%D9%84%D9%8A-%D8%A7%D9%84%D8%B1%D8%A8%D8%B9-%D8%A7%D9%84%D9%86%D9%87%D8%A7%D8%A6%D9%8A%D9%87</loc>
+    <lastmod>2026-11-13T18:54:53Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -470,7 +516,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/3QLMat1AllY7Oi6Cxggh</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D8%A8%D8%B3%D8%A8%D8%A7%D8%B9%D9%8A%D9%87-%D9%86%D8%B8%D9%8A%D9%81%D9%87-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87-%D9%84%D9%84%D8%A8%D8%AA%D8%B1%D9%88%D9%84-%D9%88%D8%AF%D9%8A%D8%A7</loc>
     <lastmod>2026-11-12T15:19:14Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -480,8 +526,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/Sfe613CkaeWrQtFU70sL</loc>
-    <lastmod>2026-11-09T21:22:07Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%83%D8%AA%D8%B3%D8%AD-%D8%B3%D8%A8%D9%88%D8%B1%D8%AA%D9%86%D8%AC-%D8%A8%D9%86%D8%AA%D9%8A%D8%AC%D9%87-96-74-%D9%81%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-11-09T22:03:36Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -490,17 +536,17 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/Nfwbx6XcfEcKtVNbyk3Z</loc>
-    <lastmod>2026-11-07T18:28:02Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B1%D8%AC%D8%A7%D9%84-%D8%A7%D9%84%D8%B3%D9%84%D9%87-%D9%8A%D9%83%D8%AA%D8%B3%D8%AD%D9%88%D9%86-%D8%A7%D9%84%D9%85%D8%AC%D9%85%D9%88%D8%B9%D9%87-%D8%A7%D9%84%D8%B9%D9%84%D8%A7%D9%85%D9%87-%D8%A7%D9%84%D9%83%D8%A7%D9%85%D9%84%D9%87-%D9%81%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
+    <lastmod>2026-11-07T18:28:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/uploads%2FzMc78jz5NRhDkoOFBmkIATk9AAl1%2Fadmin_image%2F1794075984541_712b9cab-6bfa-4961-9604-d5c2489766fb_FB_IMG_1794075869308_compressed_compressed.webp?alt=media&amp;token=4e3b7340-e2e5-4b11-bdc0-60448038357d</image:loc>
-      <image:title>رجال السلة يكتسحون المجموعة بالعلامة الكاملة في دوري المرتبط</image:title>
+      <image:title>رجال السلة يكتسحون المجموعة ��العلامة الكاملة في دوري المرتبط</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/mCsEq1SKDFh61zee2hQX</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B9%D8%A8%D8%B1-%D8%AF%D9%88%D8%B1-32-%D9%88%D9%8A%D8%AA%D8%B1%D9%82%D8%A8-%D8%AE%D8%B5%D9%85%D9%87-%D8%A7%D9%84%D9%85%D9%82%D8%A8%D9%84-%D9%81%D9%8A-%D8%A7%D9%84%D9%83%D8%A7%D8%B3-%D9%85%D8%B5%D8%B1</loc>
     <lastmod>2026-11-04T18:27:23Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -510,8 +556,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/hkRTVd5MPHx4IZA0Dw8i</loc>
-    <lastmod>2026-11-04T17:16:26Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AD%D8%AC%D8%B2-%D9%85%D9%82%D8%B9%D8%AF%D9%87-%D9%81%D9%8A-%D8%AF%D9%88%D8%B1-%D8%A7%D9%84%D9%8016-%D8%A8%D9%83%D8%A7%D8%B3-%D9%85%D8%B5%D8%B1-%D8%A8%D8%AB%D9%86%D8%A7%D8%A6%D9%8A%D9%87-%D8%A7%D9%8A%D8%A8%D9%88%D9%83%D8%A7</loc>
+    <lastmod>2026-11-05T14:36:38Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -520,7 +566,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/K916FpdDtV5wx1VFTeXD</loc>
+    <loc>https://itthadalextv.com/news/7-%D9%84%D8%A7%D8%B9%D8%A8%D9%8A%D9%86-%D9%81%D9%8A-%D9%82%D8%A7%D8%A6%D9%85%D9%87-%D8%A7%D8%B5%D8%A7%D8%A8%D8%A7%D8%AA-%D9%81%D8%B1%D9%8A%D9%82-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
     <lastmod>2026-11-04T12:07:33Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -530,8 +576,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/xAeORf3fCmvpeaUQMgLj</loc>
-    <lastmod>2026-11-04T12:01:11Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D9%81%D9%8A-%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%AC%D8%AF%D9%8A%D8%AF%D9%87-%D8%A7%D9%85%D8%A7%D9%85-%D8%BA%D8%B2%D9%84-%D8%A7%D9%84%D9%85%D8%AD%D9%84%D9%87</loc>
+    <lastmod>2026-11-05T14:37:06Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -540,7 +586,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/YOIutSX5sjLllpYSTPCy</loc>
+    <loc>https://itthadalextv.com/news/%D8%B7%D8%A7%D8%A6%D8%B1%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%AA%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%AF%D9%84%D9%81%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
     <lastmod>2026-11-03T20:55:59Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -550,7 +596,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/K2lJHCJKbKTpUF7yQy5s</loc>
+    <loc>https://itthadalextv.com/news/%D9%8A%D9%88%D8%B3%D9%81-%D8%B4%D9%88%D8%B4%D9%87-%D9%8A%D8%AA%D8%B9%D8%B1%D8%B6-%D9%84%D9%84%D8%A7%D8%B5%D8%A7%D8%A8%D9%87-%D8%A8%D8%A7%D9%84%D8%AA%D9%88%D8%A7%D8%A1-%D9%81%D9%8A-%D8%A7%D9%84%D9%83%D8%A7%D8%AD%D9%84</loc>
     <lastmod>2026-11-02T19:20:36Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -560,8 +606,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/lkxES1amKQbiKDMXMG1K</loc>
-    <lastmod>2026-11-02T17:34:58Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%A8%D8%B1%D8%A7%D9%87%D9%8A%D9%85-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B4%D9%81%D9%8A%D8%B9-%D8%B5%D9%88%D8%AA-%D8%A7%D9%84%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87-%D8%A7%D9%84%D8%B0%D9%8A-%D9%84%D8%A7-%D9%8A%D8%BA%D9%8A%D8%A8-%D8%B9%D9%86-%D8%A7%D9%81%D8%B1%D8%A7%D8%AD-%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1</loc>
+    <lastmod>2026-11-02T19:07:14Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -570,8 +616,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/U4dsFsaTzVzPrdQOSMrn</loc>
-    <lastmod>2026-11-01T17:50:58Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B5%D8%A8%D8%AD%D9%8A-%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86-%D9%8A%D8%AA%D8%B5%D8%AF%D8%B1-%D9%85%D8%B4%D9%87%D8%AF-%D8%A7%D9%84%D8%B4%D8%A8%D8%A7%D9%83-%D8%A7%D9%84%D9%86%D8%B8%D9%8A%D9%81%D9%87-%D9%81%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%88%D8%B1%D8%A7</loc>
+    <lastmod>2026-11-01T17:50:59Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -580,7 +626,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/3NHSManEqsEkNXfeRyBM</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D8%A8%D9%88-%D9%82%D9%8A%D8%B1-%D9%84%D9%84%D8%A7%D8%B3%D9%85%D8%AF%D9%87-%D9%88%D8%AF%D9%8A%D8%A7</loc>
     <lastmod>2026-10-25T16:01:35Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -590,7 +636,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/NfeSZqJVKwkZkJNJgx02</loc>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%BA%D8%B7%D9%8A%D9%87-%D8%AE%D8%A7%D8%B5%D9%87-%D9%84%D9%85%D9%87%D8%B1%D8%AC%D8%A7%D9%86-%D8%A7%D9%84%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87-%D9%84%D9%84%D8%A7%D8%A8%D8%AF%D8%A7%D8%B9-%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A</loc>
     <lastmod>2026-10-23T12:12:17Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -600,8 +646,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/Q49g6BU1yc1LjJreMi8d</loc>
-    <lastmod>2026-10-22T11:13:07Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%AC%D9%87-%D8%BA%D8%B2%D9%84-%D8%A7%D9%84%D9%85%D8%AD%D9%84%D9%87-%D9%81%D9%8A-%D8%AF%D9%88%D8%B1-%D8%A7%D9%84%D9%80-32-%D8%A8%D9%83%D8%A7%D8%B3-%D9%85%D8%B5%D8%B1</loc>
+    <lastmod>2026-10-22T11:13:08Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -610,7 +656,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/xIS37v3pH9ycLLajgM9Q</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AA%D9%84%D9%82%D9%8A-%D8%A7%D9%84%D9%87%D8%B2%D9%8A%D9%85%D9%87-%D8%A7%D9%85%D8%A7%D9%85-%D8%BA%D8%B2%D9%84-%D8%A7%D9%84%D9%85%D8%AD%D9%84%D9%87</loc>
     <lastmod>2026-10-21T16:14:47Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -620,8 +666,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/3IfSn19uts8wuhyzNUKT</loc>
-    <lastmod>2026-10-20T14:39:02Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D9%8A%D8%B9%D9%84%D9%86-%D9%82%D8%A7%D8%A6%D9%85%D9%87-%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%BA%D8%B2%D9%84-%D8%A7%D9%84%D9%85%D8%AD%D9%84%D9%87-%D9%81%D9%8A-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A</loc>
+    <lastmod>2026-10-20T14:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -630,7 +676,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/eafkAsEMNbzkYQoJaZKF</loc>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%B2%D9%82-%D8%B9%D8%B6%D9%84%D9%8A-%D9%8A%D8%A8%D8%B9%D8%AF-%D9%85%D8%AD%D9%85%D8%AF-%D8%B7%D9%87-%D8%B9%D9%86-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
     <lastmod>2026-10-19T14:34:29Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -640,8 +686,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/aaXTNqnUG3xMHhnfme2e</loc>
-    <lastmod>2026-10-19T11:28:26Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%81%D9%8A-%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%BA%D8%B2%D9%84-%D8%A7%D9%84%D9%85%D8%AD%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%B1%D8%A8%D8%B9%D8%A7%D8%A1</loc>
+    <lastmod>2026-10-19T11:28:27Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -650,8 +696,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/kAI3eGaF9U9wcZJuRUZn</loc>
-    <lastmod>2026-10-15T19:19:04Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%B3-%D8%A7%D8%B3%D8%A7%D9%85%D9%87-%D8%B1%D8%AC%D9%84-%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%88%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D9%82%D9%87-%D8%A7%D9%84%D8%A7%D9%85%D8%A7%D8%B1%D8%A7%D8%AA%D9%8A</loc>
+    <lastmod>2026-10-15T19:21:08Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -660,8 +706,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/cqUP3tzoiPhxEM64coIz</loc>
-    <lastmod>2026-10-15T19:16:56Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A7%D9%84%D9%8A-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D9%87-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87-%D8%A8%D8%B9%D8%AF-%D8%A7%D9%84%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D9%82%D9%87-%D8%A7%D9%84%D8%A7%D9%85%D8%A7%D8%B1%D8%A7%D8%AA%D9%8A</loc>
+    <lastmod>2026-10-15T19:16:57Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -670,8 +716,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/mOd8jQfzHOalUbssj1tr</loc>
-    <lastmod>2026-10-14T23:06:10Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A8%D8%B7%D8%A7%D8%A6%D8%AD-%D8%A7%D9%84%D8%A7%D9%85%D8%A7%D8%B1%D8%A7%D8%AA%D9%8A-%D9%88%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AA%D8%A8%D8%A7%D8%AF%D9%84%D8%A7%D9%86-%D8%A7%D9%84%D8%AF%D8%B1%D9%88%D8%B9-%D8%A7%D9%84%D8%AA%D8%B0%D9%83%D8%A7%D8%B1%D9%8A%D9%87</loc>
+    <lastmod>2026-10-14T23:11:37Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -680,8 +726,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/0960QDkLhUdwKxOs4U9M</loc>
-    <lastmod>2026-10-14T23:04:34Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B9%D9%84%D9%86-%D8%AA%D8%B9%D9%8A%D9%8A%D9%86-%D8%A7%D9%84%D8%AF%D9%83%D8%AA%D9%88%D8%B1-%D9%85%D8%AD%D9%85%D8%AF-%D8%B3%D9%85%D9%8A%D8%B1-%D8%B1%D8%A6%D9%8A%D8%B3%D8%A7-%D9%84%D9%82%D8%B7%D8%A7%D8%B9-%D8%A7%D9%84%D9%86%D8%A7%D8%B4%D8%A6%D9%8A%D9%86-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-10-15T19:20:20Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -690,8 +736,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/xgaKzj7LdcvJakfowrZW</loc>
-    <lastmod>2026-10-14T22:47:55Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%AC%D9%87-%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D9%82%D9%87-%D8%A7%D9%84%D8%A7%D9%85%D8%A7%D8%B1%D8%A7%D8%AA%D9%8A-%D9%81%D9%8A-%D9%86%D8%B5%D9%81-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D9%87-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-10-15T19:20:26Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -700,8 +746,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/STmlw3YnsChk4Ra5GusL</loc>
-    <lastmod>2026-10-14T06:03:20Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%82%D9%84%D8%A8-%D8%AA%D8%A7%D8%AE%D8%B1%D9%87-%D9%84%D9%81%D9%88%D8%B2-%D8%AB%D9%85%D9%8A%D9%86-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%AC%D9%88%D9%86%D9%87</loc>
+    <lastmod>2026-10-14T11:14:08Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -710,8 +756,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/7TmlVk1CIYxqbeW4MYFy</loc>
-    <lastmod>2026-10-12T15:51:57Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%AA%D9%88%D8%A7%D8%B5%D9%84-%D8%A7%D9%84%D8%A7%D9%86%D8%AA%D8%B5%D8%A7%D8%B1%D8%A7%D8%AA-%D9%81%D9%8A-%D8%AF%D9%85%D8%B4%D9%82-%D9%88%D9%8A%D8%A7%D8%B3%D9%8A%D9%86-%D9%8A%D8%A7%D8%B3%D8%B1-%D8%B1%D8%AC%D9%84-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87</loc>
+    <lastmod>2026-10-12T15:59:17Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -720,8 +766,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/RLcnf0SYOuddvqYDY8KC</loc>
-    <lastmod>2026-10-11T19:14:57Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D9%88%D8%A7%D9%84%D9%8A%D8%AF-2017-%D9%8A%D9%81%D9%88%D8%B2%D9%88%D9%86-%D8%B9%D9%84%D9%8A-%D8%B7-%D8%A7%D9%84%D8%A7%D8%B3%D8%B7%D9%88%D9%84-%D9%81%D9%8A-%D9%85%D8%B3%D8%A7%D8%A8%D9%82%D9%87-%D8%A8%D8%B1%D8%A7%D8%B9%D9%85-%D8%A7%D9%84%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87</loc>
+    <lastmod>2026-10-11T19:14:58Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -730,7 +776,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/7e1wgK0zVtzYVTxbt6Yw</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%B3%D9%81%D9%8A%D8%B1-%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A-%D9%81%D9%8A-%D8%B3%D9%88%D8%B1%D9%8A%D8%A7-%D9%8A%D8%AF%D8%B9%D9%85-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%82%D8%A8%D9%84-%D8%A7%D8%B3%D8%AA%D9%83%D9%85%D8%A7%D9%84-%D9%85%D8%B4%D9%88%D8%A7%D8%B1-%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A</loc>
     <lastmod>2026-10-11T18:31:22Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -740,8 +786,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/g7klP4Rk3fuzBpKsAxJR</loc>
-    <lastmod>2026-10-11T16:46:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AF%D9%88%D8%B1%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D9%87-%D8%AA%D8%B9%D9%84%D9%86-%D8%AA%D8%B1%D8%AA%D9%8A%D8%A8-%D8%A7%D9%84%D9%85%D8%AC%D9%85%D9%88%D8%B9%D9%87-%D8%A7%D9%84%D8%AB%D8%A7%D9%86%D9%8A%D9%87-%D9%88%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D8%B5%D8%AF%D8%A7%D8%B1%D9%87</loc>
+    <lastmod>2026-10-11T21:30:27Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -750,7 +796,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/EHxYGRZiMofQXJsg0nre</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AA%D8%B5%D8%AF%D8%B1-%D9%85%D8%AC%D9%85%D9%88%D8%B9%D8%AA%D9%87-%D9%81%D9%8A-%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D9%87-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
     <lastmod>2026-10-11T14:47:45Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -760,18 +806,18 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/ABaW5Y1Vm42n8sz07y0H</loc>
+    <loc>https://itthadalextv.com/news/%D9%85%D9%88%D8%A7%D9%84%D9%8A%D8%AF-2012-%D9%8A%D9%81%D9%88%D8%B2%D9%88%D9%86-%D8%A8%D8%AE%D9%85%D8%A7%D8%B3%D9%8A%D9%87-%D9%86%D8%B8%D9%8A%D9%81%D9%87-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D9%87%D9%84%D8%A7%D9%84</loc>
     <lastmod>2026-10-11T14:25:36Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/admin_image%2F1791728712221_IMG_0778_compressed.webp?alt=media&amp;token=e44035b7-a421-40db-9155-cbd7e526c9e2</image:loc>
-      <image:title>مواليد 2012 يفوزون بخماس��ة نظيفة على الهلال</image:title>
+      <image:title>مواليد 2012 يفوزون بخماسية نظيفة على الهلال</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/aghYMhvTtvChOHqVIAHO</loc>
-    <lastmod>2026-10-10T22:27:32Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%A7%D9%85%D8%B1-%D8%B3%D8%A7%D9%85%D9%8A-%D9%8A%D9%88%D8%B6%D8%AD-%D8%AD%D9%82%D9%8A%D9%82%D9%87-%D9%85%D9%88%D9%82%D9%81-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%81%D9%8A-%D9%82%D8%B6%D9%8A%D9%87-%D9%81%D8%A7%D9%81%D9%88%D8%B1-%D8%A7%D9%83%D9%8A%D9%85</loc>
+    <lastmod>2026-10-10T22:28:05Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -780,7 +826,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/7x1Agmu6m4UmonXaxkhR</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%B6%D8%AD-%D9%85%D9%88%D9%82%D9%81%D9%87-%D9%85%D9%86-%D9%82%D8%B1%D8%A7%D8%B1-%D9%81%D9%8A%D9%81%D8%A7-%D9%81%D9%8A-%D9%82%D8%B6%D9%8A%D9%87-%D9%81%D8%A7%D9%81%D9%88%D8%B1-%D8%A7%D9%83%D9%8A%D9%85</loc>
     <lastmod>2026-10-10T22:22:39Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -790,7 +836,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/QWe8V1BvXwrUe8qbrFRo</loc>
+    <loc>https://itthadalextv.com/news/%D9%85%D9%88%D8%A7%D9%84%D9%8A%D8%AF-2013-%D9%8A%D9%81%D9%88%D8%B2%D9%88%D9%86-%D8%B9%D9%84%D9%8A-%D8%B3%D8%A8%D9%88%D8%B1%D8%AA%D9%86%D8%AC-%D8%A8%D8%AB%D9%84%D8%A7%D8%AB%D9%8A%D9%87-%D9%86%D8%B8%D9%8A%D9%81%D9%87</loc>
     <lastmod>2026-10-10T20:13:49Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -800,8 +846,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/7b8lVsvqGRxQCIjMK1Vm</loc>
-    <lastmod>2026-10-10T19:57:14Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%81%D9%8A%D9%81%D8%A7-%D9%8A%D8%AD%D8%B0%D8%B1-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D8%B3%D8%A8%D8%A8-%D9%85%D8%B3%D8%AA%D8%AD%D9%82%D8%A7%D8%AA-%D8%A7%D9%83%D9%8A%D9%85</loc>
+    <lastmod>2026-10-10T20:49:30Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -810,7 +856,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/a2qtRUXmKwDFZ7duNovH</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AE%D8%B3%D8%B1-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D9%84%D9%8A%D8%A8%D9%8A-%D9%81%D9%8A-%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D9%87-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
     <lastmod>2026-10-10T17:45:27Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -820,8 +866,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/6tS4W78HX5h6KYFqHhSZ</loc>
-    <lastmod>2026-10-10T13:00:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AD%D9%85%D8%AF-%D8%AD%D8%B3%D9%86-%D9%85%D9%83%D9%8A-%D9%8A%D9%83%D8%B4%D9%81-%D8%B3%D8%B1-%D8%AA%D8%B7%D9%88%D8%B1-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%88%D9%8A%D8%A4%D9%83%D8%AF-%D9%82%D8%AF%D8%B1%D8%AA%D9%87-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D9%85%D9%86%D8%A7%D9%81%D8%B3%D9%87</loc>
+    <lastmod>2026-10-10T17:13:24Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -830,8 +876,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/pcnQOuqra4rrRY4HgFEZ</loc>
-    <lastmod>2026-10-10T11:38:53Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%AC%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D9%84%D9%8A%D8%A8%D9%8A-%D9%81%D9%8A-%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D9%87-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-10-10T11:38:54Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -840,8 +886,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/qnHN8n4pafH0KBLS7aEh</loc>
-    <lastmod>2026-10-09T21:57:33Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D9%86%D8%B5%D8%B1-%D8%A7%D9%84%D8%A7%D9%85%D8%A7%D8%B1%D8%A7%D8%AA%D9%8A-%D9%81%D9%8A-%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%AF%D9%85%D8%B4%D9%82-%D8%A7%D9%84%D8%AF%D9%88%D9%84%D9%8A%D9%87-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-10-09T21:58:44Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -850,7 +896,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/fsZuGYTWe8Zk3QgUACFf</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%B5%D9%84-%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D8%A7%D8%AA%D9%87-%D8%A7%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7-%D9%84%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%A7%D9%84%D8%AC%D9%88%D9%86%D9%87</loc>
     <lastmod>2026-10-09T21:48:07Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -860,18 +906,18 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/sojUBTt2O0Qfjd2ZNtqr</loc>
-    <lastmod>2026-10-05T20:33:51Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%87%D8%B2%D9%85-%D8%B3%D8%A8%D9%88%D8%B1%D8%AA%D9%86%D8%AC-%D9%81%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%A8%D8%B7</loc>
+    <lastmod>2026-10-05T21:22:59Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/admin_image%2F1791235373477_1001013162.jpg?alt=media&amp;token=cbfa993a-cc43-47a3-a895-78769cf70692</image:loc>
-      <image:title>الاتحاد السكندري يهزم سبورتنج في دوري المرتبط</image:title>
+      <image:title>الاتحاد السكندري يهزم سبورتنج في دوري المر��بط</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/HqYjbwgZQhzfrffxdei0</loc>
-    <lastmod>2026-09-30T16:54:10Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%86%D9%87%D8%A7%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-80-61-%D8%A7%D9%84%D8%B5%D9%8A%D8%AF-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-10-11T14:37:44Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -880,7 +926,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/HqLNarNKJa3nZ85R2eXI</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AD%D9%85%D8%AF-%D8%AD%D9%85%D8%AF%D9%8A-%D9%87%D8%AF%D9%81%D8%A7%D9%86-%D9%81%D9%8A-%D9%88%D8%AF%D9%8A%D8%AA%D9%8A%D9%86-%D9%85%D8%AA%D8%AA%D8%A7%D9%84%D9%8A%D8%AA%D9%8A%D9%86</loc>
     <lastmod>2026-09-30T16:53:30Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -890,7 +936,7 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/nLcSxMSZftsvGoG7oEwH</loc>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A8%D8%B1%D9%82%D8%A7%D9%86-%D8%A7%D9%84%D9%83%D9%88%D9%8A%D8%AA%D9%8A-%D9%88%D8%AF%D9%8A%D8%A7</loc>
     <lastmod>2026-09-30T16:52:14Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
@@ -900,8 +946,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/YyF2HVwmJDYhCApxaHhY</loc>
-    <lastmod>2026-09-30T16:50:24Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%B5%D9%8A%D8%AF-%D9%81%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7</loc>
+    <lastmod>2026-09-30T16:51:14Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -910,8 +956,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/9iHlwB2eWfk69nMg4RXa</loc>
-    <lastmod>2026-09-30T16:36:28Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AD%D8%A7%D8%B2%D9%85-%D8%A7%D9%84%D8%B1%D8%AC%D8%A7%D9%84-%D9%8A%D9%86%D9%81%D9%8A-%D8%A7%D8%B3%D8%AA%D9%82%D8%A7%D9%84%D8%AA%D9%87-%D9%85%D9%86-%D9%85%D8%AC%D9%84%D8%B3-%D8%A7%D8%AF%D8%A7%D8%B1%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-30T16:50:20Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -920,8 +966,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/LE9ogSxRNVETlIoJSAW4</loc>
-    <lastmod>2026-09-30T16:29:47Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%A7%D8%B2%D9%85%D9%87-%D8%A8%D8%B9%D8%AB%D9%87-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D9%88%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82-%D9%8A%D8%B3%D8%AA%D8%B9%D8%AF-%D9%84%D9%84%D8%B3%D9%81%D8%B1-%D8%A7%D9%84%D9%8A-%D8%AF%D9%85%D8%B4%D9%82</loc>
+    <lastmod>2026-09-30T16:50:29Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -930,8 +976,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/G3XC1CgLSVvBvr7pN6Pm</loc>
-    <lastmod>2026-09-24T16:33:19Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-16-%D8%B3%D9%86%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%B5%D9%84-%D8%A7%D9%86%D8%AA%D8%B5%D8%A7%D8%B1%D8%A7%D8%AA%D9%87-%D9%88%D9%8A%D9%87%D8%B2%D9%85-%D8%B3%D8%A8%D9%88%D8%B1%D8%AA%D9%86%D8%AC</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -940,18 +986,18 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/5AN4rzCviugFTpIpAcNP</loc>
-    <lastmod>2026-09-24T16:21:17Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%A8%D8%B1%D8%B2-%D8%AA%D8%B5%D8%B1%D9%8A%D8%AD%D8%A7%D8%AA-%D9%85%D8%AD%D9%85%D9%88%D8%AF-%D8%B4%D8%A7%D9%83%D8%B1-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D8%AD-%D9%81%D9%8A-%D8%A8%D8%A7%D8%A8-%D9%88%D8%A7%D8%AD%D8%AF</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/admin_image%2F1790266865957_151904.png?alt=media&amp;token=4ffd16fd-1b3b-491d-9231-8a440035a347</image:loc>
-      <image:title>أبرز تصريحات محمود شاكر عبد الفتاح ف�� «باب واحد» 🎙️💚</image:title>
+      <image:title>أبرز تصريحات محمود شاكر عبد الفتاح في «باب واحد» 🎙️💚</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/M2aB2FBTsYVEdHi0hES4</loc>
-    <lastmod>2026-09-24T16:18:18Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%8A%D9%82%D8%A7%D9%81-%D8%B9%D9%85%D8%B1%D9%88-%D8%B2%D9%87%D8%B1%D8%A7%D9%86-3-%D8%A7%D8%B4%D9%87%D8%B1-%D9%88%D8%AA%D8%BA%D8%B1%D9%8A%D9%85%D9%87-200-%D8%A7%D9%84%D9%81-%D8%AC%D9%86%D9%8A%D9%87-%D8%A8%D8%B3%D8%A8%D8%A8-%D9%88%D8%A7%D9%82%D8%B9%D9%87-%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D9%82%D9%86%D8%A7%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -960,8 +1006,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/SKOTkjDEVUzRetMFueR2</loc>
-    <lastmod>2026-09-17T18:26:12Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%AC%D9%87-%D8%A7%D9%84%D8%B5%D9%8A%D8%AF-%D9%81%D9%8A-%D8%A7%D9%81%D8%AA%D8%AA%D8%A7%D8%AD-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B1%D8%AA%D8%A8%D8%B7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%B3%D9%84%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -970,8 +1016,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/NRQafmpkmvzl40Kx3Yu2</loc>
-    <lastmod>2026-09-16T11:00:49Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AD%D9%85%D8%B2%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%84-%D9%84%D9%84%D8%A7%D8%B9%D8%A8%D9%8A-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B9%D9%8A%D9%84%D9%87-%D8%A8%D8%AA%D8%A7%D8%B9%D8%AA%D9%86%D8%A7-%D9%84%D9%86-%D8%AA%D9%86%D9%81%D9%83-%D8%A7%D8%A8%D8%AF%D8%A7-%D9%88%D9%82%D8%A7%D8%AF%D8%B1%D9%8A%D9%86-%D9%86%D9%81%D8%B1%D8%AD-%D8%B4%D8%B9%D8%A8-%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87</loc>
+    <lastmod>2026-10-08T13:19:25Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -980,18 +1026,18 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/A1r4hcDMPNA1Kehf6ELe</loc>
-    <lastmod>2026-09-16T10:17:12Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B5%D8%A8%D8%AD%D9%8A-%D8%B3%D9%84%D9%8A%D9%85%D8%A7%D9%86-%D8%B1%D8%AC%D9%84-%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%88%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A</loc>
+    <lastmod>2026-10-08T13:19:19Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0026252792.firebasestorage.app/o/news%2F1791465557030_A1r4hcDMPNA1Kehf6ELe_image_compressed.webp?alt=media&amp;token=bfc0e1cd-c0d8-49a4-87ee-c32a37eaf274</image:loc>
-      <image:title>صبحي سليمان رجل مباراة الاتحاد السكندري والمصري</image:title>
+      <image:title>صبحي سليمان رجل مباراة الاتحاد ال��كندري والمصري</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/3FwEfblmNzaQFAwd43Qq</loc>
-    <lastmod>2026-09-02T19:55:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AD%D8%B3%D8%A7%D9%85-%D8%AD%D8%B3%D9%86-%D8%B1%D8%AC%D9%84-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D9%88%D9%8A%D8%B5%D9%84-%D9%84%D9%84%D9%87%D8%AF%D9%81-75-%D9%81%D9%8A-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D9%85%D8%AA%D8%A7%D8%B2</loc>
+    <lastmod>2026-10-08T13:19:14Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1000,8 +1046,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/JfC9c9TNWVbLekhW6CYF</loc>
-    <lastmod>2026-09-02T19:53:34Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D9%8A%D9%86%D8%AA%D8%B5%D8%B1-%D8%A8%D8%AB%D9%86%D8%A7%D8%A6%D9%8A%D9%87-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D8%A8%D9%88-%D9%82%D9%8A%D8%B1-%D9%84%D9%84%D8%A7%D8%B3%D9%85%D8%AF%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1010,8 +1056,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/AkbefEpArk5yeKlPtoux</loc>
-    <lastmod>2026-08-30T14:03:28Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B9%D9%84%D9%86-%D8%B6%D9%85-%D8%B3%D8%A7%D9%85%D9%8A-%D8%A7%D9%84%D8%B9%D8%B1%D8%A7%D9%82%D9%8A-%D8%A8%D8%B9%D9%82%D8%AF-%D9%8A%D9%85%D8%AA%D8%AF-%D9%84%D9%85%D9%88%D8%B3%D9%85%D9%8A%D9%86</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1020,8 +1066,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/D5WRmc7QnBZmsd4F1MpK</loc>
-    <lastmod>2026-08-26T22:08:16Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AE%D9%88%D8%B6-%D9%85%D8%B1%D8%A7%D9%86%D9%87-%D8%B9%D9%84%D9%8A-%D8%B3%D8%AA%D8%A7%D8%AF-%D8%A7%D9%84%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87-%D8%A7%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7-%D9%84%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83%D8%A7</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1030,8 +1076,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/yyeXkqQMTVTIYxsooTdm</loc>
-    <lastmod>2026-08-25T17:48:30Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B9%D9%8A%D9%86-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D9%85%D9%86%D8%A7%D9%81%D8%B3-%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83%D8%A7-%D9%83%D9%84%D9%8A%D9%88%D8%A8%D8%A7%D8%AA%D8%B1%D8%A7</loc>
+    <lastmod>2026-10-08T13:19:32Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1040,8 +1086,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/WZDhqK2IHI2LaSmyVD8j</loc>
-    <lastmod>2026-08-25T17:13:35Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B9%D9%84%D9%86-%D8%B4%D8%B1%D8%A7%D9%83%D9%87-%D8%AC%D8%AF%D9%8A%D8%AF%D9%87-%D9%85%D8%B9-way-up-%D9%84%D8%AA%D9%88%D8%B1%D9%8A%D8%AF-%D8%A7%D9%84%D9%85%D9%84%D8%A7%D8%A8%D8%B3-%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D8%B6%D9%8A%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1050,8 +1096,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/z2EuuljVudSOMsliPgDK</loc>
-    <lastmod>2026-08-24T18:21:50Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%AD%D9%85%D8%A7%D9%85-%D8%A8%D8%B1%D8%A8%D8%A7%D8%B9%D9%8A%D9%87-%D8%A7%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7-%D9%84%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83%D8%A7</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1060,8 +1106,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/KSqNFbhYdIXBJ7xibEGr</loc>
-    <lastmod>2026-08-24T12:46:49Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AE%D8%AA%D8%A8%D8%B1-%D9%84%D8%A7%D8%B9%D8%A8%D9%8A%D9%87-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%AD%D9%85%D8%A7%D9%85-%D9%88%D8%AF%D9%8A%D8%A7-%D9%82%D8%A8%D9%84-%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83%D8%A7</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1070,8 +1116,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/b5rmirhjslNFyoqUY9mk</loc>
-    <lastmod>2026-08-23T12:24:52Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%84%D9%87-%D9%8A%D8%B9%D9%84%D9%86-%D8%A7%D8%B5%D8%A7%D8%A8%D9%87-%D8%A7%D8%AD%D9%85%D8%AF-%D8%B9%D8%A7%D8%AF%D9%84-%D8%AF%D9%88%D9%84%D8%A7</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1080,8 +1126,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/4yEESfxibZiOxD4LpXsx</loc>
-    <lastmod>2026-08-22T07:58:24Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AA%D8%B9%D8%A7%D8%AF%D9%84-%D8%B3%D9%84%D8%A8%D9%8A%D8%A7-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%B2%D9%85%D8%A7%D9%84%D9%83</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1090,8 +1136,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/xV3qlF1wV4miRO1KKL1X</loc>
-    <lastmod>2026-08-20T16:13:08Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B9%D9%84%D9%86-%D8%AA%D9%86%D8%B8%D9%8A%D9%85-%D8%B1%D8%AD%D9%84%D9%87-%D9%85%D8%AC%D8%A7%D9%86%D9%8A%D9%87-%D9%84%D8%AC%D9%85%D8%A7%D9%87%D9%8A%D8%B1%D9%87-%D9%84%D9%85%D8%A4%D8%A7%D8%B2%D8%B1%D9%87-%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%B2%D9%85%D8%A7%D9%84%D9%83</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1100,8 +1146,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/Yh9yq49xSwJIJIOs2bFQ</loc>
-    <lastmod>2026-08-19T11:51:26Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B0%D9%83%D8%B1%D8%AA%D9%8A-%D8%AA%D9%81%D8%AA%D8%AD-%D8%A8%D8%A7%D8%A8-%D8%A7%D9%84%D8%AD%D8%AC%D8%B2-%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%88%D8%A7%D9%84%D8%B2%D9%85%D8%A7%D9%84%D9%83</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1110,8 +1156,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/4s5LefGqC3tw66hkYLHL</loc>
-    <lastmod>2026-08-18T20:42:15Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B9%D9%84%D9%86-%D8%AA%D8%AC%D8%AF%D9%8A%D8%AF-%D8%A8%D8%B7%D8%A7%D9%82%D9%87-%D8%A7%D9%84%D9%85%D8%B4%D8%AC%D8%B9-%D9%84%D8%AC%D9%85%D8%A7%D9%87%D9%8A%D8%B1%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1120,8 +1166,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/XlxCQMQm9yD26XIKG3FM</loc>
-    <lastmod>2026-08-18T15:33:05Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B9%D9%84%D9%86-%D8%A7%D8%AA%D9%85%D8%A7%D9%85-24-%D8%B5%D9%81%D9%82%D9%87-%D8%AE%D9%84%D8%A7%D9%84-%D8%A7%D9%84%D9%85%D9%8A%D8%B1%D9%83%D8%A7%D8%AA%D9%88-%D8%A7%D9%84%D8%B5%D9%8A%D9%81%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1130,8 +1176,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/i4Km0gByCkd4ATQSsjds</loc>
-    <lastmod>2026-08-18T15:28:53Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B0%D9%83%D8%B1%D8%AA%D9%8A-%D8%AA%D8%B1%D9%81%D8%B9-%D8%B3%D8%B9%D8%B1-%D8%AA%D8%AC%D8%AF%D9%8A%D8%AF-%D8%A7%D9%84%D9%80fan-id-%D9%88%D8%AA%D9%81%D8%AA%D8%AD-%D8%A8%D8%A7%D8%A8-%D8%A7%D9%84%D8%AA%D8%AC%D8%AF%D9%8A%D8%AF-%D8%A7%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7-%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF-20262027</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1140,8 +1186,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/9BFFMRs6JrLuzqXhiiUY</loc>
-    <lastmod>2026-08-15T13:52:40Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B6%D9%85-%D8%AE%D9%85%D8%B3%D9%87-%D9%84%D8%A7%D8%B9%D8%A8%D9%8A%D9%86-%D8%AC%D8%AF%D8%AF-%D9%84%D8%AA%D8%AF%D8%B9%D9%8A%D9%85-%D8%B5%D9%81%D9%88%D9%81-%D8%A7%D9%84%D9%81%D8%B1%D9%8A%D9%82</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1150,8 +1196,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/cSKomfKL3rR30BvhK7K7</loc>
-    <lastmod>2026-08-15T11:02:29Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%85%D9%88%D8%A7%D9%84%D9%8A%D8%AF-2009-%D9%8A%D8%AA%D8%B9%D8%AB%D8%B1-%D8%A7%D9%85%D8%A7%D9%85-%D8%B3%D9%85%D9%88%D8%AD%D9%87-%D9%81%D9%8A-%D8%A7%D9%81%D8%AA%D8%AA%D8%A7%D8%AD-%D9%85%D8%B4%D9%88%D8%A7%D8%B1%D9%87-%D8%A8%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%87%D9%88%D8%B1%D9%8A%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1160,8 +1206,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/vfk4zQBFsqMz0Youo5Ie</loc>
-    <lastmod>2026-08-15T10:57:29Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D9%8A%D8%B3%D8%AA%D8%A7%D9%86%D9%81-%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D8%A7%D8%AA%D9%87-%D8%A7%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7-%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1170,8 +1216,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/ZA4brzW31slt00Fu8EEe</loc>
-    <lastmod>2026-08-13T18:15:05Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D9%8A%D8%A8%D8%AF%D8%A7%D9%87%D8%A7-%D8%A8%D9%82%D9%88%D9%87-%D9%85%D9%88%D8%A7%D9%84%D9%8A%D8%AF-2007-%D9%8A%D9%87%D8%B2%D9%85-%D8%A7%D9%84%D9%82%D9%86%D8%A7%D9%87-%D8%A8%D8%AB%D9%86%D8%A7%D8%A6%D9%8A%D9%87-%D9%86%D8%B8%D9%8A%D9%81%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1180,8 +1226,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/LyY7IMI4Bd8uIuzr8NUX</loc>
-    <lastmod>2026-08-09T09:03:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B6%D9%85-%D8%A7%D9%84%D9%86%D9%8A%D8%AC%D9%8A%D8%B1%D9%8A-%D8%AC%D9%88%D8%B2%D9%8A%D9%81-%D8%A7%D8%B1%D9%85%D9%88%D9%84%D8%A7-%D9%87%D8%AF%D8%A7%D9%81-%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%86%D9%8A%D8%AC%D9%8A%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1190,8 +1236,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/3q4BoIuBRL08MdQVYhx5</loc>
-    <lastmod>2026-08-09T09:02:41Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%AF%D8%AE%D9%84-%D9%85%D8%B9%D8%B3%D9%83%D8%B1-%D8%A7%D9%84%D9%82%D8%A7%D9%87%D8%B1%D9%87-%D8%A7%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7-%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1200,8 +1246,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/dwjmOsG1t6NSha3xS6fb</loc>
-    <lastmod>2026-08-09T09:02:05Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D8%B6%D9%85-%D8%A7%D9%86%D8%B3-%D9%88%D8%A7%D8%A6%D9%84-%D9%85%D9%86-%D8%A7%D9%84%D8%B2%D9%85%D8%A7%D9%84%D9%83-%D9%84%D9%85%D8%AF%D9%87-5-%D9%85%D9%88%D8%A7%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1210,8 +1256,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/mDRe1DDny0RkK3VKCMYP</loc>
-    <lastmod>2026-08-07T10:19:47Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D9%81%D9%82-%D8%B9%D9%84%D9%8A-%D8%A7%D8%B9%D8%A7%D8%B1%D9%87-%D8%A7%D8%AF%D9%87%D9%85-%D8%B9%D9%84%D8%A7%D8%A1-%D8%A7%D9%84%D9%8A-%D9%86%D8%A7%D8%AF%D9%8A-we-%D9%84%D9%85%D8%AF%D9%87-%D9%85%D9%88%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1220,8 +1266,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/gaYOdROF9kWZ1FZlU3TJ</loc>
-    <lastmod>2026-08-07T10:18:33Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B9%D8%B1%D9%81-%D8%B9%D9%84%D9%8A-%D9%85%D8%AC%D9%85%D9%88%D8%B9%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%81%D9%8A-%D9%83%D8%A7%D8%B3-%D8%B9%D8%A7%D8%B5%D9%85%D9%87-%D9%85%D8%B5%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1230,8 +1276,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/Wr8GaOQNzb6CKaQMpJAn</loc>
-    <lastmod>2026-08-07T10:17:39Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%AC%D9%87-%D8%A7%D9%84%D8%B2%D9%85%D8%A7%D9%84%D9%83-%D9%81%D9%8A-%D8%A7%D9%81%D8%AA%D8%AA%D8%A7%D8%AD-%D9%85%D8%B4%D9%88%D8%A7%D8%B1%D9%87-%D8%A8%D8%A7%D9%84%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1240,8 +1286,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/tDt8IVblC9pZz5MW4Bk3</loc>
-    <lastmod>2026-07-24T19:29:38Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%82%D8%B1%D8%B1-%D8%A7%D9%8A%D9%82%D8%A7%D9%81-%D8%A7%D8%AD%D9%85%D8%AF-%D8%A7%D8%AD%D9%85%D8%AF-%D8%B3%D8%A7%D8%B1%D9%8A-%D9%84%D9%85%D8%AF%D9%87-6-%D8%A7%D8%B4%D9%87%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1250,8 +1296,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/gwVbTbNMZhGMLOKfkoDj</loc>
-    <lastmod>2026-07-12T17:12:34Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D9%84%D8%A7%D8%B9%D8%A8-%D8%A7%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B3%D9%8A%D8%AF-%D9%81%D9%8A-%D8%B5%D9%81%D9%88%D9%81-%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1260,8 +1306,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/p7Wpcr2ZnyTnI17QQKr5</loc>
-    <lastmod>2026-07-12T17:10:56Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%AD%D8%A7%D8%B1%D8%B3-%D8%A7%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A-%D9%81%D9%8A-%D8%B5%D9%81%D9%88%D9%81-%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1270,8 +1316,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/QhaHKZuISLBpLQz5UiOU</loc>
-    <lastmod>2026-07-12T17:09:57Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D9%85%D8%AF%D8%A7%D9%81%D8%B9-%D9%85%D8%AD%D9%85%D8%AF-%D9%85%D8%B5%D8%B7%D9%81%D9%8A-%D9%85%D9%8A%D8%AF%D9%88-%D9%81%D9%8A-%D8%B5%D9%81%D9%88%D9%81-%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1280,8 +1326,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/0EvFPqQQ0n6r6Y1zuaDT</loc>
-    <lastmod>2026-07-12T17:09:00Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AD%D9%85%D8%AF-%D8%AD%D9%85%D8%AF%D9%8A-%D9%81%D9%8A-%D8%B5%D9%81%D9%88%D9%81-%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1290,8 +1336,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/tNHqFouUAire2iMhRgzb</loc>
-    <lastmod>2026-07-08T18:52:29Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AD%D8%B3%D8%A7%D9%85-%D8%AD%D8%B3%D9%86-%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF%D8%A7%D9%88%D9%8A-%D9%84%D9%85%D8%AF%D9%87-%D9%85%D9%88%D8%B3%D9%85%D9%8A%D9%86</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1300,8 +1346,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/S9un27SHL3dfMZ5hbyJO</loc>
-    <lastmod>2026-07-08T18:51:50Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%AD%D9%85%D8%AF-%D9%81%D8%AE%D8%B1%D9%8A-%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF%D8%A7%D9%88%D9%8A-%D9%84%D9%85%D8%AF%D9%87-4-%D9%85%D9%88%D8%A7%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1310,8 +1356,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/tqyprMFbTzJRj8cLFSvS</loc>
-    <lastmod>2026-07-08T18:51:15Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%A4%D9%85%D9%86-%D8%B9%D9%88%D8%B6-%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF%D8%A7%D9%88%D9%8A-%D9%84%D9%85%D8%AF%D9%87-4-%D9%85%D9%88%D8%A7%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1320,8 +1366,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/BjWmMM5O28nqWpC0rezL</loc>
-    <lastmod>2026-07-08T18:50:34Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AE%D8%A7%D9%84%D8%AF-%D9%85%D8%B3%D8%B9%D8%AF-%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF%D8%A7%D9%88%D9%8A-%D9%84%D9%85%D8%AF%D9%87-4-%D9%85%D9%88%D8%A7%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1330,8 +1376,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/aqdiWDl1alNMmKkFXrMj</loc>
-    <lastmod>2026-07-08T18:50:02Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B9%D8%A8%D8%AF%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86-%D9%87%D8%B4%D8%A7%D9%85-%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF%D8%A7%D9%88%D9%8A-%D9%84%D9%85%D8%AF%D9%87-4-%D9%85%D9%88%D8%A7%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1340,8 +1386,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/eEPcKjrVLlvuJIjlpQ71</loc>
-    <lastmod>2026-07-08T17:14:54Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%B4%D8%A7%D8%B0%D9%84%D9%8A-%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF%D8%A7%D9%88%D9%8A-%D9%84%D9%85%D8%AF%D9%87-4-%D9%85%D9%88%D8%A7%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1350,8 +1396,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/aan3IP6qtndWxkWdyH38</loc>
-    <lastmod>2026-07-06T12:18:01Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%81%D9%8A-%D8%B0%D9%83%D8%B1%D9%8A-%D8%B1%D8%AD%D9%8A%D9%84-%D9%84%D8%A7%D8%B9%D8%A8%D9%86%D8%A7-%D8%A7%D8%AD%D9%85%D8%AF-%D8%B1%D9%81%D8%B9%D8%AA-%D8%AA%D8%A8%D9%82%D9%8A-%D8%A7%D9%84%D8%B0%D9%83%D8%B1%D9%8A%D8%A7%D8%AA-%D8%A7%D9%84%D8%AC%D9%85%D9%8A%D9%84%D9%87-%D9%88%D8%A7%D9%84%D9%85%D9%88%D8%A7%D9%82%D9%81-%D8%A7%D9%84%D8%B7%D9%8A%D8%A8%D9%87-%D8%B4%D8%A7%D9%87%D8%AF%D9%87-%D8%B9%D9%84%D9%8A-%D9%85%D8%B3%D9%8A%D8%B1%D8%AA%D9%87-%D9%88%D9%8A%D8%A8%D9%82%D9%8A-%D8%A7%D8%B3%D9%85%D9%87-%D8%AD%D8%A7%D8%B6%D8%B1%D8%A7-%D9%81%D9%8A-%D9%82%D9%84%D9%88%D8%A8-%D9%83%D9%84-%D9%85%D9%86-%D8%B9%D8%B1%D9%81%D9%87-%D9%88%D8%A7%D8%AD%D8%A8%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1360,8 +1406,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/pZvSIrRh4gT7vFYB9CAf</loc>
-    <lastmod>2026-07-06T10:20:11Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%B5%D9%84-%D8%A7%D8%B3%D8%AA%D8%B9%D8%AF%D8%A7%D8%AF%D8%A7%D8%AA%D9%87-%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1370,8 +1416,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/5gsIAb1lly5e0oufAERL</loc>
-    <lastmod>2026-07-06T10:18:40Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%86%D8%B8%D9%85-%D8%AF%D9%88%D8%B1%D9%87-%D8%AA%D8%AF%D8%B1%D9%8A%D8%A8%D9%8A%D9%87-%D9%85%D8%AA%D9%82%D8%AF%D9%85%D9%87-%D8%A8%D8%A7%D9%84%D8%AA%D8%B9%D8%A7%D9%88%D9%86-%D9%85%D8%B9-%D8%AC%D8%A7%D9%85%D8%B9%D9%87-%D9%85%D8%A7%D9%86%D8%B4%D8%B3%D8%AA%D8%B1-%D9%85%D8%AA%D8%B1%D9%88%D8%A8%D9%88%D9%84%D9%8A%D8%AA%D8%A7%D9%86-%D9%88%D9%86%D8%A7%D8%AF%D9%8A-%D8%B3%D9%85%D9%88%D8%AD%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1380,8 +1426,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/J3wvTvlOBmql3T5NWwGC</loc>
-    <lastmod>2026-06-14T13:37:19Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D8%B1-%D8%A7%D9%84%D8%A7%D8%AF%D8%A7%D8%B1%D9%8A-%D8%A7%D9%84%D8%B3%D8%A7%D8%A8%D9%82-%D9%84%D8%A7%D9%84%D9%85%D9%8A%D8%B1%D9%8A%D8%A7-%D8%A7%D9%84%D8%A7%D8%B3%D8%A8%D8%A7%D9%86%D9%8A-%D9%8A%D9%82%D8%AA%D8%B1%D8%A8-%D9%85%D9%86-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1390,8 +1436,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/IbjYwwhbIcZMw1af4y0s</loc>
-    <lastmod>2026-06-09T20:08:43Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AD%D9%85%D8%B2%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%84-%D9%85%D8%AF%D9%8A%D8%B1%D8%A7-%D9%81%D9%86%D9%8A%D8%A7-%D9%84%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1400,8 +1446,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/ypV5A106HvuL2BqKMN0X</loc>
-    <lastmod>2026-06-05T20:04:42Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%AC%D9%87-%D8%A7%D9%84%D8%B4%D9%83%D8%B1-%D9%84%D9%84%D8%AC%D9%87%D8%A7%D8%B2-%D8%A7%D9%84%D9%81%D9%86%D9%8A-%D9%88%D8%A7%D9%84%D8%A7%D8%AF%D8%A7%D8%B1%D9%8A-%D9%84%D9%84%D9%81%D8%B1%D9%8A%D9%82-%D8%A7%D9%84%D8%A7%D9%88%D9%84-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D9%82%D8%AF%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1410,8 +1456,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/iuY5EqveeP1WQtxXEYax</loc>
-    <lastmod>2026-06-05T08:14:55Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D9%8A%D9%84%D9%88%D8%AF-%D8%AD%D9%85%D8%AF%D9%8A-%D9%8A%D9%81%D8%A7%D8%B6%D9%84-%D8%A8%D9%8A%D9%86-%D8%B9%D8%AF%D9%87-%D8%B9%D8%B1%D9%88%D8%B6-%D9%88%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%B6%D9%85%D9%86-%D8%A7%D9%84%D8%AE%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1420,18 +1466,18 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/lPkSvQFthHrj7mKbIcSr</loc>
-    <lastmod>2026-06-05T08:14:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B1%D8%AD%D9%8A%D9%84-%D9%8A%D9%88%D8%B3%D9%81-%D8%B4%D8%AD%D8%A7%D8%AA%D9%87-%D8%B9%D9%86-%D8%B5%D9%81%D9%88%D9%81-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://itthadalextv.com/storage/migrated/55_nxunhecjuwzmzlgszexa.jpg</image:loc>
-      <image:title>🟢 رحيل يوسف شحاتة عن صفوف ��لة الاتحاد السكندري</image:title>
+      <image:title>🟢 رحيل يوسف شحاتة عن صفوف سلة الاتحاد السكندري</image:title>
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/0QXYUv6WpJ8g8l9pMsE3</loc>
-    <lastmod>2026-06-05T08:13:42Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%B9%D9%82%D8%AF-%D9%87%D9%8A%D8%AB%D9%85-%D9%83%D9%85%D8%A7%D9%84-%D9%85%D8%B9-%D8%B3%D9%84%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1440,8 +1486,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/OVROfiI46tuXg8xM4HMR</loc>
-    <lastmod>2026-06-05T08:12:55Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%AD%D9%85%D9%88%D8%AF-%D8%B9%D9%84%D8%A7%D8%A1-%D9%8A%D9%82%D8%AA%D8%B1%D8%A8-%D9%85%D9%86-%D8%AA%D8%AC%D8%AF%D9%8A%D8%AF-%D8%B9%D9%82%D8%AF%D9%87-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1450,8 +1496,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/bl8Ek7w2u5fOvqIu96aF</loc>
-    <lastmod>2026-06-05T08:12:21Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%AD%D9%85%D8%AF-%D8%AA%D9%88%D9%86%D9%8A-%D8%B9%D9%84%D9%8A-%D8%A7%D8%B9%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D9%85%D8%B1%D8%A7%D8%B1-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1460,8 +1506,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/irGEvSuqzs2lmltvgBbO</loc>
-    <lastmod>2026-06-05T08:11:50Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%B9%D9%82%D8%AF-%D8%AC%D9%86%D8%B4-%D9%85%D8%B9-%D8%B2%D8%B9%D9%8A%D9%85-%D8%A7%D9%84%D8%AB%D8%BA%D8%B1-%D9%88%D8%AD%D8%B3%D9%85-%D9%85%D9%84%D9%81-%D8%A7%D9%84%D8%AA%D8%AC%D8%AF%D9%8A%D8%AF</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1470,8 +1516,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/nC5l629fklNMvaIzXw9U</loc>
-    <lastmod>2026-06-05T08:11:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%88%D8%A7%D8%B5%D9%84-%D8%AF%D8%B1%D8%A7%D8%B3%D9%87-%D9%85%D9%84%D9%81-%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D8%B1-%D8%A7%D9%84%D9%81%D9%86%D9%8A-%D9%84%D9%84%D9%85%D9%88%D8%B3%D9%85-%D8%A7%D9%84%D9%85%D9%82%D8%A8%D9%84</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1480,8 +1526,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/dUMIZvnTie7MFPjsIEOC</loc>
-    <lastmod>2026-06-05T08:10:20Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%A7%D9%85%D8%B1-%D8%AA%D9%88%D9%81%D9%8A%D9%82-%D9%85%D8%AF%D9%8A%D8%B1%D8%A7-%D9%81%D9%86%D9%8A%D8%A7-%D9%84%D9%82%D8%B7%D8%A7%D8%B9-%D8%A7%D9%84%D9%85%D9%8A%D9%86%D9%8A-%D8%A8%D8%A7%D8%B3%D9%83%D8%AA-%D8%A8%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1490,8 +1536,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/yYKaX8ZPlqOayHv04wnR</loc>
-    <lastmod>2026-06-05T08:09:49Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%BA%D9%86%D9%8A-%D9%85%D8%AD%D9%85%D8%AF-%D9%8A%D9%86%D8%AA%D9%82%D9%84-%D8%A7%D9%84%D9%8A-%D8%B3%D9%85%D9%88%D8%AD%D9%87-%D8%A8%D8%B9%D9%82%D8%AF-%D9%84%D9%85%D8%AF%D9%87-3-%D8%B3%D9%86%D9%88%D8%A7%D8%AA</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1500,8 +1546,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/chYq4KKbxNtJtCxnUpQT</loc>
-    <lastmod>2026-06-05T08:09:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%A7%D8%B9%D8%A7%D8%B1%D9%87-%D9%86%D9%88%D8%B1-%D8%B9%D9%84%D8%A7%D8%A1-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D9%86%D9%87%D8%A7%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1510,8 +1556,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/9DFKhSwYZKmDIcZ2dM06</loc>
-    <lastmod>2026-06-05T08:08:39Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%A7%D8%B9%D8%A7%D8%B1%D9%87-%D8%AE%D8%A7%D9%84%D8%AF-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D8%AD-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D9%86%D9%87%D8%A7%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1520,8 +1566,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/hM2aErx9EuJBqvEQatu9</loc>
-    <lastmod>2026-06-05T08:08:07Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%B9%D9%82%D8%AF-%D8%A7%D8%B9%D8%A7%D8%B1%D9%87-%D9%8A%D8%B3%D8%B1%D9%8A-%D9%88%D8%AD%D9%8A%D8%AF-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1530,8 +1576,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/bCgYieiFOvIDhBPgSYKd</loc>
-    <lastmod>2026-06-05T08:07:17Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%A7%D8%B9%D8%A7%D8%B1%D9%87-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86-%D9%85%D8%AC%D8%AF%D9%8A-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D9%86%D9%87%D8%A7%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1540,8 +1586,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/LQgOJwjzy9LXfNNwdPtI</loc>
-    <lastmod>2026-06-05T08:06:22Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%86%D8%AA%D9%87%D8%A7%D8%A1-%D8%A7%D8%B9%D8%A7%D8%B1%D9%87-%D8%B9%D8%A8%D8%AF-%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86-%D8%AC%D9%88%D8%AF%D9%87-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%A8%D9%86%D9%87%D8%A7%D9%8A%D9%87-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%85</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1550,8 +1596,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/OKuuKXAnMs79SbV3PJrG</loc>
-    <lastmod>2026-06-05T08:05:43Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B2%D9%88%D8%B1%D8%A7%D9%86-%D9%85%D8%A7%D9%86%D9%88%D9%84%D9%88%D9%81%D9%8A%D8%AA%D8%B4-%D9%8A%D9%86%D9%81%D9%8A-%D9%88%D8%AC%D9%88%D8%AF-%D9%85%D9%81%D8%A7%D9%88%D8%B6%D8%A7%D8%AA-%D9%85%D8%B9-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1560,8 +1606,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/CuCrl1B10psFy8ao6uQB</loc>
-    <lastmod>2026-06-05T08:04:44Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%B7%D8%A7%D8%B1%D9%81-%D9%85%D8%B5%D8%B7%D9%81%D9%8A-%D8%B6%D9%85%D9%86-%D8%A7%D9%84%D9%85%D8%B1%D8%B4%D8%AD%D9%8A%D9%86-%D9%84%D9%82%D9%8A%D8%A7%D8%AF%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%81%D9%8A-%D8%A7%D9%84%D9%85%D9%88%D8%B3%D9%85-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1570,8 +1616,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/AybeZo7Ntqc9UuHbaSaA</loc>
-    <lastmod>2026-06-04T17:45:52Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%AD%D9%88%D8%A7%D8%B1-%D8%AE%D8%A7%D8%B5-%D9%85%D8%B9-%D8%A7%D9%84%D9%85%D8%AF%D9%8A%D8%B1-%D8%A7%D9%84%D9%81%D9%86%D9%8A-%D8%A7%D9%84%D8%B3%D8%A7%D8%A8%D9%82-%D9%84%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D8%B2%D9%88%D8%B1%D8%A7%D9%86-%D9%85%D8%A7%D9%86%D9%88%D9%84%D9%88%D9%81%D9%8A%D8%AA%D8%B4-zoran-manolovi-%D8%AD%D9%88%D8%A7%D8%B1-%D8%B3%D9%87%D9%8A%D9%84%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1580,8 +1626,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/fYnhwi9cecqrQ5IpkTZG</loc>
-    <lastmod>2026-05-08T16:04:59Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B4%D9%83%D9%8A%D9%84-%D9%81%D8%B1%D9%8A%D9%82%D9%86%D8%A7-%D9%84%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D9%85%D9%88%D8%AF%D8%B1%D9%86-%D8%B3%D8%A8%D9%88%D8%B1%D8%AA</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1590,8 +1636,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/sTPvTq2uGbLTj5vvlKdh</loc>
-    <lastmod>2026-05-07T20:28:46Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%82%D8%A7%D8%A6%D9%85%D9%87-%D8%B3%D9%8A%D8%AF-%D8%A7%D9%84%D8%A8%D9%84%D8%AF-%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D9%85%D9%88%D8%AF%D8%B1%D9%86-%D8%B3%D8%A8%D9%88%D8%B1%D8%AA</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1600,8 +1646,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/eFsRbQf5uExTtLBvWOJd</loc>
-    <lastmod>2026-05-07T15:51:42Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B0%D8%A7%D9%83%D8%B1-%D8%B3%D9%84%D8%B3%D9%84%D9%87-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D8%B3%D9%88%D8%A8%D8%B1-%D8%A7%D8%B5%D8%A8%D8%AD%D8%AA-%D9%85%D8%AA%D8%A7%D8%AD%D9%87-%D8%B9%D9%84%D9%8A-%D9%85%D9%88%D9%82%D8%B9-%D8%AA%D8%B0%D9%83%D8%B1%D8%AA%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1610,8 +1656,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/iCATl0QFX9f9AwXcOOFz</loc>
-    <lastmod>2026-05-06T12:24:55Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%84%D9%87-%D9%8A%D8%B9%D9%84%D9%86-%D8%AD%D8%B6%D9%88%D8%B1-2000-%D9%85%D8%B4%D8%AC%D8%B9-%D9%81%D9%8A-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D8%B3%D9%88%D8%A8%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1620,8 +1666,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/s9k1KwwqEYkie31LoK5e</loc>
-    <lastmod>2026-05-04T18:59:08Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A8%D8%AA%D8%B1%D9%88%D8%AC%D9%8A%D8%AA-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-21-%D8%A8%D8%A7%D9%84%D8%A7%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1630,8 +1676,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/jY2o3W4Cq2DR7zRECf2d</loc>
-    <lastmod>2026-05-04T17:02:54Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%84%D9%81%D8%AA%D9%87-%D8%AA%D8%B6%D8%A7%D9%85%D9%86%D9%8A%D9%87-%D9%84%D8%AC%D9%85%D8%A7%D9%87%D9%8A%D8%B1-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%82%D8%A8%D9%84-%D8%A7%D9%86%D8%B7%D9%84%D8%A7%D9%82-%D8%A7%D9%84%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%AF%D8%B9%D9%85%D8%A7-%D9%84%D8%B1%D9%88%D8%AD-%D8%A7%D9%84%D9%85%D8%B4%D8%AC%D8%B9-%D8%B9%D9%84%D9%8A-%D9%85%D8%A7%D9%87%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1640,8 +1686,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/Y04u5q5iwg8cZqKycXRT</loc>
-    <lastmod>2026-05-04T16:03:14Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B4%D9%83%D9%8A%D9%84-%D9%81%D8%B1%D9%8A%D9%82%D9%86%D8%A7-%D9%81%D9%8A-%D9%85%D8%A8%D8%A7%D8%B1%D8%A7%D9%87-%D8%A7%D9%84%D9%8A%D9%88%D9%85-%D8%A7%D9%85%D8%A7%D9%85-%D9%86%D8%A7%D8%AF%D9%8A-%D8%A8%D8%AA%D8%B1%D9%88%D8%AC%D9%8A%D8%AA</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1650,8 +1696,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/0OqgrcBGZrPNDKSbq9SP</loc>
-    <lastmod>2026-05-03T18:34:07Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%82%D8%A7%D8%A6%D9%85%D9%87-%D8%B3%D9%8A%D8%AF-%D8%A7%D9%84%D8%A8%D9%84%D8%AF-%D9%84%D9%85%D9%88%D8%A7%D8%AC%D9%87%D9%87-%D8%A8%D8%AA%D8%B1%D9%88%D8%AC%D9%8A%D8%AA</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1660,8 +1706,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/btBWcIQMnWb5BRyExWVQ</loc>
-    <lastmod>2026-05-03T17:03:02Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%81%D9%88%D8%B2-%D9%81%D8%B1%D9%8A%D9%82-2005-%D8%B9%D9%84%D9%8A-%D9%86%D8%A7%D8%AF%D9%8A-%D8%B3%D9%8A%D8%B1%D8%A7%D9%85%D9%8A%D9%83%D8%A7-%D9%83%D9%8A%D9%84%D9%88%D8%A8%D8%A7%D8%AA%D8%B1%D8%A7-21</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1670,8 +1716,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/BibnI465EFLhl3E9JS5o</loc>
-    <lastmod>2026-05-02T16:04:06Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A-%D9%8A%D9%86%D8%B9%D9%8A-%D8%A7%D9%84%D9%85%D8%B4%D8%AC%D8%B9-%D8%A7%D9%84%D9%88%D9%81%D9%8A-%D8%B9%D9%84%D9%8A-%D9%85%D8%A7%D9%87%D8%B1</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1680,8 +1726,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/OIA8bMvwVr2hfFD5PwKP</loc>
-    <lastmod>2026-05-02T15:57:44Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%A7%D9%84%D8%AA%D8%AD%D8%AF%D9%8A%D8%AB-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF-%D9%84%D9%80-%D8%AA%D8%B7%D8%A8%D9%8A%D9%82-%D9%82%D9%86%D8%A7%D9%87-%D8%A7%D9%84%D8%A7%D8%AA%D8%AD%D8%A7%D8%AF-%D8%A7%D9%84%D8%B3%D9%83%D9%86%D8%AF%D8%B1%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1690,8 +1736,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/6N0R5gLl8SGaanwzFlBB</loc>
-    <lastmod>2026-05-01T11:55:20Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%81%D9%88%D8%B2-%D9%81%D8%B1%D9%8A%D9%82%D9%86%D8%A7-%D9%84%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D9%82%D8%AF%D9%85-%D9%85%D9%88%D8%A7%D9%84%D9%8A%D8%AF-2007-%D8%B9%D9%84%D9%8A-%D9%83%D9%87%D8%B1%D8%A8%D8%A7%D8%A1-%D8%A7%D9%84%D8%A7%D8%B3%D9%85%D8%A7%D8%B9%D9%8A%D9%84%D9%8A%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1700,8 +1746,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/eDYUOn3gpGubKfWIyJQe</loc>
-    <lastmod>2026-04-30T18:10:13Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%85%D8%AC%D9%84%D8%B3-%D8%A7%D8%AF%D8%A7%D8%B1%D9%87-%D8%A7%D9%84%D9%86%D8%A7%D8%AF%D9%8A-%D9%8A%D9%82%D8%B1%D8%B1-%D8%A7%D9%8A%D9%82%D8%A7%D9%81-%D9%85%D8%B3%D8%AA%D8%AD%D9%82%D8%A7%D8%AA-%D9%81%D8%B1%D9%8A%D9%82-%D8%A7%D9%84%D9%83%D8%B1%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1710,8 +1756,8 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/Te57ntyUaKy8QIfK7KcS</loc>
-    <lastmod>2026-04-29T11:22:53Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D8%AA%D8%B9%D8%B1%D9%81-%D8%B9%D9%84%D9%8A-%D9%85%D9%88%D8%A7%D8%B9%D9%8A%D8%AF-%D9%85%D8%A8%D8%A7%D8%B1%D9%8A%D8%A7%D8%AA-%D9%86%D9%87%D8%A7%D8%A6%D9%8A-%D8%AF%D9%88%D8%B1%D9%8A-%D8%A7%D9%84%D8%B3%D9%88%D8%A8%D8%B1-%D8%A7%D9%85%D8%A7%D9%85-%D8%A7%D9%84%D8%A7%D9%87%D9%84%D9%8A</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -1720,134 +1766,14 @@
     </image:image>
   </url>
   <url>
-    <loc>https://itthadalextv.com/news/SwL6ZmFn8MpZGRFp5QSW</loc>
-    <lastmod>2026-04-29T00:45:42Z</lastmod>
+    <loc>https://itthadalextv.com/news/%D9%81%D8%B1%D9%8A%D9%82-2007-%D9%8A%D9%81%D9%88%D8%B2-%D8%B9%D9%84%D9%8A-%D8%AD%D8%B1%D8%B3-%D8%A7%D9%84%D8%AD%D8%AF%D9%88%D8%AF-%D9%81%D9%8A-%D8%A8%D8%B7%D9%88%D9%84%D9%87-%D8%A7%D9%84%D8%AC%D9%85%D9%87%D9%88%D8%B1%D9%8A%D9%87</loc>
+    <lastmod>2026-09-29T20:39:03Z</lastmod>
     <changefreq>never</changefreq>
     <priority>0.8</priority>
     <image:image>
       <image:loc>https://scontent.fdxb1-1.fna.fbcdn.net/v/t39.30808-6/680794637_1364595589028034_4761834804778604858_n.jpg?_nc_cat=100&amp;ccb=1-7&amp;_nc_sid=7b2446&amp;_nc_ohc=r689Mu11cO0Q7kNvwHzACvk&amp;_nc_oc=AdqUNU7Fm6QX2FsBoC5I9l5Y7MAIpdIxoeabVIJNdk0snNEg5H2vaJfkm_gVFbuAxuM&amp;_nc_zt=23&amp;_nc_ht=scontent.fdxb1-1.fna&amp;_nc_gid=CrGD4hRLjfNTPlsBlVccpg&amp;_nc_ss=7b2a8&amp;oh=00_Af46qGuMAMLonnmg0ByEVYGcoU9F9jcT4jMtDQj1xRAVrw&amp;oe=69FA5386</image:loc>
       <image:title>فريق 2007 يفوز على حرس الحدود في بطولة الجمهورية</image:title>
     </image:image>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/r8RDc728olBfb4gFigCr</loc>
-    <lastmod>2026-10-13T17:52:30Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/c3lqLeZ49IepOFEcHPhS</loc>
-    <lastmod>2026-08-14T20:41:34Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/jIsRTmt6RI3Z0vMGRTLf</loc>
-    <lastmod>2026-08-22T00:16:46Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/gZr3l4SijFrKeMIUUjLR</loc>
-    <lastmod>2026-08-13T08:58:48Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/PQbmnNS89FKPpLkm8Ki3</loc>
-    <lastmod>2026-08-14T19:29:34Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/jr5UDrFHE1jd26iKX76l</loc>
-    <lastmod>2026-08-14T18:42:09Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/juo2YlW64CWdVHGo9gRc</loc>
-    <lastmod>2026-10-13T17:52:19Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/wTYCMFxUnIF0Qu2hiwsv</loc>
-    <lastmod>2026-08-13T22:00:03Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/dD0z8HkVMsbgzTlqO39s</loc>
-    <lastmod>2026-08-14T02:18:43Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/ChVNomAAv2qA9jeTE4au</loc>
-    <lastmod>2026-08-18T15:26:08Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/8KoOcep6BgjCfmq6wRMM</loc>
-    <lastmod>2026-08-14T20:42:01Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/A4dEZ1vNlOZ2klEAMIJJ</loc>
-    <lastmod>2026-08-13T23:15:21Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/gkoS4oQExDFiaiBybp8Y</loc>
-    <lastmod>2026-08-16T20:10:34Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/hsbWZKj4al7iiKw4XFOZ</loc>
-    <lastmod>2026-08-14T22:45:30Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/Tk3YZ1grsA7XPMJsAvoC</loc>
-    <lastmod>2026-10-13T17:51:07Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/OV79i2lu8L8eT3bhos0v</loc>
-    <lastmod>2026-08-16T18:38:11Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/zMwMCQk7qRX4LhcxwPeo</loc>
-    <lastmod>2026-08-13T21:13:21Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/g6Bgtb497ZU5X6kEiQVE</loc>
-    <lastmod>2026-08-15T16:38:35Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/0y99lABkWd24v4XbygNT</loc>
-    <lastmod>2026-08-14T15:22:47Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://itthadalextv.com/business/N2Pa9F9EYppcmpQw2hVZ</loc>
-    <lastmod>2026-08-14T11:19:33Z</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://itthadalextv.com/world-fans/group/526f385a-d35e-4b99-8054-c495998f9638</loc>

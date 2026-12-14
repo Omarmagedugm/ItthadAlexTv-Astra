@@ -35,7 +35,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { SITE_ORIGIN, updateClientSEO, buildBreadcrumbSchema } from '../lib/seo';
+import { SITE_ORIGIN, updateClientSEO } from '../lib/seo';
 
 export default function BusinessDetail() {
   const { id } = useParams<{ id: string }>();
@@ -84,23 +84,7 @@ export default function BusinessDetail() {
       canonicalUrl: canonical,
       imageUrl: business.coverImage || '/icon.png',
       imageAlt: business.businessName,
-      structuredData: [
-        {
-          '@context': 'https://schema.org',
-          '@type': 'LocalBusiness',
-          name: business.businessName,
-          description: desc,
-          url: `${SITE_ORIGIN}${canonical}`,
-          image: business.coverImage || `${SITE_ORIGIN}/icon.png`,
-          telephone: business.phone || undefined,
-          address: business.address ? { '@type': 'PostalAddress', streetAddress: business.address, addressCountry: 'EG' } : undefined,
-        },
-        buildBreadcrumbSchema([
-          { name: 'الرئيسية', url: '/' },
-          { name: 'دليل الأعمال', url: '/business' },
-          { name: business.businessName, url: canonical },
-        ]),
-      ],
+      noindex: true,
     });
   }, [business, id]);
 

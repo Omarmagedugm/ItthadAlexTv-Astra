@@ -13,11 +13,12 @@ import { getOptimizedImage } from '../../lib/cloudinary';
 import { resolveRtlSliderDelta } from '../../lib/mediaGallery';
 import {
   MUSEUM_CATEGORY_TITLE,
-  MUSEUM_ERAS,
+  collectMuseumTimelineEras,
   filterMuseumExhibits,
   type MuseumEraFilter,
   type MuseumExhibit,
 } from '../../lib/museumExhibits';
+import { normalizeGalleryCategoryTitle } from '../../lib/mediaGallery';
 
 interface MuseumHallProps {
   exhibits: MuseumExhibit[];
@@ -34,16 +35,25 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
   const swipeStartRef = useRef<{ x: number; y: number; isTouch: boolean; lockedHorizontal: boolean } | null>(null);
   const thumbStripRef = useRef<HTMLDivElement | null>(null);
 
+  const timelineEras = useMemo(() => collectMuseumTimelineEras(exhibits), [exhibits]);
+
   const eraCounts = useMemo(() => {
     const counts: Record<string, number> = { all: exhibits.length };
-    for (const era of MUSEUM_ERAS) counts[era.id] = 0;
+    for (const era of timelineEras) counts[era.id] = 0;
     for (const ex of exhibits) {
-      if (ex.eraId && counts[ex.eraId] !== undefined) {
+      if (!ex.eraId) continue;
+      if (counts[ex.eraId] !== undefined) {
         counts[ex.eraId] += 1;
+      } else {
+        const exKey = normalizeGalleryCategoryTitle(ex.eraId);
+        const match = timelineEras.find(
+          (e) => (normalizeGalleryCategoryTitle(e.id) || e.id) === exKey
+        );
+        if (match) counts[match.id] = (counts[match.id] || 0) + 1;
       }
     }
     return counts;
-  }, [exhibits]);
+  }, [exhibits, timelineEras]);
 
   const filteredExhibits = useMemo(
     () =>
@@ -193,7 +203,7 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
             </span>
           </button>
 
-          {MUSEUM_ERAS.map((era) => {
+          {timelineEras.map((era) => {
             const count = eraCounts[era.id] || 0;
             const isSelected = selectedEra === era.id;
             return (
@@ -206,8 +216,17 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
                 className={`museum-era-btn ${isSelected ? 'is-active' : ''}`}
               >
                 <span className="museum-era-title">{era.label}</span>
-                <span className="museum-era-meta tabular-nums" dir="ltr">
-                  {count > 0 ? `${era.rangeLabel} · ${count}` : era.rangeLabel}
+                <span
+                  className="museum-era-meta tabular-nums"
+                  dir={era.rangeLabel ? 'ltr' : 'rtl'}
+                >
+                  {era.rangeLabel
+                    ? count > 0
+                      ? `${era.rangeLabel} · ${count}`
+                      : era.rangeLabel
+                    : count > 0
+                      ? `${count} مقتنى`
+                      : 'حقبة مضافة'}
                 </span>
               </button>
             );

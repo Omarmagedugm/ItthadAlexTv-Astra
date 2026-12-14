@@ -87,10 +87,12 @@ export interface NewsTag {
 
 export interface NewsItem {
   id: string;
+  slug?: string;
   title: string;
   content: string;
   image: string;
   date: string;
+  updatedAt?: string;
   type: 'manual' | 'rss';
   newsType?: 'news' | 'article';
   category?: string;

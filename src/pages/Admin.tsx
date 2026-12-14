@@ -30,7 +30,6 @@ import {
 } from '../lib/mediaGallery';
 import {
   MUSEUM_CATEGORY_TITLE,
-  MUSEUM_ERAS,
   MUSEUM_PLAYLIST_ID,
   getMuseumEraLabel,
   isMuseumPlaylist,
@@ -38,6 +37,8 @@ import {
   normalizeMuseumEra,
 } from '../lib/museumExhibits';
 import MultiImageManager from '../components/admin/MultiImageManager';
+import MuseumEraField from '../components/admin/MuseumEraField';
+import { resolveNewsSlug, slugifyArabic } from '../lib/seo';
 import { 
   collection, 
   getDocs,
@@ -1506,12 +1507,31 @@ export default function Admin() {
     const cleanPayload = (obj: any) => JSON.parse(JSON.stringify(obj));
     try {
       if (activeTab === 'news') {
+        const newsTitle = formData.title || 'عنوان افتراضي';
+        const rawSlugInput = (formData.slug || '').trim();
+        const baseSlug = rawSlugInput
+          ? (slugifyArabic(rawSlugInput) || rawSlugInput)
+          : (slugifyArabic(newsTitle) || `news-${Date.now()}`);
+        const existingNews = useAppStore.getState().news || [];
+        let uniqueSlug = baseSlug;
+        let suffix = 2;
+        while (
+          existingNews.some(
+            (n) => n.id !== (isEditing ? editingId : undefined) && resolveNewsSlug(n) === uniqueSlug
+          )
+        ) {
+          uniqueSlug = `${baseSlug}-${suffix}`;
+          suffix += 1;
+        }
+        const nowIso = new Date().toISOString();
         const payload = {
-          title: formData.title || 'عنوان افتراضي',
+          title: newsTitle,
+          slug: uniqueSlug,
           content: formData.content || '',
           image: formData.image || 'https://images.unsplash.com/photo-1574629810360-7efbbe195018',
           category: formData.category || 'أخبار النادي',
-          date: isEditing ? (formData.date || new Date().toISOString()) : new Date().toISOString(),
+          date: isEditing ? (formData.date || nowIso) : nowIso,
+          updatedAt: nowIso,
           author: formData.author || 'الموقع الرسمي',
           editorName: formData.editorName || '',
           newsType: formData.newsType || 'news',
@@ -8744,26 +8764,16 @@ export default function Admin() {
 
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                 <div>
-                                  <label className="text-[11px] font-bold text-slate-500 dark:text-slate-300 mb-1 block">
-                                    الحقبة الزمنية (اختياري)
-                                  </label>
-                                  <select
-                                    className="ds-form-control w-full p-2.5 rounded-xl border border-border-light bg-white dark:bg-surface-dark dark:border-border-dark text-slate-800 dark:text-white text-xs font-bold"
-                                    value={normalizeMuseumEra(formData.era)}
-                                    onChange={(e) =>
+                                  <MuseumEraField
+                                    value={formData.era || ''}
+                                    mediaItems={media || []}
+                                    onChange={(nextEra) =>
                                       setFormData((prev: any) => ({
                                         ...prev,
-                                        era: e.target.value,
+                                        era: nextEra,
                                       }))
                                     }
-                                  >
-                                    <option value="">بدون حقبة محددة (يظهر في «الكل» فقط)</option>
-                                    {MUSEUM_ERAS.map((era) => (
-                                      <option key={era.id} value={era.id}>
-                                        {era.label} ({era.rangeLabel})
-                                      </option>
-                                    ))}
-                                  </select>
+                                  />
                                 </div>
 
                                 <div>

@@ -61,7 +61,7 @@
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400"
+          "value": "public, max-age=0, s-maxage=15, must-revalidate"
         }
       ]
     },
@@ -74,7 +74,7 @@
         },
         {
           "key": "Cache-Control",
-          "value": "public, max-age=1800, s-maxage=1800, stale-while-revalidate=3600"
+          "value": "public, max-age=0, s-maxage=15, must-revalidate"
         }
       ]
     },
@@ -278,6 +278,10 @@
       "destination": "/api/seo?type=news-sitemap"
     },
     {
+      "source": "/news/:id/",
+      "destination": "/api/seo?type=meta&id=:id&trailing=1"
+    },
+    {
       "source": "/news/:id",
       "destination": "/api/seo?type=meta&id=:id"
     },
@@ -288,6 +292,14 @@
     {
       "source": "/news/(.*)",
       "destination": "/api/seo?type=meta"
+    },
+    {
+      "source": "/business/:id",
+      "destination": "/api/seo?type=business-noindex"
+    },
+    {
+      "source": "/business/:id/(.*)",
+      "destination": "/api/seo?type=business-noindex"
     },
     {
       "source": "/api/iframe-proxy",

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { useAppStore } from '../store';
 import { SafeImage } from './SafeImage';
+import { getNewsPath } from '../lib/seo';
 
 const newsTimestamp = (item: { date?: string; createdAt?: string }) => {
  const primary = item.date ? new Date(item.date).getTime() : NaN;
@@ -53,7 +54,7 @@ export default function HomeNewsSlider() {
    onTouchEnd={e=>{swiped.current=dragStart.current!==null&&Math.abs(e.changedTouches[0].clientX-dragStart.current)>10;dragStart.current=null;setInteracting(false);}}
    onTouchCancel={()=>{dragStart.current=null;setInteracting(false);}}>
    {slides.map((story,i)=><div className="home-news-slide" key={story.id} role="group" aria-roledescription="شريحة" aria-label={`${i+1} من ${slides.length}`}>
-    <Link to={`/news/${story.id}`} className="home-news-story" onClick={e=>{if(swiped.current){e.preventDefault();swiped.current=false;}}}>
+    <Link to={getNewsPath(story)} className="home-news-story" onClick={e=>{if(swiped.current){e.preventDefault();swiped.current=false;}}}>
      <div className="home-news-photo"><SafeImage src={story.image||undefined} alt={story.title} className="w-full h-full object-cover" width={heroWidth} loading={i===0?'eager':'lazy'} fetchPriority={i===0?'high':'auto'}/></div>
      <div className="home-news-shade" aria-hidden="true"/>
      <span className="home-news-category">{story.category||'أخبار النادي'}</span>

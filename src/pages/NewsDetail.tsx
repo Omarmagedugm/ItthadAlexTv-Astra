@@ -9,11 +9,13 @@ import { getOptimizedImage } from '../lib/cloudinary';
 import toast from 'react-hot-toast';
 import VideoEmbedWidget from '../components/widgets/VideoEmbedWidget';
 import { useEffect, useState, useMemo } from 'react';
-import { doc, getDoc, collection, getDocs, limit, query } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { canAccessAdmin } from '../lib/adminAccess';
 import { 
   getNewsCanonicalUrl, 
+  getNewsPath,
+  resolveNewsSlug,
   updateClientSEO, 
   buildNewsArticleSchema, 
   buildBreadcrumbSchema,
@@ -41,7 +43,15 @@ function readServerRenderedNews(routeId?: string): NewsItem | null {
   try {
     const data = JSON.parse(el.textContent);
     if (!data?.id || !data?.title) return null;
-    if (routeId && data.id !== routeId.trim()) return null;
+    if (routeId) {
+      let decoded = routeId.trim();
+      try { decoded = decodeURIComponent(decoded); } catch {}
+      const ssrSlug = resolveNewsSlug(data);
+      const targetSlug = slugifyArabic(decoded);
+      if (data.id !== decoded && ssrSlug !== decoded && ssrSlug !== targetSlug) {
+        return null;
+      }
+    }
     return { ...data, type: 'manual' } as NewsItem;
   } catch {
     return null;
@@ -63,32 +73,35 @@ export default function NewsDetail() {
   // 1. Resolve article from store or fetchedArticle
   const article = useMemo(() => {
     if (!id) return null;
-    const cleanId = id.trim();
+    let decodedId = id.trim();
+    try { decodedId = decodeURIComponent(decodedId); } catch {}
+    const cleanId = decodedId.trim();
 
     // Check direct ID in store
     const directMatch = news.find(n => n.id === cleanId);
     if (directMatch) return directMatch;
+
+    // Check canonical slug / explicit slug match in store
+    const targetSlug = slugifyArabic(slug || cleanId);
+    const exactSlugMatch = news.find(n => {
+      const nSlug = resolveNewsSlug(n);
+      return nSlug === cleanId || (targetSlug && nSlug === targetSlug) || n.slug === cleanId;
+    });
+    if (exactSlugMatch) return exactSlugMatch;
 
     // Check if ID starts with store news ID (e.g. /news/uuid-title-slug)
     const prefixMatch = news.find(n => cleanId.startsWith(n.id) || (n.id.length > 8 && cleanId.includes(n.id)));
     if (prefixMatch) return prefixMatch;
 
     // Check slug match in store (Arabic title in path)
-    const targetSlug = slugifyArabic(slug || cleanId);
     if (targetSlug) {
-      const slugMatch = news.find(n => {
-        const titleSlug = slugifyArabic(n.title);
-        return titleSlug === targetSlug || titleSlug.includes(targetSlug) || targetSlug.includes(titleSlug);
-      });
+      const slugMatch = news.find(n => slugifyArabic(n.title) === targetSlug);
       if (slugMatch) return slugMatch;
     }
 
     // Check decoded title directly
-    try {
-      const decodedParam = decodeURIComponent(cleanId);
-      const titleMatch = news.find(n => n.title.trim() === decodedParam.trim());
-      if (titleMatch) return titleMatch;
-    } catch (_) {}
+    const titleMatch = news.find(n => n.title.trim() === cleanId);
+    if (titleMatch) return titleMatch;
 
     return fetchedArticle;
   }, [id, slug, news, fetchedArticle]);
@@ -111,47 +124,61 @@ export default function NewsDetail() {
 
     async function loadFromFirestore() {
       try {
-        const cleanId = (id || '').trim();
+        let cleanId = (id || '').trim();
+        try { cleanId = decodeURIComponent(cleanId).trim(); } catch {}
         if (!navigator.onLine) {
           const saved = await getOfflineArticle(cleanId);
           if (saved && isMounted) setFetchedArticle(saved);
           return;
         }
-        // A. Direct doc lookup
+        const mapDocToNewsItem = (docId: string, data: any): NewsItem => ({
+          id: docId,
+          slug: data.slug || '',
+          title: data.title || '',
+          content: data.content || '',
+          image: data.image || '',
+          date: data.date || data.createdAt || new Date().toISOString(),
+          updatedAt: data.updatedAt || '',
+          type: data.type || 'manual',
+          newsType: data.newsType || 'news',
+          category: data.category || '',
+          summary: data.summary || '',
+          author: data.author || '',
+          editorName: data.editorName || '',
+          rssUrl: data.rssUrl || '',
+          rssSource: data.rssSource || '',
+          videoUrl: data.videoUrl || '',
+          videoType: data.videoType || 'auto',
+          tagIds: data.tagIds || [],
+          views: data.views || 0,
+          createdAt: data.createdAt || data.date
+        });
+
+        // A. Direct doc lookup (supports legacy UUID / docId links)
         const docRef = doc(db, 'news', cleanId);
         const docSnap = await getDoc(docRef);
 
         if (docSnap.exists() && isMounted) {
-          const data = docSnap.data();
-          const item: NewsItem = {
-            id: docSnap.id,
-            title: data.title || '',
-            content: data.content || '',
-            image: data.image || '',
-            date: data.date || data.createdAt || new Date().toISOString(),
-            type: data.type || 'manual',
-            newsType: data.newsType || 'news',
-            category: data.category || '',
-            summary: data.summary || '',
-            author: data.author || '',
-            editorName: data.editorName || '',
-            rssUrl: data.rssUrl || '',
-            rssSource: data.rssSource || '',
-            videoUrl: data.videoUrl || '',
-            videoType: data.videoType || 'auto',
-            tagIds: data.tagIds || [],
-            views: data.views || 0,
-            createdAt: data.createdAt || data.date
-          };
-          setFetchedArticle(item);
+          setFetchedArticle(mapDocToNewsItem(docSnap.id, docSnap.data()));
           setIsLoading(false);
           setHasSearchedFirestore(true);
           return;
         }
 
-        // B. If not found by direct ID, search recent news to match slug or title
+        // B. Direct slug field lookup
         const targetSlug = slugifyArabic(slug || cleanId);
-        const q = query(collection(db, 'news'), limit(50));
+        const slugQuery = query(collection(db, 'news'), where('slug', '==', cleanId), limit(1));
+        const slugSnap = await getDocs(slugQuery);
+        if (!slugSnap.empty && isMounted) {
+          const firstDoc = slugSnap.docs[0];
+          setFetchedArticle(mapDocToNewsItem(firstDoc.id, firstDoc.data()));
+          setIsLoading(false);
+          setHasSearchedFirestore(true);
+          return;
+        }
+
+        // C. Fallback scan across news docs to match derived Arabic slug or legacy id prefix
+        const q = query(collection(db, 'news'), limit(300));
         const snap = await getDocs(q);
 
         if (isMounted) {
@@ -160,28 +187,14 @@ export default function NewsDetail() {
             if (foundItem) return;
             const data = d.data();
             const dTitle = data.title || '';
-            const titleSlug = slugifyArabic(dTitle);
-            if (titleSlug === targetSlug || d.id === cleanId || cleanId.startsWith(d.id)) {
-              foundItem = {
-                id: d.id,
-                title: dTitle,
-                content: data.content || '',
-                image: data.image || '',
-                date: data.date || data.createdAt || new Date().toISOString(),
-                type: data.type || 'manual',
-                newsType: data.newsType || 'news',
-                category: data.category || '',
-                summary: data.summary || '',
-                author: data.author || '',
-                editorName: data.editorName || '',
-                rssUrl: data.rssUrl || '',
-                rssSource: data.rssSource || '',
-                videoUrl: data.videoUrl || '',
-                videoType: data.videoType || 'auto',
-                tagIds: data.tagIds || [],
-                views: data.views || 0,
-                createdAt: data.createdAt || data.date
-              };
+            const docSlug = resolveNewsSlug({ id: d.id, slug: data.slug, title: dTitle });
+            if (
+              docSlug === cleanId ||
+              (targetSlug && (docSlug === targetSlug || slugifyArabic(dTitle) === targetSlug)) ||
+              d.id === cleanId ||
+              cleanId.startsWith(d.id)
+            ) {
+              foundItem = mapDocToNewsItem(d.id, data);
             }
           });
 
@@ -208,15 +221,19 @@ export default function NewsDetail() {
     };
   }, [id, slug, article, hasSearchedFirestore]);
 
-  // 3. Permanent Canonical Redirection & Unified URL enforcement
+  // 3. Permanent Canonical Redirection & Unified Slug URL enforcement
   useEffect(() => {
     if (!article) return;
 
-    const canonicalPath = `/news/${article.id}`;
-    const currentPath = location.pathname;
+    const canonicalSlug = resolveNewsSlug(article);
+    const canonicalPath = getNewsPath(article);
+    let decodedCurrent = location.pathname;
+    try {
+      decodedCurrent = decodeURIComponent(location.pathname);
+    } catch {}
 
-    // If accessed via an alternative route, slug, or trailing slash, permanently redirect to canonical
-    if (currentPath !== canonicalPath) {
+    // If accessed via legacy UUID/docId, extra slug segment, or trailing slash, normalize to canonical slug URL
+    if (decodedCurrent !== `/news/${canonicalSlug}` || (location.pathname.length > 6 && location.pathname.endsWith('/'))) {
       navigate(canonicalPath, { replace: true });
     }
   }, [article, location.pathname, navigate]);
@@ -235,7 +252,7 @@ export default function NewsDetail() {
   useEffect(() => {
     if (!article) return;
 
-    const canonicalUrl = getNewsCanonicalUrl(article.id);
+    const canonicalUrl = getNewsCanonicalUrl(article);
     const imageUrl = getOptimizedImage(article.image, 1200);
     const rawDesc = article.summary || article.content?.slice(0, 160) || 'تطبيق قناة الاتحاد السكندري - زعيم الثغر';
     const description = rawDesc.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -248,7 +265,7 @@ export default function NewsDetail() {
       imageAlt: article.title,
       type: 'article',
       publishedTime: article.date || article.createdAt,
-      modifiedTime: article.createdAt || article.date,
+      modifiedTime: article.updatedAt || article.date || article.createdAt,
       author: article.newsType === 'article' 
         ? (article.author || article.editorName || 'كاتب ومحلل رياضي') 
         : (article.author || 'المحرر الصحفي'),
@@ -312,7 +329,7 @@ export default function NewsDetail() {
     }
   };
   const handleShare = async () => {
-    const canonicalUrl = getNewsCanonicalUrl(article.id);
+    const canonicalUrl = getNewsCanonicalUrl(article);
     const shareTitle = article.title;
     const shareText = article.summary || article.content?.slice(0, 120) || article.title;
 

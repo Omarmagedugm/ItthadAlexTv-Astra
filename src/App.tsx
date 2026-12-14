@@ -584,7 +584,8 @@ function GlobalSEOSynchronizer() {
     }
 
     const noindexPaths = ['/admin', '/auth', '/profile', '/bookmarks', '/jersey-tryon', '/offline-reads'];
-    const isNoIndex = noindexPaths.some(p => pathname === p || pathname.startsWith(p + '/'));
+    const isBusinessDetail = pathname.startsWith('/business/') && pathname !== '/business/';
+    const isNoIndex = isBusinessDetail || noindexPaths.some(p => pathname === p || pathname.startsWith(p + '/'));
 
     if (isNoIndex) {
       updateClientSEO({
@@ -721,7 +722,7 @@ function GlobalSEOSynchronizer() {
       '/privacy': {
         title: 'سياسة الخصوصية',
         description: 'سياسة الخصوصية وحماية البيانات الشخصية لمستخدمي موقع وتطبيق قناة الاتحاد السكندري.',
-        canonical: '/privacy-policy'
+        canonical: '/privacy'
       },
       '/terms': {
         title: 'شروط الاستخدام والخدمة',
@@ -767,7 +768,6 @@ function GlobalSEOSynchronizer() {
       const dynamicPatterns = [
         /^\/club-members\/discounts\/[^/]+$/,
         /^\/discounts\/[^/]+$/,
-        /^\/business\/[^/]+$/,
         /^\/world-fans\/group\/[^/]+$/,
         /^\/page\/[^/]+$/,
         /^\/services\/education$/,

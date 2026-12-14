@@ -70,12 +70,37 @@ export function buildCanonicalUrl(pathOrUrl: string): string {
 }
 
 /**
- * Specifically returns the canonical URL for a news article ID.
- * Example: https://itthadalextv.com/news/6b394298-b373-4b67-9022-3b36363e77ca
+ * Resolves the canonical URL slug for a news article.
+ * Prefers explicit `slug` when present, otherwise derives a deterministic Arabic/Latin slug from `title`.
+ * Falls back to `id` only when no valid slug characters can be produced.
  */
-export function getNewsCanonicalUrl(articleId: string): string {
-  const cleanId = encodeURIComponent(articleId.trim());
-  return `${SITE_ORIGIN}/news/${cleanId}`;
+export function resolveNewsSlug(article: { id?: string; slug?: string; title?: string } | string): string {
+  if (typeof article === 'string') {
+    const trimmed = article.trim();
+    return slugifyArabic(trimmed) || trimmed;
+  }
+  const explicit = article.slug ? slugifyArabic(article.slug) || article.slug.trim() : '';
+  if (explicit) return explicit;
+  const fromTitle = article.title ? slugifyArabic(article.title) : '';
+  if (fromTitle) return fromTitle;
+  return (article.id || '').trim();
+}
+
+/**
+ * Returns the canonical relative path for a news article slug.
+ */
+export function getNewsPath(article: { id?: string; slug?: string; title?: string } | string): string {
+  const slug = typeof article === 'string'
+    ? article.trim()
+    : resolveNewsSlug(article);
+  return `/news/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * Returns the canonical absolute URL for a news article using its slug.
+ */
+export function getNewsCanonicalUrl(article: { id?: string; slug?: string; title?: string } | string): string {
+  return `${SITE_ORIGIN}${getNewsPath(article)}`;
 }
 
 export interface SEOMetadata {
@@ -227,18 +252,20 @@ export function updateClientSEO(meta: SEOMetadata) {
  */
 export function buildNewsArticleSchema(article: {
   id: string;
+  slug?: string;
   title: string;
   summary?: string;
   content?: string;
   image?: string;
   date?: string;
+  updatedAt?: string;
   createdAt?: string;
   author?: string;
   editorName?: string;
   category?: string;
   newsType?: string;
 }) {
-  const canonicalUrl = getNewsCanonicalUrl(article.id);
+  const canonicalUrl = getNewsCanonicalUrl(article);
   const headline = article.title;
   const description = article.summary || article.content?.slice(0, 160) || headline;
   let imageUrl = article.image || DEFAULT_OG_IMAGE;
@@ -247,7 +274,7 @@ export function buildNewsArticleSchema(article: {
   }
 
   const datePublished = article.date || article.createdAt || new Date().toISOString();
-  const dateModified = article.createdAt || article.date || datePublished;
+  const dateModified = article.updatedAt || article.date || article.createdAt || datePublished;
   const authorName = article.newsType === 'article'
     ? (article.author || article.editorName || 'كاتب ومحلل رياضي')
     : (article.author || 'المحرر الصحفي');
@@ -359,15 +386,7 @@ export function buildWebsiteSchema() {
         "alternateName": ["Ittihad Alex TV", "زعيم الثغر", "سيد البلد"],
         "description": DEFAULT_DESCRIPTION,
         "inLanguage": "ar-EG",
-        "publisher": { "@id": `${SITE_ORIGIN}/#organization` },
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": {
-            "@type": "EntryPoint",
-            "urlTemplate": `${SITE_ORIGIN}/news?q={search_term_string}`
-          },
-          "query-input": "required name=search_term_string"
-        }
+        "publisher": { "@id": `${SITE_ORIGIN}/#organization` }
       },
       {
         "@type": "Organization",

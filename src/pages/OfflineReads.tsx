@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Trash2, BookOpen } from 'lucide-react';
 import type { NewsItem } from '../store';
 import { listOfflineArticles, removeOfflineArticle } from '../lib/offlineArticles';
+import { getNewsPath } from '../lib/seo';
 
 export default function OfflineReads() {
   const [items, setItems] = useState<NewsItem[]>([]);
@@ -18,7 +19,7 @@ export default function OfflineReads() {
     </div>
     {!items.length && <p className="rounded-lg bg-slate-100 p-5 text-center text-sm dark:bg-slate-800">مفيش أخبار محفوظة لسه. افتح أي خبر واضغط حفظ بدون إنترنت.</p>}
     {items.map(article => <article key={article.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-      <Link to={`/news/${encodeURIComponent(article.id)}`} className="min-w-0 flex-1"><h2 className="font-bold">{article.title}</h2><p className="mt-1 line-clamp-2 text-xs text-slate-500">{article.summary}</p></Link>
+      <Link to={getNewsPath(article)} className="min-w-0 flex-1"><h2 className="font-bold">{article.title}</h2><p className="mt-1 line-clamp-2 text-xs text-slate-500">{article.summary}</p></Link>
       <button type="button" aria-label={`حذف ${article.title}`} onClick={() => void remove(article.id)} className="rounded-lg p-2 text-red-600"><Trash2 size={18}/></button>
     </article>)}
   </main>;

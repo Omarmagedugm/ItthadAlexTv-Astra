@@ -6,6 +6,7 @@ import { applyPollVote } from '../src/lib/pollVote';
 import { memberUploadPath } from '../src/lib/uploadPath';
 import { resolveHomeSections } from '../src/lib/homeSections';
 import { injectPageMetadata, PUBLIC_PAGE_METADATA } from '../server/pageMetadata';
+import { buildWebsiteSchema } from '../src/lib/seo';
 assert.deepEqual(resolveHomeSections([]), []);
 const sections = [{ id: 'news', type: 'news', enabled: false, order: 1 }] as any;
 assert.deepEqual(resolveHomeSections(sections), sections);
@@ -21,11 +22,12 @@ assert.throws(() => memberUploadPath(undefined, 'images', 'x.png'));
 assert.throws(() => memberUploadPath('../bob', 'images', 'x.png'));
 assert.ok(!memberUploadPath('alice', '../images', '../x.png').includes('/../'));
 const html = readFileSync('index.html', 'utf8');
+assert.ok(!html.includes('search_term_string'), 'index.html must not leak SearchAction placeholder');
+assert.ok(!JSON.stringify(buildWebsiteSchema()).includes('search_term_string'), 'WebSite schema must not leak SearchAction placeholder');
 for (const pathname of Object.keys(PUBLIC_PAGE_METADATA)) {
  const result = injectPageMetadata(html, pathname);
  assert.equal((result.match(/rel="canonical"/g) || []).length, 1);
- const canonicalPath = pathname === '/privacy' ? '/privacy-policy' : pathname;
- assert.ok(result.includes(`href="https://itthadalextv.com${canonicalPath}"`));
+ assert.ok(result.includes(`href="https://itthadalextv.com${pathname}"`), `Canonical for ${pathname} must match self`);
  assert.equal((result.match(/<title>/g) || []).length, 1);
  assert.ok(result.includes('name="apple-mobile-web-app-title" content="قناة الاتحاد"'));
 }

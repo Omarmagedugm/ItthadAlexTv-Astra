@@ -3,6 +3,7 @@ import UpcomingMatchesCarousel from "../components/UpcomingMatchesCarousel";
 import HomeNewsSlider from "../components/HomeNewsSlider";
 import ClubWelcome from "../components/ClubWelcome";
 import { Link, useNavigate } from "react-router-dom";
+import { getNewsPath } from "../lib/seo";
 import { updateDoc, serverTimestamp, increment, arrayUnion, arrayRemove, onSnapshot, doc } from "firebase/firestore";
 import { useAppStore, HomeSection, MediaItem, isStreamHidden, hasAnyActiveLiveStream, MATCH_TIME_TBD_LABEL, isMatchTimeTbd, getMatchSortTimestamp } from "../store";
 import { auth, db, handleFirestoreError, OperationType } from "../lib/firebase";
@@ -1558,7 +1559,7 @@ export default function Home() {
                   className="flex-shrink-0 w-[280px] snap-center group"
                 >
                   <Link
-                    to={`/news/${item.id}`}
+                    to={getNewsPath(item)}
                     className="ds-content-card block relative overflow-hidden rounded-xl bg-white dark:bg-surface-dark border border-border-light dark:border-border-dark shadow-sm"
                   >
                     <div className="aspect-[16/10] overflow-hidden relative">

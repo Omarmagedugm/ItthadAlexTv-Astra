@@ -16,12 +16,38 @@ function getCurrentDir(): string {
 export const SITE_ORIGIN = 'https://itthadalextv.com';
 export const PUBLICATION_NAME = 'قناة الاتحاد السكندري';
 
+export function slugifyArabic(text: string): string {
+  if (!text) return '';
+  return text
+    .toString()
+    .trim()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[إأآا]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/[^\u0621-\u064A\u0660-\u0669a-zA-Z0-9\s-]/g, '')
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .toLowerCase();
+}
+
+export function resolveNewsSlug(article: { id?: string; slug?: string; title?: string }): string {
+  const explicit = article.slug ? slugifyArabic(article.slug) || article.slug.trim() : '';
+  if (explicit) return explicit;
+  const fromTitle = article.title ? slugifyArabic(article.title) : '';
+  if (fromTitle) return fromTitle;
+  return (article.id || '').trim();
+}
+
 export interface SitemapArticle {
   id: string;
+  slug?: string;
   title: string;
   summary?: string;
   image?: string;
   date: string;
+  updatedAt?: string;
   createdAt?: string;
   category?: string;
 }
@@ -108,16 +134,16 @@ export function formatW3CDate(dateStr?: string): string {
   }
 }
 
-// In-memory cache for Firestore news (5 minutes TTL)
+// Short in-memory cache for Firestore news lookups (60s TTL, bypassed when fresh=true)
 let memoryNewsCache: { timestamp: number; articles: SitemapArticle[] } | null = null;
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 60 * 1000;
 
 /**
  * Fetches published news articles directly from Firestore via REST API.
  */
-export async function fetchPublishedNewsForSitemap(): Promise<SitemapArticle[]> {
+export async function fetchPublishedNewsForSitemap(options?: { fresh?: boolean }): Promise<SitemapArticle[]> {
   const now = Date.now();
-  if (memoryNewsCache && (now - memoryNewsCache.timestamp < CACHE_TTL_MS) && memoryNewsCache.articles.length > 0) {
+  if (!options?.fresh && memoryNewsCache && (now - memoryNewsCache.timestamp < CACHE_TTL_MS) && memoryNewsCache.articles.length > 0) {
     return memoryNewsCache.articles;
   }
 
@@ -134,7 +160,8 @@ export async function fetchPublishedNewsForSitemap(): Promise<SitemapArticle[]> 
   const queryBody = JSON.stringify({
     structuredQuery: {
       from: [{ collectionId: 'news' }],
-      limit: 1000
+      orderBy: [{ field: { fieldPath: 'date' }, direction: 'DESCENDING' }],
+      limit: 2000
     }
   });
 
@@ -183,17 +210,21 @@ export async function fetchPublishedNewsForSitemap(): Promise<SitemapArticle[]> 
             const title = fields.title?.stringValue || '';
             if (!docId || !title.trim()) continue;
 
+            const slug = fields.slug?.stringValue?.trim() || undefined;
             const dateStr = fields.date?.stringValue || fields.createdAt?.stringValue || doc.createTime || '';
+            const updatedAt = fields.updatedAt?.stringValue || doc.updateTime || dateStr;
             const image = fields.image?.stringValue || '';
             const summary = fields.summary?.stringValue || fields.content?.stringValue?.slice(0, 160) || '';
             const category = fields.category?.stringValue || 'أخبار النادي';
 
             articles.push({
               id: docId,
+              slug,
               title: title.trim(),
               summary,
               image,
               date: dateStr,
+              updatedAt,
               createdAt: fields.createdAt?.stringValue || doc.createTime,
               category
             });
@@ -307,11 +338,11 @@ async function fetchCollectionIdsForSitemap(
 
 /**
  * Generates the full dynamic sitemap.xml according to standard Sitemap Protocol 0.9.
+ * Excludes /business/<id> detail pages (noindex) and emits canonical slug URLs for news.
  */
-export async function generateSitemapXml(): Promise<string> {
-  const [articles, businesses, worldGroups, customPages] = await Promise.all([
-    fetchPublishedNewsForSitemap(),
-    fetchCollectionIdsForSitemap('businesses', (f) => f.status?.stringValue === 'approved'),
+export async function generateSitemapXml(options?: { fresh?: boolean }): Promise<string> {
+  const [articles, worldGroups, customPages] = await Promise.all([
+    fetchPublishedNewsForSitemap(options),
     fetchCollectionIdsForSitemap('world_groups', (f) => {
       const s = f.status?.stringValue;
       return (s === 'approved' || s === 'official' || s === 'community' || !s) && f.active?.booleanValue !== false;
@@ -337,6 +368,7 @@ export async function generateSitemapXml(): Promise<string> {
     { path: '/business', priority: '0.6', changefreq: 'weekly', lastmod: latestNewsDate },
     { path: '/world-fans', priority: '0.6', changefreq: 'weekly', lastmod: latestNewsDate },
     { path: '/services', priority: '0.6', changefreq: 'weekly', lastmod: latestNewsDate },
+    { path: '/privacy', priority: '0.3', changefreq: 'monthly', lastmod: '2026-08-01T00:00:00Z' },
     { path: '/privacy-policy', priority: '0.3', changefreq: 'monthly', lastmod: '2026-08-01T00:00:00Z' },
     { path: '/terms', priority: '0.3', changefreq: 'monthly', lastmod: '2026-08-01T00:00:00Z' },
     { path: '/data-deletion', priority: '0.2', changefreq: 'monthly', lastmod: '2026-08-01T00:00:00Z' }
@@ -356,11 +388,15 @@ export async function generateSitemapXml(): Promise<string> {
     xml += `  </url>\n`;
   }
 
-  // 2. Published News (Canonical URLs: https://itthadalextv.com/news/[id])
+  // 2. Published News (Canonical Slug URLs: https://itthadalextv.com/news/[slug])
+  const seenNewsLocs = new Set<string>();
   for (const article of articles) {
-    const cleanId = encodeURIComponent(article.id.trim());
-    const loc = `${SITE_ORIGIN}/news/${cleanId}`;
-    const isoDate = formatW3CDate(article.date || article.createdAt);
+    const canonicalSlug = resolveNewsSlug(article);
+    if (!canonicalSlug) continue;
+    const loc = `${SITE_ORIGIN}/news/${encodeURIComponent(canonicalSlug)}`;
+    if (seenNewsLocs.has(loc)) continue;
+    seenNewsLocs.add(loc);
+    const isoDate = formatW3CDate(article.updatedAt || article.date || article.createdAt);
 
     xml += `  <url>\n`;
     xml += `    <loc>${loc}</loc>\n`;
@@ -382,16 +418,7 @@ export async function generateSitemapXml(): Promise<string> {
     xml += `  </url>\n`;
   }
 
-  // 3. Approved Businesses, World Fan Groups, and Custom Pages
-  for (const biz of businesses) {
-    xml += `  <url>\n`;
-    xml += `    <loc>${SITE_ORIGIN}/business/${encodeURIComponent(biz.id)}</loc>\n`;
-    if (biz.lastmod) xml += `    <lastmod>${formatW3CDate(biz.lastmod)}</lastmod>\n`;
-    xml += `    <changefreq>weekly</changefreq>\n`;
-    xml += `    <priority>0.6</priority>\n`;
-    xml += `  </url>\n`;
-  }
-
+  // 3. World Fan Groups and Custom Pages (Business detail URLs /business/<id> are intentionally excluded)
   for (const grp of worldGroups) {
     xml += `  <url>\n`;
     xml += `    <loc>${SITE_ORIGIN}/world-fans/group/${encodeURIComponent(grp.id)}</loc>\n`;
@@ -417,12 +444,12 @@ export async function generateSitemapXml(): Promise<string> {
 /**
  * Generates the Google News sitemap.xml strictly compliant with Google News guidelines:
  * - Articles published in the last 48 hours ONLY
+ * - Canonical slug URLs only (no UUID/doc ID URLs)
  * - Real original publication date
  * - Valid Google News namespace
- * - Valid empty urlset if no articles published in the last 48 hours (no older fallbacks)
  */
-export async function generateNewsSitemapXml(): Promise<string> {
-  const allArticles = await fetchPublishedNewsForSitemap();
+export async function generateNewsSitemapXml(options?: { fresh?: boolean }): Promise<string> {
+  const allArticles = await fetchPublishedNewsForSitemap(options);
   const now = Date.now();
   const twoDaysAgo = now - 48 * 60 * 60 * 1000;
 
@@ -437,9 +464,13 @@ export async function generateNewsSitemapXml(): Promise<string> {
   xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n`;
   xml += `        xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">\n`;
 
+  const seenLocs = new Set<string>();
   for (const article of recentArticles) {
-    const cleanId = encodeURIComponent(article.id.trim());
-    const loc = `${SITE_ORIGIN}/news/${cleanId}`;
+    const canonicalSlug = resolveNewsSlug(article);
+    if (!canonicalSlug) continue;
+    const loc = `${SITE_ORIGIN}/news/${encodeURIComponent(canonicalSlug)}`;
+    if (seenLocs.has(loc)) continue;
+    seenLocs.add(loc);
     const pubDate = formatW3CDate(article.date);
     const cleanTitle = cleanXmlText(article.title);
 

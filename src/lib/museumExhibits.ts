@@ -8,13 +8,22 @@ import {
 
 export const MUSEUM_PLAYLIST_ID = 'pl_ittihad_museum';
 export const MUSEUM_CATEGORY_TITLE = 'متحف الاتحاد';
+export const CUSTOM_ERA_SENTINEL = '__custom__';
 
-export type MuseumEraId =
+export type MuseumEraPresetId =
+  | 'founding'
+  | 'twenties'
+  | 'thirties'
+  | 'forties'
+  | 'fifties'
+  | 'sixties'
   | 'seventies'
   | 'eighties'
   | 'nineties'
   | 'twothousands'
   | 'modern';
+
+export type MuseumEraId = MuseumEraPresetId | (string & {});
 
 export type MuseumEraFilter = 'all' | MuseumEraId;
 
@@ -25,6 +34,12 @@ export interface MuseumEraMeta {
 }
 
 export const MUSEUM_ERAS: readonly MuseumEraMeta[] = [
+  { id: 'founding', label: 'ما قبل العشرينات / التأسيس', rangeLabel: 'حتى 1919' },
+  { id: 'twenties', label: 'العشرينات', rangeLabel: '1920 – 1929' },
+  { id: 'thirties', label: 'الثلاثينات', rangeLabel: '1930 – 1939' },
+  { id: 'forties', label: 'الأربعينات', rangeLabel: '1940 – 1949' },
+  { id: 'fifties', label: 'الخمسينات', rangeLabel: '1950 – 1959' },
+  { id: 'sixties', label: 'الستينات', rangeLabel: '1960 – 1969' },
   { id: 'seventies', label: 'السبعينات', rangeLabel: '1970 – 1979' },
   { id: 'eighties', label: 'الثمانينات', rangeLabel: '1980 – 1989' },
   { id: 'nineties', label: 'التسعينات', rangeLabel: '1990 – 1999' },
@@ -32,18 +47,102 @@ export const MUSEUM_ERAS: readonly MuseumEraMeta[] = [
   { id: 'modern', label: 'حديث', rangeLabel: '2016 – اليوم' },
 ] as const;
 
-const ERA_ORDER: Record<MuseumEraId, number> = {
-  seventies: 0,
-  eighties: 1,
-  nineties: 2,
-  twothousands: 3,
-  modern: 4,
+const PRESET_ERA_IDS = new Set<string>(MUSEUM_ERAS.map((e) => e.id));
+
+const ERA_ORDER: Record<MuseumEraPresetId, number> = {
+  founding: 0,
+  twenties: 1,
+  thirties: 2,
+  forties: 3,
+  fifties: 4,
+  sixties: 5,
+  seventies: 6,
+  eighties: 7,
+  nineties: 8,
+  twothousands: 9,
+  modern: 10,
 };
 
+export function isPresetMuseumEra(eraId?: string | null): boolean {
+  const normalized = normalizeMuseumEra(eraId);
+  return Boolean(normalized && PRESET_ERA_IDS.has(normalized));
+}
+
 export function normalizeMuseumEra(raw?: string | null): MuseumEraId | '' {
-  const cleaned = normalizeGalleryCategoryTitle(raw);
+  const rawTrimmed = typeof raw === 'string' ? raw.trim().replace(/\s+/g, ' ') : '';
+  if (!rawTrimmed || rawTrimmed === CUSTOM_ERA_SENTINEL) return '';
+
+  const cleaned = normalizeGalleryCategoryTitle(rawTrimmed);
   if (!cleaned) return '';
 
+  if (
+    cleaned === 'founding' ||
+    cleaned === 'pre-1920s' ||
+    cleaned === 'pre1920s' ||
+    cleaned === 'pre 1920s' ||
+    cleaned === '1900s' ||
+    cleaned === '1910s' ||
+    cleaned === 'التاسيس' ||
+    cleaned === 'فتره التاسيس' ||
+    cleaned === 'حقبه التاسيس' ||
+    cleaned === 'ما قبل العشرينات' ||
+    cleaned === 'قبل العشرينات' ||
+    cleaned === 'ما قبل العشرينات / التاسيس' ||
+    cleaned === 'التاسيس وبدايات النادي' ||
+    cleaned === 'بدايات النادي'
+  ) {
+    return 'founding';
+  }
+  if (
+    cleaned === 'twenties' ||
+    cleaned === '1920s' ||
+    cleaned === '20s' ||
+    cleaned === 'العشرينات' ||
+    cleaned === 'العشرينيات' ||
+    cleaned === 'عشرينات'
+  ) {
+    return 'twenties';
+  }
+  if (
+    cleaned === 'thirties' ||
+    cleaned === '1930s' ||
+    cleaned === '30s' ||
+    cleaned === 'الثلاثينات' ||
+    cleaned === 'الثلاثينيات' ||
+    cleaned === 'ثلاثينات'
+  ) {
+    return 'thirties';
+  }
+  if (
+    cleaned === 'forties' ||
+    cleaned === '1940s' ||
+    cleaned === '40s' ||
+    cleaned === 'الاربعينات' ||
+    cleaned === 'الاربعينيات' ||
+    cleaned === 'اربعينات'
+  ) {
+    return 'forties';
+  }
+  if (
+    cleaned === 'fifties' ||
+    cleaned === '1950s' ||
+    cleaned === '50s' ||
+    cleaned === 'الخمسينات' ||
+    cleaned === 'الخمسينيات' ||
+    cleaned === 'خمسينات'
+  ) {
+    return 'fifties';
+  }
+  if (
+    cleaned === 'sixties' ||
+    cleaned === '1960s' ||
+    cleaned === '60s' ||
+    cleaned === 'الستينات' ||
+    cleaned === 'الستينيات' ||
+    cleaned === 'ستينات'
+  ) {
+    return 'sixties';
+  }
   if (
     cleaned === 'seventies' ||
     cleaned === '1970s' ||
@@ -93,13 +192,38 @@ export function normalizeMuseumEra(raw?: string | null): MuseumEraId | '' {
     return 'modern';
   }
 
-  return '';
+  // Preserve custom eras added from admin
+  return rawTrimmed;
 }
 
 export function getMuseumEraLabel(eraId?: string | null): string {
   const normalized = normalizeMuseumEra(eraId);
   if (!normalized) return '';
-  return MUSEUM_ERAS.find((e) => e.id === normalized)?.label || '';
+  return MUSEUM_ERAS.find((e) => e.id === normalized)?.label || normalized;
+}
+
+export function collectMuseumTimelineEras(
+  exhibits: MuseumExhibit[] = []
+): MuseumEraMeta[] {
+  const timeline: MuseumEraMeta[] = [...MUSEUM_ERAS];
+  const seenKeys = new Set<string>(
+    MUSEUM_ERAS.map((e) => normalizeGalleryCategoryTitle(e.id))
+  );
+
+  for (const exhibit of exhibits) {
+    const eraId = normalizeMuseumEra(exhibit.eraId);
+    if (!eraId || PRESET_ERA_IDS.has(eraId)) continue;
+    const key = normalizeGalleryCategoryTitle(eraId) || eraId;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    timeline.push({
+      id: eraId,
+      label: exhibit.eraLabel || eraId,
+      rangeLabel: '',
+    });
+  }
+
+  return timeline;
 }
 
 export function isMuseumPlaylist(
@@ -245,8 +369,15 @@ export function buildMuseumExhibits(
     const hasEraB = Boolean(b.eraId);
     if (hasEraA && !hasEraB) return -1;
     if (!hasEraA && hasEraB) return 1;
-    if (a.eraId && b.eraId && a.eraId !== b.eraId) {
-      return ERA_ORDER[a.eraId] - ERA_ORDER[b.eraId];
+    if (a.eraId && b.eraId) {
+      const orderA = PRESET_ERA_IDS.has(a.eraId)
+        ? ERA_ORDER[a.eraId as MuseumEraPresetId]
+        : 99;
+      const orderB = PRESET_ERA_IDS.has(b.eraId)
+        ? ERA_ORDER[b.eraId as MuseumEraPresetId]
+        : 99;
+      if (orderA !== orderB) return orderA - orderB;
+      if (a.eraId !== b.eraId) return a.eraLabel.localeCompare(b.eraLabel, 'ar');
     }
     const tsA = toTimestamp(a.dateIso);
     const tsB = toTimestamp(b.dateIso);
@@ -262,10 +393,14 @@ export function filterMuseumExhibits(
   options: { era?: MuseumEraFilter; searchQuery?: string } = {}
 ): MuseumExhibit[] {
   const era = options.era || 'all';
+  const normalizedFilterKey = era === 'all' ? '' : normalizeGalleryCategoryTitle(era) || era;
   const q = String(options.searchQuery || '').trim().toLowerCase();
 
   return exhibits.filter((exhibit) => {
-    if (era !== 'all' && exhibit.eraId !== era) return false;
+    if (era !== 'all') {
+      const exhibitKey = normalizeGalleryCategoryTitle(exhibit.eraId) || exhibit.eraId;
+      if (exhibit.eraId !== era && exhibitKey !== normalizedFilterKey) return false;
+    }
     if (q) {
       const haystack = `${exhibit.title} ${exhibit.season} ${exhibit.eraLabel} ${exhibit.story} ${exhibit.categoryLabel}`.toLowerCase();
       if (!haystack.includes(q)) return false;
