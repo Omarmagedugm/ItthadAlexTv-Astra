@@ -24,6 +24,7 @@ const groups: [string, [string, string, string, AppRole[]][]][] = [
  ['comments','تعليقات البث','مراجعة تعليقات المشاهدة',['matches_editor','user_manager']],
  ]],
  ['الجمهور وخدمات النادي', [
+ ['notifications','إشعارات التطبيق الداخلية','إرسال إشعارات داخلية منفصلة عن OneSignal للجمهور',['user_manager']],
  ['fanzone','منطقة الجماهير','نظرة على تفاعل المشجعين',['user_manager']],
  ['posts','منشورات الجماهير','المراجعة والإشراف',['user_manager']],
  ['fan-comments','تعليقات الجمهور','مراجعة المناقشات',['user_manager']],

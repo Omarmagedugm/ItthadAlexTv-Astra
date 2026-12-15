@@ -688,6 +688,28 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["name", "data"]
+    },
+    "Notification": {
+      "title": "In-App Notification",
+      "description": "Internal in-app notification independent of OneSignal push API",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "target": { "type": "string" },
+        "actionType": { "type": "string", "enum": ["none", "onesignal_subscribe", "link"] },
+        "actionLabel": { "type": "string" },
+        "actionUrl": { "type": "string" },
+        "displayMode": { "type": "string", "enum": ["banner", "inbox"] },
+        "skipIfPushSubscribed": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "createdBy": { "type": "string" },
+        "createdByName": { "type": "string" },
+        "readBy": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["title", "body", "target", "createdAt"]
     }
   },
   "firestore": {
@@ -731,6 +753,7 @@
     "world_events": { "schema": "WorldEvent", "description": "Match viewing gatherings and activities abroad" },
     "world_help_requests": { "schema": "WorldHelpRequest", "description": "Expatriate support and guides directory" },
     "world_applications": { "schema": "WorldGroupApplication", "description": "Applications to found new leagues" },
+    "notifications": { "schema": "Notification", "description": "Internal in-app notifications independent of OneSignal" },
     "audit_logs": { "schema": "AuditLog", "description": "Collection of supervisor audit logs and trash snapshots" }
   }
 }

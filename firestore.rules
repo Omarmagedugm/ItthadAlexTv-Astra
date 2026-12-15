@@ -427,11 +427,32 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
-    // Notifications
+    // In-App Notifications (independent of OneSignal push delivery)
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.body is string && data.body.size() > 0 && data.body.size() <= 2000 &&
+             data.target is string && data.target.size() > 0 && data.target.size() <= 128 &&
+             data.createdAt is string && data.createdAt.size() <= 100 &&
+             (!('actionType' in data) || data.actionType in ['none', 'onesignal_subscribe', 'link']) &&
+             (!('actionLabel' in data) || (data.actionLabel is string && data.actionLabel.size() <= 100)) &&
+             (!('actionUrl' in data) || (data.actionUrl is string && data.actionUrl.size() <= 500)) &&
+             (!('displayMode' in data) || data.displayMode in ['banner', 'inbox']) &&
+             (!('skipIfPushSubscribed' in data) || data.skipIfPushSubscribed is bool) &&
+             (!('active' in data) || data.active is bool) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128)) &&
+             (!('createdByName' in data) || (data.createdByName is string && data.createdByName.size() <= 100)) &&
+             (!('readBy' in data) || data.readBy is list);
+    }
+
     match /notifications/{id} {
-      allow read: if isSignedIn() && (resource.data.target in ['all', request.auth.uid] || isAdmin() || isUserManager());
-      allow write: if isAdmin() || isUserManager();
-      allow update: if isSignedIn() && (incoming().diff(existing()).affectedKeys().hasOnly(['readBy']));
+      allow read: if resource.data.target == 'all' ||
+                     (isSignedIn() && (resource.data.target == request.auth.uid || isAdmin() || isUserManager()));
+      allow create: if (isAdmin() || isUserManager()) && isValidNotification(incoming());
+      allow update: if ((isAdmin() || isUserManager()) && isValidNotification(incoming())) ||
+                       (isSignedIn() && resource.data.target in ['all', request.auth.uid] &&
+                        incoming().diff(existing()).affectedKeys().hasOnly(['readBy']) &&
+                        ownLikeList(existing().get('readBy', []), incoming().readBy));
+      allow delete: if isAdmin() || isUserManager();
     }
 
     // FCM Tokens

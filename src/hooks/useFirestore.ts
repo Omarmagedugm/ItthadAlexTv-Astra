@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { collection, onSnapshot, query, orderBy, doc, limit, updateDoc, where, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, doc, limit, where, getDocs } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
-import { useAppStore } from '../store';
+import { useAppStore, type AppNotification } from '../store';
 import { loadAllCachedCollections, setIdbItem } from '../lib/idbCache';
+import { mergeNotifications } from '../lib/inAppNotifications';
 
 export function useFirestoreSync() {
   const isInitialFetchDoneRef = useRef(false);
+  const broadcastNotificationsRef = useRef<AppNotification[]>([]);
+  const userNotificationsRef = useRef<AppNotification[]>([]);
   const [startupReady, setStartupReady] = useState(() => {
     try {
       return typeof window === 'undefined' || localStorage.getItem('ittihad-disable-preloader') !== '0';
@@ -83,6 +86,10 @@ export function useFirestoreSync() {
       }
       if (cached.customPages && Array.isArray(cached.customPages) && cached.customPages.length > 0) {
         getStore().setCustomPages(cached.customPages);
+      }
+      if (cached.notifications && Array.isArray(cached.notifications) && cached.notifications.length > 0) {
+        broadcastNotificationsRef.current = cached.notifications;
+        getStore().setNotifications(mergeNotifications(cached.notifications, userNotificationsRef.current));
       }
 
       // If we restored previously cached real data, unlock UI immediately!
@@ -426,6 +433,21 @@ export function useFirestoreSync() {
       'fan_posts'
     );
 
+    // 13. Internal In-App Broadcast Notifications (Real-time sync, independent of OneSignal)
+    subscribeSnapshot(
+      query(collection(db, 'notifications'), where('target', '==', 'all'), limit(50)),
+      (snap) => {
+        if (snap.empty && snap.metadata.fromCache && broadcastNotificationsRef.current.length > 0) {
+          return;
+        }
+        const items = snap.docs.map((d: any) => ({ id: d.id, ...(d.data() as any) })) as AppNotification[];
+        broadcastNotificationsRef.current = items;
+        getStore().setNotifications(mergeNotifications(items, userNotificationsRef.current));
+        setIdbItem('notifications', items);
+      },
+      'notifications'
+    );
+
     // ==========================================
     // TIER 2: SECONDARY HOME WIDGETS (Deferred by 1.5s)
     // ==========================================
@@ -520,6 +542,8 @@ export function useFirestoreSync() {
       userUnsubs = [];
 
       if (!currentUser) {
+        userNotificationsRef.current = [];
+        getStore().setNotifications(mergeNotifications(broadcastNotificationsRef.current));
         getStore().setOrders([]);
         return;
       }
@@ -577,6 +601,31 @@ export function useFirestoreSync() {
         userUnsubs.push(unsubOrders);
       } catch (err) {
         handleFirestoreError(err, OperationType.LIST, 'orders');
+      }
+
+      // Personal In-App Notifications listener (e.g. business approvals, direct messages)
+      try {
+        const userNotificationsQuery = query(
+          collection(db, 'notifications'),
+          where('target', '==', currentUser.uid),
+          limit(30)
+        );
+        const unsubUserNotifications = onSnapshot(
+          userNotificationsQuery,
+          (s) => {
+            const items = s.docs.map((d) => ({ id: d.id, ...(d.data() as any) })) as AppNotification[];
+            userNotificationsRef.current = items;
+            getStore().setNotifications(mergeNotifications(broadcastNotificationsRef.current, items));
+          },
+          (err) => {
+            if (err?.code !== 'permission-denied') {
+              handleFirestoreError(err, OperationType.LIST, 'notifications');
+            }
+          }
+        );
+        userUnsubs.push(unsubUserNotifications);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, 'notifications');
       }
     });
 

@@ -776,6 +776,26 @@ export interface UserProfile {
   };
 }
 
+export type InAppNotificationActionType = 'none' | 'onesignal_subscribe' | 'link';
+export type InAppNotificationDisplayMode = 'banner' | 'inbox';
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  target: 'all' | string;
+  actionType?: InAppNotificationActionType;
+  actionLabel?: string;
+  actionUrl?: string;
+  displayMode?: InAppNotificationDisplayMode;
+  skipIfPushSubscribed?: boolean;
+  active?: boolean;
+  createdAt: string;
+  createdBy?: string;
+  createdByName?: string;
+  readBy?: string[];
+}
+
 interface AppState {
   news: NewsItem[];
   media: MediaItem[];
@@ -885,6 +905,7 @@ interface AppState {
   activePlaylist: Song[];
   undoStack: { collection: string; action: 'add' | 'delete' | 'update'; data: any }[];
   auditLogs: AuditLogItem[];
+  notifications: AppNotification[];
   setNews: (news: NewsItem[]) => void;
   addNews: (item: NewsItem) => void;
   deleteNews: (id: string) => void;
@@ -962,6 +983,9 @@ interface AppState {
   setDataLoaded: (loaded: boolean) => void;
   setActivePlaylist: (songs: Song[]) => void;
   setAuditLogs: (logs: AuditLogItem[]) => void;
+  setNotifications: (notifications: AppNotification[]) => void;
+  upsertNotification: (notification: AppNotification) => void;
+  removeNotification: (id: string) => void;
   pushToUndoStack: (op: { collection: string; action: 'add' | 'delete' | 'update'; data: any }) => void;
   popFromUndoStack: () => { collection: string; action: 'add' | 'delete' | 'update'; data: any } | undefined;
 }
@@ -1187,6 +1211,7 @@ export const useAppStore = create<AppState>()(
       activePlaylist: [],
       undoStack: [],
       auditLogs: [],
+      notifications: [],
       setNews: (news) => {
         const seen = new Set<string>();
         const getTs = (n: NewsItem) => {
@@ -1343,6 +1368,13 @@ export const useAppStore = create<AppState>()(
       setDataLoaded: (dataLoaded) => set({ dataLoaded }),
       setActivePlaylist: (activePlaylist) => set({ activePlaylist }),
       setAuditLogs: (auditLogs) => set({ auditLogs }),
+      setNotifications: (notifications) => set({ notifications }),
+      upsertNotification: (notification) => set((state) => ({
+        notifications: [notification, ...state.notifications.filter((n) => n.id !== notification.id)],
+      })),
+      removeNotification: (id) => set((state) => ({
+        notifications: state.notifications.filter((n) => n.id !== id),
+      })),
       pushToUndoStack: (op) => set((state) => ({ 
         undoStack: [op, ...state.undoStack].slice(0, 20) // Keep last 20 operations
       })),

@@ -84,6 +84,7 @@ function safeOptionalLazy<T extends React.ComponentType<any>>(
 // Non-critical interactive components (degrade silently if unavailable offline)
 const MusicPlayer = safeOptionalLazy(() => import('./components/MusicPlayer'));
 const PWAInstallPrompt = safeOptionalLazy(() => import('./components/PWAInstallPrompt'));
+const InAppNotificationCenter = safeOptionalLazy(() => import('./components/InAppNotificationCenter'));
 const GoalCelebration = safeOptionalLazy(() => import('./components/GoalCelebration'));
 const WinCelebration = safeOptionalLazy(() => import('./components/WinCelebration'));
 
@@ -295,6 +296,7 @@ function MainContentWrapper({ children, showGoal, showWin, activeMatch, scoredTe
         <Suspense fallback={null}>
           <MusicPlayer />
           <PWAInstallPrompt />
+          <InAppNotificationCenter />
         </Suspense>
       </SilentErrorBoundary>
 

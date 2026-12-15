@@ -55,7 +55,8 @@ export const COLLECTION_LABELS: Record<string, string> = {
   'world_help_requests': 'طلبات مساعدة المغتربين',
   'custom_pages': 'الصفحات المخصصة',
   'jerseys': 'قمصان النادي',
-  'ads': 'الإعلانات والبنرات'
+  'ads': 'الإعلانات والبنرات',
+  'notifications': 'إشعارات التطبيق الداخلية'
 };
 
 export const getCollectionLabel = (coll: string): string => {
