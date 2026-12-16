@@ -52,7 +52,7 @@ const vercelOptimized = (url: string, width?: number): string => {
   const size =
     VERCEL_IMAGE_SIZES.find((s) => s >= target) ??
     VERCEL_IMAGE_SIZES[VERCEL_IMAGE_SIZES.length - 1];
-  return `/_vercel/image?url=${encodeURIComponent(url)}&w=${size}&q=75`;
+  return `/_vercel/image?url=${encodeURIComponent(url)}&w=${size}&q=65`;
 };
 
 const isOptimizableRaster = (url: string): boolean =>
@@ -140,8 +140,8 @@ export const getOptimizedImage = (url: string | undefined | null, width?: number
       // Fast WebP/AVIF auto-format + responsive width for non-logo
       // images. Cap at 1080 when the caller gave no width so a
       // full-size original is never downloaded for a card/thumbnail.
-      const transforms = ['f_auto', 'q_auto:good', 'dpr_auto'];
-      transforms.push(`w_${width && width > 0 ? width : 1080}`, 'c_limit');
+      const transforms = ['f_auto', 'q_auto:eco', 'dpr_auto'];
+      transforms.push(`w_${width && width > 0 ? width : 828}`, 'c_limit');
       return `${parts[0]}/upload/${transforms.join(',')}/${cleanPath}`;
     }
   }
