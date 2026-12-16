@@ -18,7 +18,7 @@ const newsDate = (date: string) => {
 export default function HomeNewsSlider() {
  const news = useAppStore(s => s.news);
  const dataLoaded = useAppStore(s => s.dataLoaded);
- const slides = [...news].sort((a, b) => newsTimestamp(b) - newsTimestamp(a)).slice(0, 8);
+ const slides = [...news].sort((a, b) => newsTimestamp(b) - newsTimestamp(a)).slice(0, 6);
  const [selected,setSelected]=useState(0);
  const [paused,setPaused]=useState(false);
  const [interacting,setInteracting]=useState(false);
@@ -39,7 +39,7 @@ export default function HomeNewsSlider() {
  };
  const move=(step:number)=>{setPaused(true);select(index+step);};
  useEffect(()=>{const query=window.matchMedia('(prefers-reduced-motion: reduce)');const update=()=>setReducedMotion(query.matches);update();query.addEventListener('change',update);return()=>query.removeEventListener('change',update);},[]);
- useEffect(()=>{if(paused||interacting||reducedMotion||slides.length<2)return;const timer=window.setInterval(()=>{if(!document.hidden)select(active.current+1);},6000);return()=>window.clearInterval(timer);},[paused,interacting,reducedMotion,slides.length]);
+ useEffect(()=>{if(paused||interacting||reducedMotion||slides.length<2)return;const timer=window.setInterval(()=>{if(!document.hidden)select(active.current+1);},9000);return()=>window.clearInterval(timer);},[paused,interacting,reducedMotion,slides.length]);
  useEffect(()=>{active.current=0;setSelected(0);if(viewport.current)viewport.current.scrollLeft=0;},[newestId,slides.length]);
  const heroWidth=typeof window!=='undefined'&&window.innerWidth<640?480:900;
  const scrollRaf=useRef(0);
