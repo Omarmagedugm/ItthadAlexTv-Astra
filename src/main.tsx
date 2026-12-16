@@ -77,7 +77,19 @@ const registerAppServiceWorker = () => {
   }
 };
 
-registerAppServiceWorker();
+// Defer SW registration past first paint so precache downloads do not compete
+// with initial rendering on mobile; it still registers on load/idle.
+if (import.meta.env.DEV || document.readyState === 'complete') {
+  registerAppServiceWorker();
+} else {
+  window.addEventListener('load', () => {
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(() => registerAppServiceWorker(), { timeout: 3000 });
+    } else {
+      setTimeout(registerAppServiceWorker, 1000);
+    }
+  }, { once: true });
+}
 
 try {
   console.log('Application initialization started');

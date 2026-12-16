@@ -48,6 +48,7 @@ export default defineConfig(async (): Promise<UserConfig> => {
           '**/vendor-hls*',
           '**/vendor-dash*',
           '**/vendor-onesignal*',
+          '**/vendor-firebase-storage*',
           '**/vendor-confetti*',
           '**/vendor-html2canvas*',
           '**/vendor-zip*',
@@ -100,6 +101,9 @@ export default defineConfig(async (): Promise<UserConfig> => {
           manualChunks(id) {
             if (id.includes('node_modules')) {
               if (id.includes('firebase')) {
+                if (id.includes('@firebase/storage') || id.includes('firebase/storage')) return 'vendor-firebase-storage';
+                if (id.includes('@firebase/auth') || id.includes('firebase/auth')) return 'vendor-firebase-auth';
+                if (id.includes('@firebase/firestore') || id.includes('firebase/firestore')) return 'vendor-firebase-firestore';
                 return 'vendor-firebase';
               }
               if (id.includes('framer-motion') || id.includes('motion')) {

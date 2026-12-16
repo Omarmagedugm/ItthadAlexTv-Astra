@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { collection, getDocs, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, storage, auth } from '../../lib/firebase';
+import { db, auth, getStorageInstance } from '../../lib/firebase';
 import toast from 'react-hot-toast';
 
 interface MigrationRef {
@@ -165,7 +165,7 @@ export const CloudinaryMigrationManager: React.FC = () => {
           const blob = await blobRes.blob();
 
           // B. Upload directly to Firebase Storage via client SDK
-          const fileRef = ref(storage, memberUploadPath(auth.currentUser?.uid, 'images', filename));
+          const fileRef = ref(await getStorageInstance(), memberUploadPath(auth.currentUser?.uid, 'images', filename));
           const uploadSnapshot = await uploadBytes(fileRef, blob, {
             contentType: meta.contentType || blob.type || 'image/jpeg'
           });
@@ -448,7 +448,7 @@ export const CloudinaryMigrationManager: React.FC = () => {
           try {
             // Attempt Upload to Firebase Storage
             addLog(`[${i + 1}/${targetItems.length}] جاري الرفع إلى Firebase Storage...`);
-            const fileRef = ref(storage, storagePath);
+            const fileRef = ref(await getStorageInstance(), storagePath);
             await uploadBytes(fileRef, blob, {
               contentType: blob.type || 'image/jpeg',
               cacheControl: 'public, max-age=31536000'
