@@ -211,43 +211,6 @@ export function useFirestoreSync() {
       }
     }, 'appSettings/sections', OperationType.GET);
 
-    // 4. Live Stream Channels
-    subscribeSnapshot(doc(db, 'settings', 'liveStream'), (snap) => {
-      if (snap.exists()) getStore().updateLiveStreams({ football: snap.data() as any });
-    }, 'settings/liveStream', OperationType.GET);
-
-    subscribeSnapshot(doc(db, 'settings', 'liveStream_football'), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
-        const current = getStore().liveStreams?.football as any;
-        if (!current?.updatedAt || !data?.updatedAt || data.updatedAt >= current.updatedAt) {
-          getStore().updateLiveStreams({ football: data as any });
-        }
-      }
-    }, 'settings/liveStream_football', OperationType.GET);
-
-    subscribeSnapshot(doc(db, 'settings', 'liveStream_basketball'), (snap) => {
-      if (snap.exists()) getStore().updateLiveStreams({ basketball: snap.data() as any });
-    }, 'settings/liveStream_basketball', OperationType.GET);
-
-    subscribeSnapshot(doc(db, 'settings', 'liveStream_programs'), (snap) => {
-      if (snap.exists()) getStore().updateLiveStreams({ programs: snap.data() as any });
-    }, 'settings/liveStream_programs', OperationType.GET);
-
-    subscribeSnapshot(doc(db, 'settings', 'liveStream_custom'), (snap) => {
-      if (snap.exists()) getStore().updateLiveStreams({ custom: snap.data() as any });
-    }, 'settings/liveStream_custom', OperationType.GET);
-
-    subscribeSnapshot(doc(db, 'settings', 'liveStream_customTabs'), (snap) => {
-      if (snap.exists()) {
-        const data = snap.data() as any;
-        const tabs = Array.isArray(data?.tabs) ? data.tabs : [];
-        getStore().updateLiveStreams({ customTabs: tabs });
-      } else if (!snap.metadata.fromCache) {
-        getStore().updateLiveStreams({ customTabs: [] });
-      }
-    }, 'settings/liveStream_customTabs', OperationType.GET);
-
     // 5. Matches (Fetch up to 50 real matches)
     subscribeSnapshot(
       query(collection(db, 'matches'), orderBy('date', 'desc'), limit(50)), 
@@ -301,6 +264,49 @@ export function useFirestoreSync() {
       },
       'ads'
     );
+
+    // Secondary subscriptions (live-stream docs, media/library, fan posts,
+    // notifications) start after the core home data so their Firestore
+    // payloads do not compete with first paint / TBT on mobile. Cached
+    // IndexedDB data already fills these sections for returning visitors.
+    const startSecondarySubscriptions = () => {
+      if (!isMounted) return;
+    // 4. Live Stream Channels
+    subscribeSnapshot(doc(db, 'settings', 'liveStream'), (snap) => {
+      if (snap.exists()) getStore().updateLiveStreams({ football: snap.data() as any });
+    }, 'settings/liveStream', OperationType.GET);
+
+    subscribeSnapshot(doc(db, 'settings', 'liveStream_football'), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        const current = getStore().liveStreams?.football as any;
+        if (!current?.updatedAt || !data?.updatedAt || data.updatedAt >= current.updatedAt) {
+          getStore().updateLiveStreams({ football: data as any });
+        }
+      }
+    }, 'settings/liveStream_football', OperationType.GET);
+
+    subscribeSnapshot(doc(db, 'settings', 'liveStream_basketball'), (snap) => {
+      if (snap.exists()) getStore().updateLiveStreams({ basketball: snap.data() as any });
+    }, 'settings/liveStream_basketball', OperationType.GET);
+
+    subscribeSnapshot(doc(db, 'settings', 'liveStream_programs'), (snap) => {
+      if (snap.exists()) getStore().updateLiveStreams({ programs: snap.data() as any });
+    }, 'settings/liveStream_programs', OperationType.GET);
+
+    subscribeSnapshot(doc(db, 'settings', 'liveStream_custom'), (snap) => {
+      if (snap.exists()) getStore().updateLiveStreams({ custom: snap.data() as any });
+    }, 'settings/liveStream_custom', OperationType.GET);
+
+    subscribeSnapshot(doc(db, 'settings', 'liveStream_customTabs'), (snap) => {
+      if (snap.exists()) {
+        const data = snap.data() as any;
+        const tabs = Array.isArray(data?.tabs) ? data.tabs : [];
+        getStore().updateLiveStreams({ customTabs: tabs });
+      } else if (!snap.metadata.fromCache) {
+        getStore().updateLiveStreams({ customTabs: [] });
+      }
+    }, 'settings/liveStream_customTabs', OperationType.GET);
 
     // 8. Media items (Real-time sync for gallery photos & videos)
     subscribeSnapshot(
@@ -448,6 +454,15 @@ export function useFirestoreSync() {
       'notifications'
     );
 
+    };
+    const secondaryTimer = setTimeout(() => {
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(startSecondarySubscriptions, { timeout: 3000 });
+      } else {
+        startSecondarySubscriptions();
+      }
+    }, 2000);
+
     // ==========================================
     // TIER 2: SECONDARY HOME WIDGETS (Deferred by 1.5s)
     // ==========================================
@@ -468,7 +483,7 @@ export function useFirestoreSync() {
     }, 1500);
 
     // ==========================================
-    // TIER 3: BACKGROUND EXTENDED SECTIONS (Deferred by 3s)
+    // TIER 3: BACKGROUND EXTENDED SECTIONS (Deferred by 6s)
     // ==========================================
     const tier3Timer = setTimeout(async () => {
       if (!isMounted || isInitialFetchDoneRef.current) return;
@@ -511,11 +526,12 @@ export function useFirestoreSync() {
           fetchCol('custom_pages', (d) => getStore().setCustomPages(d), 'customPages', query(collection(db, 'custom_pages'), limit(50))),
         ]);
       } catch (e) {}
-    }, 3000);
+    }, 6000);
 
     return () => {
       isMounted = false;
       clearTimeout(safetyTimer);
+      clearTimeout(secondaryTimer);
       clearTimeout(tier2Timer);
       clearTimeout(tier3Timer);
       unsubs.forEach(unsub => {

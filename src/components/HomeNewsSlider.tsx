@@ -17,6 +17,7 @@ const newsDate = (date: string) => {
 };
 export default function HomeNewsSlider() {
  const news = useAppStore(s => s.news);
+ const dataLoaded = useAppStore(s => s.dataLoaded);
  const slides = [...news].sort((a, b) => newsTimestamp(b) - newsTimestamp(a)).slice(0, 8);
  const [selected,setSelected]=useState(0);
  const [paused,setPaused]=useState(false);
@@ -42,7 +43,7 @@ export default function HomeNewsSlider() {
  useEffect(()=>{active.current=0;setSelected(0);if(viewport.current)viewport.current.scrollLeft=0;},[newestId,slides.length]);
  const heroWidth=typeof window!=='undefined'&&window.innerWidth<640?480:900;
  const scrollRaf=useRef(0);
- if(!slides.length)return null;
+ if(!slides.length)return dataLoaded?null:<div className="home-news-slider home-news-slider-placeholder" aria-hidden="true"/>;
  return <div className="home-news-slider home-news-carousel" role="region" aria-roledescription="كاروسيل" aria-label="أبرز أخبار الاتحاد" dir="rtl"
   onMouseEnter={()=>setInteracting(true)} onMouseLeave={()=>setInteracting(false)}
   onFocusCapture={()=>setInteracting(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))setInteracting(false);}}

@@ -8,8 +8,6 @@ import { updateDoc, serverTimestamp, increment, arrayUnion, arrayRemove, onSnaps
 import { useAppStore, HomeSection, MediaItem, isStreamHidden, hasAnyActiveLiveStream, MATCH_TIME_TBD_LABEL, isMatchTimeTbd, getMatchSortTimestamp } from "../store";
 import { auth, db, handleFirestoreError, OperationType } from "../lib/firebase";
 import toast from "react-hot-toast";
-import { formatDistanceToNow, format } from "date-fns";
-import { ar } from "date-fns/locale";
 import { motion, AnimatePresence } from "motion/react";
 import { useState, useEffect, useMemo, useRef, lazy, Suspense, useCallback } from "react";
 import {
@@ -117,7 +115,15 @@ function formatNewsRelativeDate(value?: string): string {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
   try {
-    return formatDistanceToNow(d, { locale: ar, addSuffix: true });
+    const diffSec = Math.round((d.getTime() - Date.now()) / 1000);
+    const abs = Math.abs(diffSec);
+    const rtf = new Intl.RelativeTimeFormat("ar-EG", { numeric: "auto" });
+    if (abs < 60) return rtf.format(diffSec, "second");
+    if (abs < 3600) return rtf.format(Math.round(diffSec / 60), "minute");
+    if (abs < 86400) return rtf.format(Math.round(diffSec / 3600), "hour");
+    if (abs < 2592000) return rtf.format(Math.round(diffSec / 86400), "day");
+    if (abs < 31536000) return rtf.format(Math.round(diffSec / 2592000), "month");
+    return rtf.format(Math.round(diffSec / 31536000), "year");
   } catch {
     return "";
   }
@@ -1234,11 +1240,11 @@ export default function Home() {
                                 <div className="w-fit max-w-full mx-auto text-center font-light text-white/90 bg-black/40 px-3 py-1.5 sm:py-2 rounded-xl sm:rounded-lg border border-white/10 leading-tight overflow-hidden">
                                   {!isMatchTimeTbd(heroMatch) ? (
                                     <div className="flex flex-col items-center justify-center gap-0.5 max-w-full text-[11px] sm:text-xs">
-                                      <span className="text-slate-200 whitespace-nowrap max-w-full">{format(new Date(heroMatch.date), "d MMMM yyyy", { locale: ar })}</span>
+                                      <span className="text-slate-200 whitespace-nowrap max-w-full">{new Date(heroMatch.date).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" })}</span>
                                       <div className="flex items-center gap-1.5 whitespace-nowrap max-w-full">
-                                        <span className="text-amber-400 font-light">{format(new Date(heroMatch.date), "h:mm a", { locale: ar })}</span>
+                                        <span className="text-amber-400 font-light">{new Date(heroMatch.date).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })}</span>
                                         <span className="text-white/60">-</span>
-                                        <span className="text-white/90">{format(new Date(heroMatch.date), "EEEE", { locale: ar })}</span>
+                                        <span className="text-white/90">{new Date(heroMatch.date).toLocaleDateString("ar-EG", { weekday: "long" })}</span>
                                       </div>
                                     </div>
                                   ) : (
@@ -2309,7 +2315,7 @@ export default function Home() {
                           calendar_today
                         </span>
                         <span>
-                          {format(new Date(), "EEEE d MMMM", { locale: ar })}
+                          {new Date().toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}
                         </span>
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
@@ -2317,7 +2323,7 @@ export default function Home() {
                           schedule
                         </span>
                         <span className="font-bold tracking-wider">
-                          {format(new Date(), "h:mm a", { locale: ar })}
+                          {new Date().toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })}
                         </span>
                       </div>
                     </div>
