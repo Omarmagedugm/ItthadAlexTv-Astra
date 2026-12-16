@@ -10,7 +10,6 @@ import { useAppStore } from './store';
 import { useFirestoreSync } from './hooks/useFirestore';
 import { auth, db } from './lib/firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { preloadImages } from './lib/imageCache';
 
 import Home from './pages/Home';
 import MaintenanceScreen from './components/MaintenanceScreen';
@@ -269,6 +268,16 @@ class GlobalErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBound
 }
 
 function MainContentWrapper({ children, showGoal, showWin, activeMatch, scoredTeam, handleGoalComplete, setShowWin }: any) {
+  // Mount non-critical widgets after idle so their chunks do not block first paint/INP.
+  const [widgetsReady, setWidgetsReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(() => setWidgetsReady(true), { timeout: 4000 });
+      } else setWidgetsReady(true);
+    }, 3500);
+    return () => clearTimeout(t);
+  }, []);
   const location = useLocation();
   const profile = useAppStore(state => state.profile);
   const appSettings = useAppStore(state => state.appSettings);
@@ -292,13 +301,15 @@ function MainContentWrapper({ children, showGoal, showWin, activeMatch, scoredTe
       <PageFrame><Suspense fallback={<PageLoader />}>{children}</Suspense></PageFrame>
 
       {/* Non-blocking background and utility widgets */}
-      <SilentErrorBoundary>
-        <Suspense fallback={null}>
-          <MusicPlayer />
-          <PWAInstallPrompt />
-          <InAppNotificationCenter />
-        </Suspense>
-      </SilentErrorBoundary>
+      {widgetsReady && (
+        <SilentErrorBoundary>
+          <Suspense fallback={null}>
+            <MusicPlayer />
+            <PWAInstallPrompt />
+            <InAppNotificationCenter />
+          </Suspense>
+        </SilentErrorBoundary>
+      )}
 
       {/* Celebrations loaded only when triggered */}
       {showWin && (
@@ -365,11 +376,8 @@ function AppContent() {
   useEffect(() => {
     const startOnlineServices = async () => {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-      preloadImages([
-        '/icon.png',
-        'https://res.cloudinary.com/dqj6gzwfg/image/upload/v1777841244/admin_logo/fpjoepth9okjaedlcj97.png',
-        'https://res.cloudinary.com/dqj6gzwfg/image/upload/v1786266811/admin_logo/nuzc32cczrp3mczzwbj4.png'
-      ]);
+      // Logos/icon are already referenced by the header/manifest; preloading
+      // them again only competes with content images on mobile.
       try {
         const { initOneSignal, requestNotificationPermission } = await import('./lib/onesignal');
         await initOneSignal();

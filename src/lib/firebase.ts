@@ -2,7 +2,6 @@ import { memberUploadPath } from './uploadPath';
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { initializeFirestore, doc, getDoc, getDocFromServer, setDoc, serverTimestamp, persistentLocalCache, persistentMultipleTabManager, setLogLevel } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import firebaseConfigJson from '../../firebase-applet-config.json';
 import { compressImageIfNeeded, saveImageToFirestore } from './firestoreImageStorage';
 import { autoCompressImageForUpload, isLogoAsset } from './imageCompressor';
@@ -122,7 +121,16 @@ export const db = initializeFirestore(app, {
 }, firebaseConfig.firestoreDatabaseId || '(default)');
 
 export const auth = getAuth(app);
-export const storage = getStorage(app);
+// Firebase Storage is loaded on demand (uploads/admin only) so its SDK does
+// not ship in the initial bundle for regular visitors.
+let storageInstance: any = null;
+export async function getStorageInstance() {
+  if (!storageInstance) {
+    const { getStorage } = await import('firebase/storage');
+    storageInstance = getStorage(app);
+  }
+  return storageInstance;
+}
 
 // Silent connection status check without blocking or premature timeout triggers
 async function testConnection() {
@@ -184,6 +192,10 @@ export const uploadImage = async (file: File | Blob, folder: string, customName?
 
   // 1. Primary: Direct Firebase Storage Upload (Stores URL + metadata in Firestore only)
   try {
+    const [{ ref, uploadBytes, getDownloadURL }, storage] = await Promise.all([
+      import('firebase/storage'),
+      getStorageInstance(),
+    ]);
     const storageRef = ref(storage, storagePath);
     const snapshot = await uploadBytes(storageRef, fileToUpload, { 
       contentType,
