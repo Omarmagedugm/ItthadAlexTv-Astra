@@ -2390,7 +2390,7 @@ export default function Home() {
           return (
             <div
               key={section.id}
-              className={`ds-home-section ds-home-section--${section.type} ${index > 1 ? "cv-auto" : ""}`}
+              className={`ds-home-section ds-home-section--${section.type} ${index > 3 ? "cv-auto" : ""}`}
               style={{ marginBottom: `${section.spacing ?? 24}px` }}
             >
               {content}

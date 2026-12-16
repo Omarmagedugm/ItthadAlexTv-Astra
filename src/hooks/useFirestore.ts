@@ -461,10 +461,10 @@ export function useFirestoreSync() {
       } else {
         startSecondarySubscriptions();
       }
-    }, 4000);
+    }, 2000);
 
     // ==========================================
-    // TIER 2: SECONDARY HOME WIDGETS (Deferred past first paint)
+    // TIER 2: SECONDARY HOME WIDGETS (Deferred by 1.5s)
     // ==========================================
     const tier2Timer = setTimeout(() => {
       if (!isMounted) return;
@@ -480,7 +480,7 @@ export function useFirestoreSync() {
         (s) => getStore().setPredictions(s.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as any), 
         'predictions'
       );
-    }, 4500);
+    }, 1500);
 
     // ==========================================
     // TIER 3: BACKGROUND EXTENDED SECTIONS (Deferred by 6s)
