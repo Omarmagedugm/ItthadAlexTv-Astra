@@ -10,7 +10,7 @@
 @font-face{font-family:"Alexandria Fallback";src:local("Segoe UI"),local("Roboto"),local("Arial");size-adjust:104%;ascent-override:92%;descent-override:24%;line-gap-override:0%;}
 @variant dark (&:where(.dark, .dark *));
 @layer base {
- html {scrollbar-gutter:stable;scroll-behavior:smooth;background:var(--ds-bg);} body {margin:0;font-family:var(--font-sans);background:var(--ds-bg);color:var(--ds-text);-webkit-font-smoothing:antialiased;} * {box-sizing:border-box;} button,a,input,textarea,select {-webkit-tap-highlight-color:transparent;} button {cursor:pointer;} button:disabled {cursor:wait;opacity:.6;}
+ html {scroll-behavior:smooth;background:var(--ds-bg);} body {margin:0;font-family:var(--font-sans);background:var(--ds-bg);color:var(--ds-text);-webkit-font-smoothing:antialiased;} * {box-sizing:border-box;} button,a,input,textarea,select {-webkit-tap-highlight-color:transparent;} button {cursor:pointer;} button:disabled {cursor:wait;opacity:.6;}
 }
 @media (display-mode:standalone){.standalone\:hidden{display:none!important;}}
 .no-scrollbar{scrollbar-width:none}.no-scrollbar::-webkit-scrollbar{display:none}::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#718a7d66;border-radius:5px}
@@ -257,13 +257,3 @@ html.dark .bottom-nav-inverse{background:#f7faf8!important;color:#14201a!importa
 
 .home-news-slider-placeholder{min-height:448px;background:#072418}
 @media(max-width:767px){.home-news-slider-placeholder{min-height:392px}}
-
-/* Round 3 mobile performance: reserve space, skip offscreen work, and
-   remove continuous paint-heavy effects during the first mobile load.
-   Logos and content are unchanged. */
-.ds-home-section{contain:layout paint}
-@media(max-width:767px){
- .animate-float,.animate-bounce-slow,.animate-shimmer,.animate-pulse,.animate-ping{animation:none!important}
- .home-news-carousel .home-news-category,.bottom-nav-inverse{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
- .club-cover-image{transition:none}
-}

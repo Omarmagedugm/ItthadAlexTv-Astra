@@ -136,7 +136,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     <div className={`relative overflow-hidden ${className} flex items-center justify-center shrink-0`}>
       {/* Lightweight placeholder during initial download (skipped for high-priority LCP images) */}
       {!isLoaded && !isPriorityImage && (
-        <div className="absolute inset-0 flex items-center justify-center bg-slate-100/40 dark:bg-surface-dark/40 z-0 pointer-events-none">
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-100/40 dark:bg-surface-dark/40 z-0 animate-pulse pointer-events-none">
           {showIconPlaceholder ? (
             <span className="material-symbols-outlined text-emerald-500/40 text-[1.3em] select-none">
               sports_soccer
@@ -159,7 +159,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         fetchPriority={fetchPriority}
         onLoad={handleLoad}
         onError={handleError}
-        className={`relative z-10 w-full h-full ${fitClass} ${isLoaded || isPriorityImage ? 'opacity-100' : 'opacity-90'}`}
+        className={`relative z-10 w-full h-full ${fitClass} transition-opacity duration-150 ${isLoaded || isPriorityImage ? 'opacity-100' : 'opacity-90'}`}
         referrerPolicy="no-referrer"
       />
     </div>
