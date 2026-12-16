@@ -77,11 +77,20 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   showIconPlaceholder = true,
   ...props 
 }) => {
-  const [hasError, setHasError] = useState(false);
+  // 0 = optimized URL, 1 = original URL (if optimization failed),
+  // 2 = fallback. This keeps image optimization from ever breaking
+  // an image that would have loaded at full size.
+  const [errorStage, setErrorStage] = useState(0);
   const effectiveSrc = teamName ? getTeamLogoWithFallback(teamName, src as string) : (src || fallback || ITTIHAD_DEFAULT_LOGO);
   const fallbackSrc = fallback || (teamName ? getTeamLogoWithFallback(teamName) : ITTIHAD_DEFAULT_LOGO);
   const treatAsLogo = Boolean(isLogo || teamName || isLogoUrl(effectiveSrc));
-  const optimizedSrc = getOptimizedImage(hasError ? fallbackSrc : effectiveSrc, treatAsLogo ? undefined : width);
+  const optimizedCandidate = getOptimizedImage(effectiveSrc, treatAsLogo ? undefined : width);
+  const optimizedSrc =
+    errorStage === 0
+      ? optimizedCandidate
+      : errorStage === 1
+        ? effectiveSrc
+        : getOptimizedImage(fallbackSrc, undefined);
   const isPriorityImage = loading === 'eager' || fetchPriority === 'high';
 
   // Check if image was already cached/loaded in memory to prevent layout shift or loading flicker
@@ -90,7 +99,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
 
   // Only reset error if the actual prop sources change, preventing render loops
   useEffect(() => {
-    setHasError(false);
+    setErrorStage(0);
   }, [src, teamName, fallback]);
 
   useEffect(() => {
@@ -111,9 +120,12 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   };
 
   const handleError = () => {
-    if (!hasError) {
-      setHasError(true);
-    }
+    setErrorStage((stage) => {
+      // Skip the original-URL stage when it is the same URL that
+      // just failed (e.g. logos, which are never optimized).
+      if (stage === 0 && optimizedCandidate !== effectiveSrc) return 1;
+      return 2;
+    });
     setIsLoaded(true);
   };
 

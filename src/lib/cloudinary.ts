@@ -27,26 +27,75 @@ const WEBP_MIGRATED_OVERRIDES: Record<string, string> = {
   '/storage/migrated/157_ixumezhpiucj4rztruzn.heic': '/storage/migrated/157_ixumezhpiucj4rztruzn.webp',
 };
 
+// Pre-compressed WebP siblings that already ship in public/ for the ad
+// banners (301 KB -> 19.5 KB and 220 KB -> 19 KB). These are banners,
+// not logos; /icon.png and every logo stay exactly as they are.
+const LOCAL_WEBP_OVERRIDES: Record<string, string> = {
+  '/nada_ad.png': '/nada_ad.png.webp',
+  '/ads/ittihad-channel.png': '/ads/ittihad-channel.png.webp',
+};
+
+// Widths must match "images.sizes" in vercel.json, otherwise Vercel
+// rejects the optimization request.
+const VERCEL_IMAGE_SIZES = [320, 480, 640, 828, 1080, 1200];
+
+/**
+ * Route a non-logo image through Vercel Image Optimization so it is
+ * resized to its display width and re-encoded as WebP on the CDN.
+ * Production only: the /_vercel/image endpoint does not exist in local
+ * dev. Logos never reach this helper. SafeImage falls back to the
+ * original URL if optimization ever fails, so this cannot break images.
+ */
+const vercelOptimized = (url: string, width?: number): string => {
+  if (!import.meta.env.PROD) return url;
+  const target = width && width > 0 ? width : 828;
+  const size =
+    VERCEL_IMAGE_SIZES.find((s) => s >= target) ??
+    VERCEL_IMAGE_SIZES[VERCEL_IMAGE_SIZES.length - 1];
+  return `/_vercel/image?url=${encodeURIComponent(url)}&w=${size}&q=75`;
+};
+
+const isOptimizableRaster = (url: string): boolean =>
+  /\.(png|jpe?g|webp|heic)(\?|#|$)/i.test(url);
+
 export const getOptimizedImage = (url: string | undefined | null, width?: number) => {
   if (!url) return '';
 
-  if (WEBP_MIGRATED_OVERRIDES[url]) {
-    return WEBP_MIGRATED_OVERRIDES[url];
-  }
-
-  // 1. If it's already a Firestore / local storage URL or relative asset, serve directly
-  if (url.startsWith('/storage/') || url.startsWith('/api/images/')) {
+  // Logos (including /icon.png) are always served exactly as-is.
+  if (isLogoUrl(url)) {
     return url;
   }
 
-  // 2. Pass-through for data URLs, blobs, and non-Cloudinary assets
+  if (LOCAL_WEBP_OVERRIDES[url]) {
+    return LOCAL_WEBP_OVERRIDES[url];
+  }
+
+  if (WEBP_MIGRATED_OVERRIDES[url]) {
+    return vercelOptimized(WEBP_MIGRATED_OVERRIDES[url], width);
+  }
+
+  // 1. Local migrated photos: resize + WebP via Vercel instead of
+  // serving the full-size original (many are 200-300 KB each).
+  if (url.startsWith('/storage/')) {
+    return isOptimizableRaster(url) ? vercelOptimized(url, width) : url;
+  }
+  if (url.startsWith('/api/images/')) {
+    return url;
+  }
+
+  // 2. Firebase Storage photos (news uploads) get the same treatment;
+  // other pass-through sources stay untouched.
+  if (
+    url.includes('firebasestorage.googleapis.com') ||
+    url.includes('storage.googleapis.com')
+  ) {
+    return vercelOptimized(url, width);
+  }
   if (
     url.startsWith('/') ||
-    url.startsWith('data:') || 
-    url.startsWith('blob:') || 
+    url.startsWith('data:') ||
+    url.startsWith('blob:') ||
     url.endsWith('.svg') ||
-    url.includes('firebasestorage.googleapis.com') ||
-    url.includes('storage.googleapis.com') ||
     url.includes('wikimedia.org') ||
     url.includes('wikipedia.org') ||
     url.includes('ui-avatars.com') ||
@@ -59,7 +108,10 @@ export const getOptimizedImage = (url: string | undefined | null, width?: number
   if (url.includes('cloudinary.com')) {
     // Exact match check
     if (CLOUDINARY_TO_FIRESTORE_MAP[url]) {
-      return CLOUDINARY_TO_FIRESTORE_MAP[url];
+      const mapped = CLOUDINARY_TO_FIRESTORE_MAP[url];
+      return mapped.startsWith('/storage/') && isOptimizableRaster(mapped)
+        ? vercelOptimized(mapped, width)
+        : mapped;
     }
 
     // Try finding by path segment (without query or transformations)
@@ -74,7 +126,10 @@ export const getOptimizedImage = (url: string | undefined | null, width?: number
       // Strip version number (e.g. v1783876135/...)
       const withoutV = cleanPath.replace(/^v\d+\//, '');
       if (CLOUDINARY_TO_FIRESTORE_MAP[withoutV]) {
-        return CLOUDINARY_TO_FIRESTORE_MAP[withoutV];
+        const mapped = CLOUDINARY_TO_FIRESTORE_MAP[withoutV];
+        return mapped.startsWith('/storage/') && isOptimizableRaster(mapped)
+          ? vercelOptimized(mapped, width)
+          : mapped;
       }
 
       // Never compress or downscale logos
@@ -82,11 +137,11 @@ export const getOptimizedImage = (url: string | undefined | null, width?: number
         return url;
       }
 
-      // Fast WebP/AVIF auto-format + responsive width for non-logo images
+      // Fast WebP/AVIF auto-format + responsive width for non-logo
+      // images. Cap at 1080 when the caller gave no width so a
+      // full-size original is never downloaded for a card/thumbnail.
       const transforms = ['f_auto', 'q_auto:good', 'dpr_auto'];
-      if (width && width > 0) {
-        transforms.push(`w_${width}`, 'c_limit');
-      }
+      transforms.push(`w_${width && width > 0 ? width : 1080}`, 'c_limit');
       return `${parts[0]}/upload/${transforms.join(',')}/${cleanPath}`;
     }
   }
