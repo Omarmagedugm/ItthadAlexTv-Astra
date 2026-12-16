@@ -1,4 +1,14 @@
 {
+  "images": {
+    "sizes": [320, 480, 640, 828, 1080, 1200],
+    "qualities": [75],
+    "formats": ["image/webp"],
+    "minimumCacheTTL": 2592000,
+    "remotePatterns": [
+      { "protocol": "https", "hostname": "firebasestorage.googleapis.com" },
+      { "protocol": "https", "hostname": "storage.googleapis.com" }
+    ]
+  },
   "functions": {
     "api/seo.ts": {
       "includeFiles": "{dist/index.html,public/sitemap.xml,public/news-sitemap.xml}"
