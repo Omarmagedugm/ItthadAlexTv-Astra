@@ -1,7 +1,6 @@
 import type { BottomNavigationItem } from '../lib/bottomNavigation';
 import { create } from 'zustand';
 import { persist, createJSONStorage, StateStorage } from 'zustand/middleware';
-import { v4 as uuidv4 } from 'uuid';
 import { 
   WorldCountry, 
   WorldGroup, 

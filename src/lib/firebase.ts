@@ -1,7 +1,7 @@
 import { memberUploadPath } from './uploadPath';
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore, doc, getDoc, getDocFromServer, setDoc, serverTimestamp, persistentLocalCache, persistentMultipleTabManager, setLogLevel } from 'firebase/firestore';
+import { initializeFirestore, doc, getDocFromServer, setDoc, serverTimestamp, persistentLocalCache, persistentMultipleTabManager, setLogLevel } from 'firebase/firestore';
 import firebaseConfigJson from '../../firebase-applet-config.json';
 import { compressImageIfNeeded, saveImageToFirestore } from './firestoreImageStorage';
 import { autoCompressImageForUpload, isLogoAsset } from './imageCompressor';
@@ -103,12 +103,6 @@ const firebaseConfig = {
   firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID || firebaseConfigJson.firestoreDatabaseId
 };
 
-console.log('Firebase Configuration Check:', {
-  projectId: firebaseConfig.projectId,
-  databaseId: firebaseConfig.firestoreDatabaseId,
-  hasApiKey: !!firebaseConfig.apiKey
-});
-
 const app = initializeApp(firebaseConfig);
 
 // Using initializeFirestore with persistent local cache and robust auto-detection
@@ -130,22 +124,6 @@ export async function getStorageInstance() {
     storageInstance = getStorage(app);
   }
   return storageInstance;
-}
-
-// Silent connection status check without blocking or premature timeout triggers
-async function testConnection() {
-  try {
-    const snap = await getDoc(doc(db, 'settings', 'app_settings'));
-    if (snap.exists()) {
-      console.info('Firestore connection established successfully.');
-    }
-  } catch (error: any) {
-    console.debug('Firestore operating with cached/offline data:', error?.message || error?.code || error);
-  }
-}
-if (typeof window !== 'undefined') {
-  // Run deferred so initial bundle and UI load without artificial network competition
-  setTimeout(testConnection, 2000);
 }
 
 // Push Notifications are powered by OneSignal for 100% Web Push reliability across Chrome, Android, and iOS
