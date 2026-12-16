@@ -275,7 +275,7 @@ function MainContentWrapper({ children, showGoal, showWin, activeMatch, scoredTe
       if ('requestIdleCallback' in window) {
         (window as any).requestIdleCallback(() => setWidgetsReady(true), { timeout: 4000 });
       } else setWidgetsReady(true);
-    }, 3500);
+    }, 6000);
     return () => clearTimeout(t);
   }, []);
   const location = useLocation();
