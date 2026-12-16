@@ -53,8 +53,9 @@ export const getTeamLogoWithFallback = (teamName?: string, logoUrl?: string): st
   return ITTIHAD_DEFAULT_LOGO;
 };
 
-interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
+interface SafeImageProps extends Omit<React.ImgHTMLAttributes<HTMLImageElement>, 'width' | 'height'> {
   width?: number;
+  height?: number;
   fallback?: string;
   teamName?: string;
   isLogo?: boolean;
@@ -65,8 +66,9 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
 export const SafeImage: React.FC<SafeImageProps> = ({ 
   src, 
   alt, 
-  className = '', 
-  width, 
+  className = '',
+  width,
+  height,
   fallback,
   teamName,
   isLogo,
@@ -138,8 +140,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         ref={imgRef}
         src={optimizedSrc}
         alt={alt || teamName || ''}
+        width={width}
+        height={height}
         loading={loading}
-        decoding="async"
+        decoding={isPriorityImage ? 'sync' : 'async'}
         fetchPriority={fetchPriority}
         onLoad={handleLoad}
         onError={handleError}

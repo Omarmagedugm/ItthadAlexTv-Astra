@@ -90,6 +90,10 @@ export default defineConfig(async (): Promise<UserConfig> => {
       assetsDir: 'assets',
       emptyOutDir: true,
       sourcemap: false,
+      target: 'es2020',
+      cssMinify: 'esbuild',
+      reportCompressedSize: false,
+      modulePreload: { polyfill: false },
       rollupOptions: {
         input: { app: path.resolve(__dirname, "index.html"), gameAccount: path.resolve(__dirname, "game-account.html") },
         output: {
@@ -127,6 +131,15 @@ export default defineConfig(async (): Promise<UserConfig> => {
               }
               if (id.includes('jszip')) {
                 return 'vendor-zip';
+              }
+              if (id.includes('react-router')) {
+                return 'vendor-router';
+              }
+              if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
+                return 'vendor-react';
+              }
+              if (id.includes('react-hot-toast') || id.includes('zustand')) {
+                return 'vendor-ui-state';
               }
               return 'vendor-core';
             }
