@@ -1,6 +1,8 @@
 import type {
   TeamDataResponse,
   TeamFixture,
+  TeamLineupPlayer,
+  TeamMatchEvent,
   TeamStandingRow,
   TeamTopScorer,
 } from '../src/lib/teamData.js';
@@ -24,9 +26,10 @@ import type {
  */
 
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const LIVE_CACHE_TTL_MS = 20 * 1000; // live snapshot: poll-friendly, quota-safe
 const FETCH_TIMEOUT_MS = 10000;
 
-let cache: { at: number; body: TeamDataResponse } | null = null;
+let cache: { at: number; ttl: number; body: TeamDataResponse } | null = null;
 
 async function fetchJson(url: string, headers: Record<string, string> = {}): Promise<any> {
   const controller = new AbortController();
@@ -95,6 +98,7 @@ function normalizeStandings(raw: any): TeamStandingRow[] {
     .map((row: any) => ({
       position: num(row?.position ?? row?.rank ?? row?.pos ?? row?.place),
       team: str(row?.team ?? row?.team_name ?? row?.name) ?? '',
+      logoUrl: str(row?.logo ?? row?.logo_url ?? row?.team_logo ?? row?.badge ?? row?.image ?? row?.team?.logo),
       played: num(row?.played ?? row?.matches_played ?? row?.matches ?? row?.games ?? row?.p),
       won: num(row?.won ?? row?.wins ?? row?.w),
       drawn: num(row?.drawn ?? row?.draws ?? row?.d),
@@ -131,7 +135,7 @@ function normalizeTopScorers(raw: any): TeamTopScorer[] {
       goals: num(row?.goals),
       assists: num(row?.assists),
     }))
-    .filter((row) => row.player);
+    .filter((row) => row.player && /ittihad|alexandria|الاتحاد/i.test(row.team ?? ''));
 }
 
 async function loadSportScore() {
@@ -164,22 +168,72 @@ async function loadSportScore() {
   };
 }
 
-function extractPlayerNames(side: any): string[] {
-  const names: string[] = [];
-  const visit = (value: any) => {
-    if (!value || names.length >= 30) return;
-    if (Array.isArray(value)) return value.forEach(visit);
-    if (typeof value === 'object') {
-      const name = str(value.player_name ?? value.player ?? value.name);
-      if (name && (value.position !== undefined || value.number !== undefined || value.shirt_number !== undefined || value.jersey_number !== undefined || value.player !== undefined || value.player_id !== undefined)) {
-        names.push(name);
-        return;
-      }
-      Object.values(value).forEach(visit);
-    }
+function parsePlayers(raw: any): TeamLineupPlayer[] {
+  const players: TeamLineupPlayer[] = [];
+  for (const item of asArray(raw)) {
+    const name = str(item?.name ?? item?.player_name ?? item?.player);
+    if (!name) continue;
+    players.push({
+      name,
+      number: num(item?.shirt_number ?? item?.jersey_number ?? item?.number),
+      position: str(item?.position ?? item?.position_name ?? item?.role),
+      pitchX: num(item?.pitch_x ?? item?.x),
+      pitchY: num(item?.pitch_y ?? item?.y),
+    });
+  }
+  return players;
+}
+
+function parseLineupSide(side: any): { formation?: string; starters: TeamLineupPlayer[]; bench: TeamLineupPlayer[]; confirmed?: boolean } {
+  if (!side || typeof side !== 'object') return { starters: [], bench: [] };
+  const starters = parsePlayers(side.starters ?? side.starting_xi ?? side.lineup ?? side.players);
+  const bench = parsePlayers(side.bench ?? side.substitutes ?? side.subs);
+  return {
+    formation: str(side.formation),
+    starters,
+    bench,
+    confirmed: typeof side.confirmed === 'boolean' ? side.confirmed : undefined,
   };
-  visit(side);
-  return [...new Set(names)];
+}
+
+const EVENT_TYPES: Record<string, string> = {
+  goal: 'goal', penalty_goal: 'goal', own_goal: 'goal',
+  yellowcard: 'yellow', yellow_card: 'yellow', yellow: 'yellow',
+  redcard: 'red', red_card: 'red', red: 'red',
+  substitution: 'sub', sub: 'sub',
+};
+
+function parseEvents(raw: any, homeTeam?: string, awayTeam?: string): TeamMatchEvent[] {
+  const list = asArray(raw?.events ?? raw?.data?.events ?? raw?.data ?? raw);
+  const events: TeamMatchEvent[] = [];
+  for (const item of list) {
+    const rawType = (str(item?.type ?? item?.event_type ?? item?.kind) ?? '').toLowerCase().replace(/[\s-]/g, '_');
+    const type = EVENT_TYPES[rawType];
+    if (!type) continue;
+    const team = str(item?.team ?? item?.team_name);
+    const sideRaw = (str(item?.side ?? item?.home_away) ?? '').toLowerCase();
+    const side = sideRaw === 'home' || (team && homeTeam && team === homeTeam)
+      ? 'home' as const
+      : sideRaw === 'away' || (team && awayTeam && team === awayTeam)
+        ? 'away' as const
+        : undefined;
+    const homeScore = str(item?.home_score ?? item?.score_home);
+    const awayScore = str(item?.away_score ?? item?.score_away);
+    events.push({
+      minute: num(item?.minute ?? item?.time ?? item?.elapsed),
+      type,
+      player: str(item?.player ?? item?.player_name ?? item?.name),
+      subInPlayer: str(item?.sub_in_player ?? item?.player_in ?? item?.substitute),
+      side,
+      team,
+      score: homeScore !== undefined && awayScore !== undefined ? `${homeScore}-${awayScore}` : str(item?.score),
+    });
+  }
+  return events.sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
+}
+
+function isLiveStatus(status?: string): boolean {
+  return /live|started|in.?play|in.?progress|first.?half|second.?half|half.?time/i.test(status ?? '');
 }
 
 const STAT_LABELS_AR: Record<string, string> = {
@@ -204,10 +258,14 @@ async function loadPitch() {
     matchHomeTeam: undefined as string | undefined,
     matchAwayTeam: undefined as string | undefined,
     matchDate: undefined as string | undefined,
-    lineupHome: [] as string[],
-    lineupAway: [] as string[],
+    matchStatus: undefined as string | undefined,
+    formation: undefined as string | undefined,
+    lineup: [] as TeamLineupPlayer[],
+    bench: [] as TeamLineupPlayer[],
     lineupConfirmed: undefined as boolean | undefined,
-    stats: [] as Array<{ label: string; home?: string; away?: string }>,
+    stats: [] as Array<{ label: string; value?: string }>,
+    events: [] as TeamMatchEvent[],
+    live: { isLive: false } as TeamDataResponse['pitch']['live'],
     standings: [] as TeamStandingRow[],
   };
   const apiKey = (process.env.PITCHAPI_API_KEY || '').trim();
@@ -269,22 +327,44 @@ async function loadPitch() {
       .map((row) => ({ ...row, goalDifference: row.goalsFor - row.goalsAgainst, form: row.form.slice(-5).join('') }))
       .sort((a, b) => b.points - a.points || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor || a.team.localeCompare(b.team))
       .map((row, index) => ({ ...row, position: index + 1 }));
-    const latestFinished = [...matches].filter((match) => match.homeScore !== undefined && match.awayScore !== undefined).sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))[0];
-    let lineupHome: string[] = [];
-    let lineupAway: string[] = [];
+    const byDate = [...matches].sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+    const now = Date.now();
+    const liveMatch = byDate.find((m) => isLiveStatus(m.status));
+    const nextMatch = byDate.find((m) => {
+      const t = m.date ? new Date(m.date).getTime() : NaN;
+      return !Number.isNaN(t) && t >= now - 3 * 60 * 60 * 1000 && m.homeScore === undefined;
+    });
+    const latestFinished = [...byDate].reverse().find((m) => m.homeScore !== undefined && m.awayScore !== undefined);
+    const focus = liveMatch ?? nextMatch ?? latestFinished;
+    let formation: string | undefined;
+    let lineup: TeamLineupPlayer[] = [];
+    let bench: TeamLineupPlayer[] = [];
     let lineupConfirmed: boolean | undefined;
-    const stats: Array<{ label: string; home?: string; away?: string }> = [];
-    if (latestFinished) {
-      const [lineupsRaw, statsRaw] = await Promise.allSettled([
-        fetchJson(`https://api.pitchapi.dev/v1/matches/${encodeURIComponent(latestFinished.id)}/lineups`, headers),
-        fetchJson(`https://api.pitchapi.dev/v1/matches/${encodeURIComponent(latestFinished.id)}/stats`, headers),
-      ]);
+    const stats: Array<{ label: string; value?: string }> = [];
+    let events: TeamMatchEvent[] = [];
+    const live: TeamDataResponse['pitch']['live'] = { isLive: Boolean(liveMatch) };
+    if (focus) {
+      const ittihadIsHome = /ittihad|alexandria/i.test(focus.homeTeam);
+      const sideKey = ittihadIsHome ? 'home' : 'away';
+      const requests: Array<Promise<any>> = [
+        fetchJson(`https://api.pitchapi.dev/v1/matches/${encodeURIComponent(focus.id)}/lineups`, headers),
+        fetchJson(`https://api.pitchapi.dev/v1/matches/${encodeURIComponent(focus.id)}/stats`, headers),
+        fetchJson(`https://api.pitchapi.dev/v1/matches/${encodeURIComponent(focus.id)}/events`, headers),
+      ];
+      if (liveMatch) {
+        // Official live snapshot: clock, running score, events, team sheets.
+        // Free key allows 60 live requests/min; docs say poll >= 10s apart.
+        // Our 20s server cache keeps visitor count off the quota.
+        requests.push(fetchJson(`https://api.pitchapi.dev/v1/matches/${encodeURIComponent(focus.id)}/live`, headers));
+      }
+      const [lineupsRaw, statsRaw, eventsRaw, liveRaw] = await Promise.allSettled(requests);
       if (lineupsRaw.status === 'fulfilled') {
         const data = lineupsRaw.value?.data ?? lineupsRaw.value;
-        lineupHome = extractPlayerNames(data?.home);
-        lineupAway = extractPlayerNames(data?.away);
-        if (typeof data?.confirmed === 'boolean') lineupConfirmed = data.confirmed;
-        if (typeof data?.home?.confirmed === 'boolean') lineupConfirmed = data.home.confirmed;
+        const side = parseLineupSide(data?.[sideKey]);
+        formation = side.formation;
+        lineup = side.starters;
+        bench = side.bench;
+        lineupConfirmed = side.confirmed ?? (typeof data?.confirmed === 'boolean' ? data.confirmed : undefined);
       }
       if (statsRaw.status === 'fulfilled') {
         const periods = asArray(statsRaw.value?.data?.periods ?? statsRaw.value?.data ?? statsRaw.value);
@@ -293,22 +373,46 @@ async function loadPitch() {
             for (const item of asArray(group?.items)) {
               const label = str(item?.name ?? item?.label ?? item?.stat);
               if (label && stats.length < 24) {
-                stats.push({ label: statLabelAr(label), home: str(item?.home), away: str(item?.away) });
+                stats.push({ label: statLabelAr(label), value: str(item?.[sideKey]) });
               }
             }
           }
         }
       }
+      if (eventsRaw.status === 'fulfilled') {
+        events = parseEvents(eventsRaw.value?.data ?? eventsRaw.value, focus.homeTeam, focus.awayTeam);
+      }
+      if (liveRaw && liveRaw.status === 'fulfilled') {
+        const data = liveRaw.value?.data ?? liveRaw.value;
+        live.isLive = data?.live !== false;
+        live.minute = num(data?.minute ?? data?.clock?.minute ?? data?.elapsed ?? data?.match_elapsed);
+        live.homeScore = str(data?.home_score ?? data?.score?.home ?? focus.homeScore);
+        live.awayScore = str(data?.away_score ?? data?.score?.away ?? focus.awayScore);
+        live.fetchedAt = str(data?.fetched_at);
+        live.stale = typeof data?.stale === 'boolean' ? data.stale : undefined;
+        const liveEvents = parseEvents(data, focus.homeTeam, focus.awayTeam);
+        if (liveEvents.length) events = liveEvents;
+        const liveSide = parseLineupSide(data?.lineups?.[sideKey] ?? data?.[sideKey]);
+        if (liveSide.starters.length) {
+          lineup = liveSide.starters;
+          bench = liveSide.bench;
+          formation = liveSide.formation ?? formation;
+        }
+      }
     }
     return {
       matches,
-      matchHomeTeam: latestFinished?.homeTeam,
-      matchAwayTeam: latestFinished?.awayTeam,
-      matchDate: latestFinished?.date,
-      lineupHome,
-      lineupAway,
+      matchHomeTeam: focus?.homeTeam,
+      matchAwayTeam: focus?.awayTeam,
+      matchDate: focus?.date,
+      matchStatus: focus?.status,
+      formation,
+      lineup,
+      bench,
       lineupConfirmed,
       stats,
+      events,
+      live,
       standings: pitchStandings,
       status: matches.length
         ? { status: 'ok' as const, message: 'بيانات PitchAPI محدثة من المصدر.' }
@@ -317,6 +421,88 @@ async function loadPitch() {
   } catch {
     return { ...empty, status: { status: 'unavailable' as const, message: 'PitchAPI غير متاح حاليًا.' } };
   }
+}
+
+
+/**
+ * Complementary providers — each covers what it is strongest at:
+ * - SportScore: standings, teams, fixtures, competition crests (above).
+ * - PitchAPI: Al Ittihad lineups, stats, xG, live events (above).
+ * - GOAL API (goal-api.com, not GOAL.com): leagues, fixtures, head-to-head.
+ *   Egyptian Premier League coverage is NOT confirmed in official pages
+ *   checked, so this only activates with GOAL_API_KEY + verified team IDs
+ *   in env, and returns nothing until then.
+ * - Highlightly: video highlights. Egypt coverage unconfirmed and free-plan
+ *   highlights are restricted to a fixed league list that excludes Egypt,
+ *   so this only activates with HIGHLIGHTLY_API_KEY and filters to clips
+ *   whose teams actually mention Al Ittihad.
+ * - Tifo: no clear official player-ratings provider exists (The TIFO is
+ *   alpha, TifoSports is a betting feed). Ratings stay empty behind
+ *   TIFO_API_KEY/TIFO_API_URL until a real source is verified — no invented
+ *   ratings.
+ * - TheSportsDB: crests/artwork, only with THESPORTSDB_API_KEY (commercial
+ *   use needs their Small Business plan). FotMob is excluded entirely: no
+ *   official API and its terms forbid automated collection.
+ */
+async function loadExtras() {
+  const extras: TeamDataResponse['extras'] = { highlights: [], ratings: [] };
+  const sources = {
+    goal: { status: 'not_configured' as const, message: 'GOAL للمواجهات المباشرة بانتظار مفتاح وتأكيد تغطية الدوري المصري.' },
+    highlightly: { status: 'not_configured' as const, message: 'Highlightly للهايلايتس بانتظار مفتاح وتأكيد تغطية مصر.' },
+    tifo: { status: 'not_configured' as const, message: 'تقييمات اللاعبين غير متاحة من مصدر رسمي مؤكد حاليًا.' },
+    thesportsdb: { status: 'not_configured' as const, message: 'شعارات TheSportsDB بانتظار مفتاح وخطة تجارية.' },
+  };
+  const goalKey = (process.env.GOAL_API_KEY || '').trim();
+  const goalIttihadId = (process.env.GOAL_ITTIHAD_TEAM_ID || '').trim();
+  const goalOpponentId = (process.env.GOAL_OPPONENT_TEAM_ID || '').trim();
+  if (goalKey && goalIttihadId && goalOpponentId) {
+    try {
+      const raw = await fetchJson(
+        `https://api.goal-api.com/v1/h2h/${encodeURIComponent(goalIttihadId)}/${encodeURIComponent(goalOpponentId)}`,
+        { Authorization: `Bearer ${goalKey}` },
+      );
+      const data = raw?.data ?? raw;
+      extras.headToHead = {
+        opponent: str(data?.team2?.name ?? data?.away_team) ?? 'المنافس',
+        played: num(data?.total_matches ?? data?.played ?? data?.matches),
+        ittihadWins: num(data?.team1_wins ?? data?.home_wins),
+        draws: num(data?.draws),
+        opponentWins: num(data?.team2_wins ?? data?.away_wins),
+      };
+      sources.goal = { status: 'ok' as const, message: 'مواجهات مباشرة من GOAL API.' };
+    } catch {
+      sources.goal = { status: 'unavailable' as const, message: 'GOAL API غير متاح حاليًا.' };
+    }
+  }
+  const highlightlyKey = (process.env.HIGHLIGHTLY_API_KEY || '').trim();
+  if (highlightlyKey) {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const raw = await fetchJson(
+        `https://soccer.highlightly.net/highlights?countryCode=EG&date=${today}&limit=20`,
+        { 'x-rapidapi-key': highlightlyKey },
+      );
+      for (const clip of asArray(raw?.data ?? raw)) {
+        const home = str(clip?.match?.homeTeam?.name ?? clip?.homeTeam?.name) ?? '';
+        const away = str(clip?.match?.awayTeam?.name ?? clip?.awayTeam?.name) ?? '';
+        if (!/ittihad|alexandria/i.test(`${home} ${away}`)) continue;
+        const url = str(clip?.url ?? clip?.embedUrl ?? clip?.videoUrl);
+        if (!url) continue;
+        extras.highlights.push({
+          title: str(clip?.title) ?? `${home} × ${away}`,
+          url,
+          thumbnailUrl: str(clip?.thumbnail ?? clip?.thumbnailUrl ?? clip?.imgUrl),
+          source: str(clip?.source),
+        });
+      }
+      sources.highlightly = extras.highlights.length
+        ? { status: 'ok' as const, message: 'هايلايتس من Highlightly.' }
+        : { status: 'empty' as const, message: 'لا هايلايتس للاتحاد في Highlightly حاليًا.' };
+    } catch {
+      sources.highlightly = { status: 'unavailable' as const, message: 'Highlightly غير متاح حاليًا.' };
+    }
+  }
+  return { extras, sources };
 }
 
 async function loadWikipedia() {
@@ -356,14 +542,17 @@ export default async function teamDataHandler(req: any, res: any) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'method_not_allowed' });
   }
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
-  if (cache && Date.now() - cache.at < CACHE_TTL_MS) {
+  if (cache && Date.now() - cache.at < cache.ttl) {
+    res.setHeader('Cache-Control', cache.body.pitch.live.isLive
+      ? 'public, s-maxage=20, stale-while-revalidate=30'
+      : 'public, s-maxage=900, stale-while-revalidate=3600');
     return res.status(200).json(cache.body);
   }
-  const [sportscore, pitch, wikipedia] = await Promise.all([
+  const [sportscore, pitch, wikipedia, extras] = await Promise.all([
     loadSportScore(),
     loadPitch(),
     loadWikipedia(),
+    loadExtras(),
   ]);
   const body: TeamDataResponse = {
     updatedAt: new Date().toISOString(),
@@ -374,8 +563,12 @@ export default async function teamDataHandler(req: any, res: any) {
     wikiExtract: wikipedia.wikiExtract,
     wikiUrl: wikipedia.wikiUrl,
     pitch,
-    sources: { sportscore: sportscore.status, wikipedia: wikipedia.status },
+    extras: extras.extras,
+    sources: { sportscore: sportscore.status, wikipedia: wikipedia.status, ...extras.sources },
   };
-  cache = { at: Date.now(), body };
+  cache = { at: Date.now(), ttl: pitch.live.isLive ? LIVE_CACHE_TTL_MS : CACHE_TTL_MS, body };
+  res.setHeader('Cache-Control', pitch.live.isLive
+    ? 'public, s-maxage=20, stale-while-revalidate=30'
+    : 'public, s-maxage=900, stale-while-revalidate=3600');
   return res.status(200).json(body);
 }

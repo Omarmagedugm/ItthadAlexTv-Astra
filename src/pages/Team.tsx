@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppStore } from '../store';
-import { fetchTeamData, type TeamDataResponse } from '../lib/teamData';
+import { fetchTeamData, type TeamDataResponse, type TeamLineupPlayer, type TeamMatchEvent } from '../lib/teamData';
 
 const TABS = [
   { id: 'overview', label: 'نظرة عامة' },
@@ -68,6 +68,127 @@ function SafeImage({ src, alt }: { src?: string; alt: string }) {
 
 const PUBLIC_PITCH_MESSAGE = 'التشكيل والإحصائيات المتقدمة غير متاحين حاليًا، وسيظهران هنا فور توفرهما.';
 
+
+function Crest({ team, logoUrl }: { team: string; logoUrl?: string }) {
+  const [broken, setBroken] = useState(false);
+  if (logoUrl && !broken) {
+    return <img src={logoUrl} alt="" width={28} height={28} loading="lazy" onError={() => setBroken(true)} className="h-7 w-7 shrink-0 rounded-full bg-white object-contain" />;
+  }
+  const initials = team.replace(/[^A-Za-z\u0600-\u06FF ]/g, '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
+  return (
+    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-800 text-[10px] font-extrabold text-white">
+      {initials || '؟'}
+    </span>
+  );
+}
+
+const EVENT_LABELS: Record<string, string> = {
+  goal: 'هدف', yellow: 'كارت أصفر', red: 'كارت أحمر', sub: 'تبديل',
+};
+
+function EventIcon({ type }: { type: string }) {
+  if (type === 'goal') return <span aria-hidden className="text-base">⚽</span>;
+  if (type === 'yellow') return <span aria-hidden className="inline-block h-4 w-3 rounded-[2px] bg-yellow-400" />;
+  if (type === 'red') return <span aria-hidden className="inline-block h-4 w-3 rounded-[2px] bg-red-500" />;
+  return <span aria-hidden className="text-base text-emerald-300">⇄</span>;
+}
+
+function LiveMatchCard({ data }: { data: TeamDataResponse }) {
+  const pitch = data.pitch;
+  if (!pitch.matchHomeTeam || !pitch.matchAwayTeam) return null;
+  if (!pitch.live.isLive && pitch.events.length === 0) return null;
+  return (
+    <article dir="rtl" className="rounded-3xl bg-[#0d1526] p-4 text-white shadow">
+      <div className="flex items-center justify-between text-xs text-slate-300">
+        <span>{pitch.live.isLive ? '🔴 متابعة حية' : 'أحداث الماتش'}</span>
+        {pitch.live.isLive && pitch.live.minute !== undefined && <span>الدقيقة {pitch.live.minute}'</span>}
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-4 text-center">
+        <span className="flex-1 font-extrabold">{pitch.matchHomeTeam}</span>
+        <span className="rounded-full bg-white/10 px-4 py-1 text-2xl font-extrabold" dir="ltr">
+          {pitch.live.homeScore ?? '–'} - {pitch.live.awayScore ?? '–'}
+        </span>
+        <span className="flex-1 font-extrabold">{pitch.matchAwayTeam}</span>
+      </div>
+      {pitch.events.length > 0 && (
+        <>
+          <div aria-hidden className="relative mx-2 mt-5 h-px bg-white/25">
+            {pitch.events.map((event, index) => (
+              <span
+                key={index}
+                className="absolute -top-2 flex -translate-x-1/2 flex-col items-center"
+                style={{ right: `${Math.min(100, Math.max(0, ((event.minute ?? 0) / 90) * 100))}%` }}
+              >
+                <EventIcon type={event.type} />
+              </span>
+            ))}
+          </div>
+          <ul className="mt-5 space-y-2 text-sm">
+            {pitch.events.map((event: TeamMatchEvent, index) => (
+              <li key={index} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2">
+                <span className="w-10 shrink-0 rounded-md bg-emerald-900/70 px-1 text-center font-bold" dir="ltr">{event.minute ?? '–'}'</span>
+                <EventIcon type={event.type} />
+                <span className="flex-1">
+                  {EVENT_LABELS[event.type] ?? event.type}
+                  {event.player ? ` · ${event.player}` : ''}
+                  {event.type === 'sub' && event.subInPlayer ? ` ← دخل ${event.subInPlayer}` : ''}
+                  {event.team ? <span className="text-slate-400"> ({event.team})</span> : null}
+                </span>
+                {event.score && <strong dir="ltr">{event.score}</strong>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {pitch.live.stale && <p className="mt-2 text-xs text-amber-300">آخر لقطة متاحة، والتحديث التالي في الطريق.</p>}
+    </article>
+  );
+}
+
+function pitchPosition(player: TeamLineupPlayer, index: number, total: number, formation?: string): { right: string; bottom: string } {
+  if (player.pitchX !== undefined && player.pitchY !== undefined && (player.pitchX > 0 || player.pitchY > 0)) {
+    return { right: `${Math.min(92, Math.max(8, player.pitchX * 100))}%`, bottom: `${Math.min(92, Math.max(4, player.pitchY * 100))}%` };
+  }
+  const rows = (formation ?? '4-3-3').split('-').map((n) => Number(n)).filter((n) => n > 0);
+  const lines = [1, ...rows];
+  let remaining = index;
+  for (let line = 0; line < lines.length; line++) {
+    if (remaining < lines[line]) {
+      const count = lines[line];
+      return {
+        right: `${((remaining + 1) / (count + 1)) * 100}%`,
+        bottom: `${6 + (line / Math.max(1, lines.length - 1)) * 84}%`,
+      };
+    }
+    remaining -= lines[line];
+  }
+  return { right: `${((index % 5) + 1) * 16}%`, bottom: `${10 + Math.floor(index / 5) * 18}%` };
+}
+
+function LineupPitch({ players, formation }: { players: TeamLineupPlayer[]; formation?: string }) {
+  return (
+    <div className="relative mx-auto w-full max-w-md overflow-hidden rounded-3xl shadow" style={{ aspectRatio: '3/4', background: 'linear-gradient(180deg,#14532d,#166534 55%,#14532d)' }}>
+      <div aria-hidden className="absolute inset-3 rounded-xl border-2 border-white/40" />
+      <div aria-hidden className="absolute left-3 right-3 top-1/2 h-0 border-t-2 border-white/40" />
+      <div aria-hidden className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40" />
+      <div aria-hidden className="absolute bottom-3 left-1/2 h-14 w-40 -translate-x-1/2 border-2 border-b-0 border-white/40" />
+      <div aria-hidden className="absolute left-1/2 top-3 h-14 w-40 -translate-x-1/2 border-2 border-t-0 border-white/40" />
+      {players.slice(0, 11).map((player, index) => {
+        const pos = pitchPosition(player, index, players.length, formation);
+        return (
+          <div key={`${player.name}-${index}`} className="absolute flex w-20 -translate-x-1/2 translate-y-1/2 flex-col items-center text-center" style={{ right: pos.right, bottom: pos.bottom, transform: 'translate(50%,50%)' }}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-[#0B3D2E] text-sm font-extrabold text-white shadow">
+              {player.number ?? index + 1}
+            </span>
+            <span className="mt-1 max-w-full truncate rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-bold text-white">{player.name}</span>
+            {player.position && <span className="text-[10px] text-emerald-100">{player.position}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Team() {
   const news = useAppStore((state) => state.news);
   const media = useAppStore((state) => state.media);
@@ -88,6 +209,15 @@ export default function Team() {
       .finally(() => setLoading(false));
     return () => controller.abort();
   }, []);
+
+  const isLive = Boolean(data?.pitch.live.isLive);
+  useEffect(() => {
+    if (!isLive) return;
+    const timer = setInterval(() => {
+      fetchTeamData().then(setData).catch(() => undefined);
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [isLive]);
 
   const footballMatches = useMemo(
     () => (matches || []).filter((match) => match.sport === 'football'),
@@ -178,6 +308,7 @@ export default function Team() {
 
             {tab === 'overview' && (
               <div className="space-y-4">
+                {data && <LiveMatchCard data={data} />}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <article className="rounded-2xl bg-white p-4 shadow-sm" style={{ minHeight: 120 }}>
                     <h2 className="font-extrabold" style={{ color: GREEN }}>الماتش الجاي</h2>
@@ -230,93 +361,122 @@ export default function Team() {
                     {data?.standingsMeta?.season ? ` الموسم: ${data.standingsMeta.season}.` : ''}
                     {data?.standingsMeta?.round ? ` الجولة: ${data.standingsMeta.round}.` : ''}
                   </p>
-                <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
-                  <table className="w-full min-w-[560px] text-sm">
-                    <thead>
-                      <tr className="text-white" style={{ background: GREEN }}>
-                        {['#', 'الفريق', 'لعب', 'فوز', 'تعادل', 'خسارة', 'له', 'عليه', 'الفرق', 'نقاط'].map((head) => (
-                          <th key={head} className="px-3 py-2 text-right font-bold">{head}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data!.standings.map((row, index) => {
-                        const isIttihad = /ittihad|الاتحاد/i.test(row.team);
-                        return (
-                          <tr key={`${row.team}-${index}`} style={isIttihad ? { background: 'rgba(11,61,46,0.10)', fontWeight: 800 } : undefined}>
-                            <td className="px-3 py-2">{row.position ?? index + 1}</td>
-                            <td className="px-3 py-2">{row.team}</td>
-                            <td className="px-3 py-2">{row.played ?? '—'}</td>
-                            <td className="px-3 py-2">{row.won ?? '—'}</td>
-                            <td className="px-3 py-2">{row.drawn ?? '—'}</td>
-                            <td className="px-3 py-2">{row.lost ?? '—'}</td>
-                            <td className="px-3 py-2">{row.goalsFor ?? '—'}</td>
-                            <td className="px-3 py-2">{row.goalsAgainst ?? '—'}</td>
-                            <td className="px-3 py-2">{row.goalDifference ?? '—'}</td>
-                            <td className="px-3 py-2 font-bold">{row.points ?? '—'}</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                  <div className="overflow-x-auto rounded-3xl bg-[#0d1526] text-white shadow">
+                    <table className="w-full min-w-[520px] text-sm">
+                      <thead>
+                        <tr className="border-b border-white/15 text-slate-400">
+                          {['#', 'الفريق', 'ل', 'ف', 'ت', 'خ', '+/-', 'ن'].map((head) => (
+                            <th key={head} className="px-3 py-3 text-right font-bold">{head}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data!.standings.map((row, index) => {
+                          const isIttihad = /ittihad|الاتحاد/i.test(row.team);
+                          const gd = row.goalDifference ?? (row.goalsFor !== undefined && row.goalsAgainst !== undefined ? row.goalsFor - row.goalsAgainst : undefined);
+                          return (
+                            <tr key={`${row.team}-${index}`} className="border-b border-white/5" style={isIttihad ? { background: 'rgba(22,163,74,0.22)', fontWeight: 800 } : undefined}>
+                              <td className="px-3 py-2.5">
+                                <span className="inline-block border-r-4 pr-1" style={{ borderColor: isIttihad ? '#22c55e' : 'transparent' }}>{row.position ?? index + 1}</span>
+                              </td>
+                              <td className="px-3 py-2.5">
+                                <span className="flex items-center gap-2"><Crest team={row.team} logoUrl={row.logoUrl} />{row.team}</span>
+                              </td>
+                              <td className="px-3 py-2.5 text-slate-300">{row.played ?? '—'}</td>
+                              <td className="px-3 py-2.5 text-slate-300">{row.won ?? '—'}</td>
+                              <td className="px-3 py-2.5 text-slate-300">{row.drawn ?? '—'}</td>
+                              <td className="px-3 py-2.5 text-slate-300">{row.lost ?? '—'}</td>
+                              <td className="px-3 py-2.5 text-slate-300" dir="ltr">{gd ?? '—'}</td>
+                              <td className="px-3 py-2.5 text-base font-extrabold">{row.points ?? '—'}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               ) : <EmptyState message="جدول الترتيب غير متاح حاليًا." />
             )}
 
             {tab === 'lineup' && (
-              (data?.pitch.lineupHome.length || data?.pitch.lineupAway.length) ? (
+              (data?.pitch.lineup.length ?? 0) > 0 ? (
                 <div className="space-y-4">
                   <p className="text-sm font-bold" style={{ color: GREEN }}>
-                    {data.pitch.lineupConfirmed === true ? 'تشكيل مؤكد' : data.pitch.lineupConfirmed === false ? 'تشكيل متوقع — ليس رسميًا بعد' : 'تشكيل آخر ماتش متاح'}
-                    {data.pitch.matchHomeTeam && data.pitch.matchAwayTeam ? ` — ${data.pitch.matchHomeTeam} × ${data.pitch.matchAwayTeam}` : ''}
-                    {data.pitch.matchDate ? ` · ${formatDate(data.pitch.matchDate)}` : ''}
+                    تشكيل الاتحاد السكندري{data!.pitch.formation ? ` (${data!.pitch.formation})` : ''}
+                    {' — '}
+                    {data!.pitch.lineupConfirmed === true ? 'مؤكد' : data!.pitch.lineupConfirmed === false ? 'متوقع، ليس رسميًا بعد' : 'آخر ماتش متاح'}
+                    {data!.pitch.matchHomeTeam && data!.pitch.matchAwayTeam ? ` · ${data!.pitch.matchHomeTeam} × ${data!.pitch.matchAwayTeam}` : ''}
+                    {data!.pitch.matchDate ? ` · ${formatDate(data!.pitch.matchDate)}` : ''}
                   </p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {[{ title: data.pitch.matchHomeTeam || 'الفريق الأول', names: data.pitch.lineupHome }, { title: data.pitch.matchAwayTeam || 'الفريق الثاني', names: data.pitch.lineupAway }].map((side) => (
-                      <article key={side.title} className="rounded-2xl bg-white p-4 shadow-sm">
-                        <h2 className="font-extrabold" style={{ color: GREEN }}>{side.title}</h2>
-                        <ul className="mt-2 space-y-1 text-sm">
-                          {side.names.map((name) => <li key={name}>{name}</li>)}
-                        </ul>
-                      </article>
-                    ))}
-                  </div>
+                  {data && <LiveMatchCard data={data} />}
+                  <LineupPitch players={data!.pitch.lineup} formation={data!.pitch.formation} />
+                  {(data!.pitch.bench.length ?? 0) > 0 && (
+                    <article className="rounded-2xl bg-white p-4 shadow-sm">
+                      <h2 className="font-extrabold" style={{ color: GREEN }}>البدلاء</h2>
+                      <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                        {data!.pitch.bench.map((player, index) => (
+                          <li key={`${player.name}-${index}`}>{player.number !== undefined ? `${player.number}. ` : ''}{player.name}{player.position ? ` (${player.position})` : ''}</li>
+                        ))}
+                      </ul>
+                    </article>
+                  )}
                 </div>
               ) : <EmptyState message={PUBLIC_PITCH_MESSAGE} />
             )}
 
             {tab === 'stats' && (
               <div className="space-y-4">
-                {(data?.topScorers.length ?? 0) > 0 && (
-                  <article className="rounded-2xl bg-white p-4 shadow-sm">
-                    <h2 className="font-extrabold" style={{ color: GREEN }}>هدافو الدوري</h2>
-                    <p className="mt-1 text-xs text-slate-500">من مصدر خارجي وقد يتأخر عن آخر الجولات.</p>
-                    <ul className="mt-2 space-y-1 text-sm">
-                      {data!.topScorers.map((scorer, index) => (
-                        <li key={`${scorer.player}-${index}`} className="flex justify-between gap-3">
-                          <span>{index + 1}. {scorer.player}{scorer.team ? ` (${scorer.team})` : ''}</span>
-                          <strong>{scorer.goals ?? '—'} هدف</strong>
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-                )}
+                {data && <LiveMatchCard data={data} />}
                 {(data?.pitch.stats.length ?? 0) > 0 ? (
-                  <article className="rounded-2xl bg-white p-4 shadow-sm">
-                    <h2 className="font-extrabold" style={{ color: GREEN }}>إحصائيات آخر ماتش{data.pitch.matchHomeTeam && data.pitch.matchAwayTeam ? ` — ${data.pitch.matchHomeTeam} × ${data.pitch.matchAwayTeam}` : ''}</h2>
-                    {data.pitch.matchDate && <p className="mt-1 text-xs text-slate-500">{formatDate(data.pitch.matchDate)}</p>}
-                    <ul className="mt-2 space-y-1 text-sm">
+                  <article className="rounded-3xl bg-[#0d1526] p-4 text-white shadow">
+                    <h2 className="font-extrabold">إحصائيات الاتحاد السكندري</h2>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {data!.pitch.matchHomeTeam && data!.pitch.matchAwayTeam ? `${data!.pitch.matchHomeTeam} × ${data!.pitch.matchAwayTeam}` : ''}
+                      {data!.pitch.matchDate ? ` · ${formatDate(data!.pitch.matchDate)}` : ''}
+                    </p>
+                    <ul className="mt-3 space-y-2 text-sm">
                       {data!.pitch.stats.map((stat) => (
-                        <li key={stat.label} className="flex justify-between gap-3">
-                          <span>{stat.label}</span>
-                          <span>{data.pitch.matchHomeTeam || 'المضيف'}: {stat.home ?? '—'} · {data.pitch.matchAwayTeam || 'الضيف'}: {stat.away ?? '—'}</span>
+                        <li key={stat.label} className="flex items-center justify-between gap-3 border-b border-white/5 pb-2">
+                          <span className="text-slate-300">{stat.label}</span>
+                          <strong className="text-base">{stat.value ?? '—'}</strong>
                         </li>
                       ))}
                     </ul>
                   </article>
                 ) : (
                   <EmptyState message={PUBLIC_PITCH_MESSAGE} />
+                )}
+                {(data?.topScorers.length ?? 0) > 0 && (
+                  <article className="rounded-2xl bg-white p-4 shadow-sm">
+                    <h2 className="font-extrabold" style={{ color: GREEN }}>هدافو الاتحاد</h2>
+                    <p className="mt-1 text-xs text-slate-500">من مصدر خارجي وقد يتأخر عن آخر الجولات.</p>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {data!.topScorers.map((scorer, index) => (
+                        <li key={`${scorer.player}-${index}`} className="flex justify-between gap-3">
+                          <span>{index + 1}. {scorer.player}</span>
+                          <strong>{scorer.goals ?? '—'} هدف</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                )}
+                {(data?.extras.ratings.length ?? 0) > 0 && (
+                  <article className="rounded-2xl bg-white p-4 shadow-sm">
+                    <h2 className="font-extrabold" style={{ color: GREEN }}>تقييمات لاعبي الاتحاد</h2>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {data!.extras.ratings.map((row) => (
+                        <li key={row.player} className="flex justify-between gap-3"><span>{row.player}</span><strong>{row.rating}</strong></li>
+                      ))}
+                    </ul>
+                  </article>
+                )}
+                {data?.extras.headToHead && (
+                  <article className="rounded-2xl bg-white p-4 shadow-sm">
+                    <h2 className="font-extrabold" style={{ color: GREEN }}>المواجهات المباشرة مع {data.extras.headToHead.opponent}</h2>
+                    <p className="mt-2 text-sm">
+                      لعبا {data.extras.headToHead.played ?? '—'} · فوز الاتحاد {data.extras.headToHead.ittihadWins ?? '—'} · تعادل {data.extras.headToHead.draws ?? '—'} · فوز المنافس {data.extras.headToHead.opponentWins ?? '—'}
+                    </p>
+                  </article>
                 )}
               </div>
             )}
@@ -335,7 +495,28 @@ export default function Team() {
             )}
 
             {tab === 'videos' && (
-              videos.length ? (
+              (data?.extras.highlights.length ?? 0) > 0 ? (
+                <div className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {data!.extras.highlights.map((clip) => (
+                      <a key={clip.url} href={clip.url} target="_blank" rel="noopener" className="overflow-hidden rounded-2xl bg-white shadow-sm">
+                        <SafeImage src={clip.thumbnailUrl} alt={clip.title} />
+                        <span className="block p-4 font-bold">{clip.title}</span>
+                      </a>
+                    ))}
+                  </div>
+                  {videos.length > 0 && (
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {videos.map((item) => (
+                        <a key={item.id} href={item.videoUrl || item.url} target="_blank" rel="noopener" className="overflow-hidden rounded-2xl bg-white shadow-sm">
+                          <SafeImage src={item.thumbnailUrl} alt={item.title} />
+                          <span className="block p-4 font-bold">{item.title}</span>
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : videos.length ? (
                 <div className="grid gap-3 sm:grid-cols-2">
                   {videos.map((item) => (
                     <a key={item.id} href={item.videoUrl || item.url} target="_blank" rel="noopener" className="overflow-hidden rounded-2xl bg-white shadow-sm">
