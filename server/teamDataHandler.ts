@@ -131,8 +131,14 @@ async function loadSportScore() {
   const fixtures = teamRaw.status === 'fulfilled' ? normalizeFixtures(teamRaw.value) : [];
   const topScorers = scorersRaw.status === 'fulfilled' ? normalizeTopScorers(scorersRaw.value) : [];
   const anyData = standings.length > 0 || fixtures.length > 0 || topScorers.length > 0;
+  const metaRaw: any = standingsRaw.status === 'fulfilled' ? standingsRaw.value : {};
+  const standingsMeta = {
+    season: str(metaRaw?.season ?? metaRaw?.data?.season ?? metaRaw?.league?.season),
+    round: str(metaRaw?.round ?? metaRaw?.data?.round ?? metaRaw?.matchday ?? metaRaw?.data?.matchday),
+  };
   return {
     standings,
+    standingsMeta,
     fixtures,
     topScorers,
     status: anyData
@@ -159,9 +165,28 @@ function extractPlayerNames(side: any): string[] {
   return [...new Set(names)];
 }
 
+const STAT_LABELS_AR: Record<string, string> = {
+  possession: 'الاستحواذ', 'ball possession': 'الاستحواذ',
+  shots: 'التسديدات', 'total shots': 'إجمالي التسديدات',
+  'shots on target': 'تسديدات على المرمى', 'shots off target': 'تسديدات خارج المرمى',
+  'blocked shots': 'تسديدات محجوبة', corners: 'الركنيات', 'corner kicks': 'الركنيات',
+  fouls: 'الأخطاء', offsides: 'التسلل', 'yellow cards': 'بطاقات صفراء',
+  'red cards': 'بطاقات حمراء', saves: 'تصديات الحارس', passes: 'التمريرات',
+  'accurate passes': 'تمريرات صحيحة', 'pass accuracy': 'دقة التمرير',
+  tackles: 'الالتحامات', interceptions: 'قطع الكرات', clearances: 'التشتيت',
+  xg: 'الأهداف المتوقعة (xG)', 'expected goals': 'الأهداف المتوقعة (xG)',
+  xgot: 'الأهداف المتوقعة على المرمى (xGOT)',
+};
+function statLabelAr(label: string): string {
+  return STAT_LABELS_AR[label.trim().toLowerCase()] ?? label;
+}
+
 async function loadPitch() {
   const empty = {
     matches: [] as TeamFixture[],
+    matchHomeTeam: undefined as string | undefined,
+    matchAwayTeam: undefined as string | undefined,
+    matchDate: undefined as string | undefined,
     lineupHome: [] as string[],
     lineupAway: [] as string[],
     lineupConfirmed: undefined as boolean | undefined,
@@ -173,7 +198,7 @@ async function loadPitch() {
       ...empty,
       status: {
         status: 'missing_key' as const,
-        message: 'التشكيلات والإحصائيات المتقدمة (xG) بانتظار إضافة مفتاح PitchAPI المجاني في متغيرات بيئة Vercel.',
+        message: 'التشكيل والإحصائيات المتقدمة غير متاحين حاليًا، وسيظهران هنا فور توفرهما.',
       },
     };
   }
@@ -221,7 +246,7 @@ async function loadPitch() {
             for (const item of asArray(group?.items)) {
               const label = str(item?.name ?? item?.label ?? item?.stat);
               if (label && stats.length < 24) {
-                stats.push({ label, home: str(item?.home), away: str(item?.away) });
+                stats.push({ label: statLabelAr(label), home: str(item?.home), away: str(item?.away) });
               }
             }
           }
@@ -230,6 +255,9 @@ async function loadPitch() {
     }
     return {
       matches,
+      matchHomeTeam: latestFinished?.homeTeam,
+      matchAwayTeam: latestFinished?.awayTeam,
+      matchDate: latestFinished?.date,
       lineupHome,
       lineupAway,
       lineupConfirmed,
@@ -244,29 +272,36 @@ async function loadPitch() {
 }
 
 async function loadWikipedia() {
-  try {
-    const title = encodeURIComponent('نادي_الاتحاد_السكندري');
-    const raw = await fetchJson(
-      `https://ar.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&format=json&origin=*&titles=${title}`,
-      { 'User-Agent': 'ItthadAlexTv/1.0 (https://itthadalextv.com)' },
-    );
-    const pages = raw?.query?.pages ?? {};
-    const page: any = Object.values(pages)[0];
-    const extract = str(page?.extract);
-    return {
-      wikiExtract: extract ? extract.slice(0, 900) : undefined,
-      wikiUrl: 'https://ar.wikipedia.org/wiki/نادي_الاتحاد_السكندري',
-      status: extract
-        ? { status: 'ok' as const, message: 'نبذة من ويكيبيديا العربية (CC BY-SA).' }
-        : { status: 'empty' as const, message: 'لا نبذة متاحة من ويكيبيديا حاليًا.' },
-    };
-  } catch {
-    return {
-      wikiExtract: undefined,
-      wikiUrl: 'https://ar.wikipedia.org/wiki/نادي_الاتحاد_السكندري',
-      status: { status: 'unavailable' as const, message: 'ويكيبيديا غير متاحة حاليًا.' },
-    };
+  const wikiUrl = 'https://ar.wikipedia.org/wiki/نادي_الاتحاد_السكندري';
+  const headers = { 'User-Agent': 'ItthadAlexTv/1.0 (https://itthadalextv.com)' };
+  const title = encodeURIComponent('نادي_الاتحاد_السكندري');
+  const attempts = [
+    async () => str((await fetchJson(`https://ar.wikipedia.org/api/rest_v1/page/summary/${title}`, headers))?.extract),
+    async () => {
+      const raw = await fetchJson(
+        `https://ar.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&exlimit=1&format=json&formatversion=2&titles=${title}`,
+        headers,
+      );
+      return str(raw?.query?.pages?.[0]?.extract);
+    },
+  ];
+  for (const attempt of attempts) {
+    try {
+      const extract = await attempt();
+      if (extract) {
+        return {
+          wikiExtract: extract.slice(0, 900),
+          wikiUrl,
+          status: { status: 'ok' as const, message: 'نبذة من ويكيبيديا العربية (CC BY-SA).' },
+        };
+      }
+    } catch { /* try next source, then static fallback */ }
   }
+  return {
+    wikiExtract: 'نادي الاتحاد السكندري نادٍ رياضي مصري من مدينة الإسكندرية، تأسس عام 1914 ويُلقب بزعيم الثغر، وينافس فريقه الأول لكرة القدم في الدوري المصري الممتاز.',
+    wikiUrl,
+    status: { status: 'ok' as const, message: 'نبذة مختصرة، والتفاصيل في ويكيبيديا العربية (CC BY-SA).' },
+  };
 }
 
 export default async function teamDataHandler(req: any, res: any) {
@@ -285,6 +320,7 @@ export default async function teamDataHandler(req: any, res: any) {
   const body: TeamDataResponse = {
     updatedAt: new Date().toISOString(),
     standings: sportscore.standings,
+    standingsMeta: sportscore.standingsMeta,
     fixtures: sportscore.fixtures,
     topScorers: sportscore.topScorers,
     wikiExtract: wikipedia.wikiExtract,
