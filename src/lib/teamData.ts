@@ -1,6 +1,7 @@
 export interface TeamStandingRow {
   position?: number;
   team: string;
+  logoUrl?: string;
   played?: number;
   won?: number;
   drawn?: number;
@@ -30,8 +31,33 @@ export interface TeamTopScorer {
   assists?: number;
 }
 
+export interface TeamLineupPlayer {
+  name: string;
+  number?: number;
+  position?: string;
+  pitchX?: number;
+  pitchY?: number;
+}
+
+export interface TeamMatchEvent {
+  minute?: number;
+  type: string;
+  player?: string;
+  subInPlayer?: string;
+  side?: 'home' | 'away';
+  team?: string;
+  score?: string;
+}
+
+export interface TeamHighlight {
+  title: string;
+  url: string;
+  thumbnailUrl?: string;
+  source?: string;
+}
+
 export interface TeamSourceStatus {
-  status: 'ok' | 'missing_key' | 'unavailable' | 'empty';
+  status: 'ok' | 'missing_key' | 'unavailable' | 'empty' | 'not_configured';
   message: string;
 }
 
@@ -49,15 +75,35 @@ export interface TeamDataResponse {
     matchHomeTeam?: string;
     matchAwayTeam?: string;
     matchDate?: string;
-    lineupHome: string[];
-    lineupAway: string[];
+    matchStatus?: string;
+    formation?: string;
+    lineup: TeamLineupPlayer[];
+    bench: TeamLineupPlayer[];
     lineupConfirmed?: boolean;
-    stats: Array<{ label: string; home?: string; away?: string }>;
+    stats: Array<{ label: string; value?: string }>;
+    events: TeamMatchEvent[];
+    live: {
+      isLive: boolean;
+      minute?: number;
+      homeScore?: string;
+      awayScore?: string;
+      fetchedAt?: string;
+      stale?: boolean;
+    };
     standings?: TeamStandingRow[];
+  };
+  extras: {
+    highlights: TeamHighlight[];
+    headToHead?: { opponent: string; played?: number; ittihadWins?: number; draws?: number; opponentWins?: number };
+    ratings: Array<{ player: string; rating: number }>;
   };
   sources: {
     sportscore: TeamSourceStatus;
     wikipedia: TeamSourceStatus;
+    goal: TeamSourceStatus;
+    highlightly: TeamSourceStatus;
+    tifo: TeamSourceStatus;
+    thesportsdb: TeamSourceStatus;
   };
 }
 
