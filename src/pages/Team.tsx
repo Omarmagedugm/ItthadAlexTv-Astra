@@ -402,11 +402,11 @@ export default function Team() {
               (data?.pitch.lineup.length ?? 0) > 0 ? (
                 <div className="space-y-4">
                   <p className="text-sm font-bold" style={{ color: GREEN }}>
-                    تشكيل الاتحاد السكندري{data!.pitch.formation ? ` (${data!.pitch.formation})` : ''}
+                    {data!.pitch.lineupSource === 'previous' ? 'تشكيل الاتحاد السكندري في الماتش السابق' : 'تشكيل الاتحاد السكندري'}{data!.pitch.formation ? ` (${data!.pitch.formation})` : ''}
                     {' — '}
-                    {data!.pitch.lineupConfirmed === true ? 'مؤكد' : data!.pitch.lineupConfirmed === false ? 'متوقع، ليس رسميًا بعد' : 'آخر ماتش متاح'}
-                    {data!.pitch.matchHomeTeam && data!.pitch.matchAwayTeam ? ` · ${data!.pitch.matchHomeTeam} × ${data!.pitch.matchAwayTeam}` : ''}
-                    {data!.pitch.matchDate ? ` · ${formatDate(data!.pitch.matchDate)}` : ''}
+                    {data!.pitch.lineupSource === 'previous' ? 'آخر تشكيل لعب به الفريق' : data!.pitch.lineupConfirmed === true ? 'مؤكد' : data!.pitch.lineupConfirmed === false ? 'متوقع، ليس رسميًا بعد' : 'آخر ماتش متاح'}
+                    {(data!.pitch.lineupMatchHomeTeam ?? data!.pitch.matchHomeTeam) && (data!.pitch.lineupMatchAwayTeam ?? data!.pitch.matchAwayTeam) ? ` · ${data!.pitch.lineupMatchHomeTeam ?? data!.pitch.matchHomeTeam} × ${data!.pitch.lineupMatchAwayTeam ?? data!.pitch.matchAwayTeam}` : ''}
+                    {(data!.pitch.lineupMatchDate ?? data!.pitch.matchDate) ? ` · ${formatDate(data!.pitch.lineupMatchDate ?? data!.pitch.matchDate!)}` : ''}
                   </p>
                   {data && <LiveMatchCard data={data} />}
                   <LineupPitch players={data!.pitch.lineup} formation={data!.pitch.formation} />

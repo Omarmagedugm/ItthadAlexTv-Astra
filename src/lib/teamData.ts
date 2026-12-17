@@ -80,6 +80,10 @@ export interface TeamDataResponse {
     lineup: TeamLineupPlayer[];
     bench: TeamLineupPlayer[];
     lineupConfirmed?: boolean;
+    lineupSource?: 'live' | 'next' | 'previous';
+    lineupMatchHomeTeam?: string;
+    lineupMatchAwayTeam?: string;
+    lineupMatchDate?: string;
     stats: Array<{ label: string; value?: string }>;
     events: TeamMatchEvent[];
     live: {

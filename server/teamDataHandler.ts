@@ -263,6 +263,10 @@ async function loadPitch() {
     lineup: [] as TeamLineupPlayer[],
     bench: [] as TeamLineupPlayer[],
     lineupConfirmed: undefined as boolean | undefined,
+    lineupSource: undefined as 'live' | 'next' | 'previous' | undefined,
+    lineupMatchHomeTeam: undefined as string | undefined,
+    lineupMatchAwayTeam: undefined as string | undefined,
+    lineupMatchDate: undefined as string | undefined,
     stats: [] as Array<{ label: string; value?: string }>,
     events: [] as TeamMatchEvent[],
     live: { isLive: false } as TeamDataResponse['pitch']['live'],
@@ -340,6 +344,8 @@ async function loadPitch() {
     let lineup: TeamLineupPlayer[] = [];
     let bench: TeamLineupPlayer[] = [];
     let lineupConfirmed: boolean | undefined;
+    let lineupSource: 'live' | 'next' | 'previous' | undefined;
+    let lineupMatch = focus;
     const stats: Array<{ label: string; value?: string }> = [];
     let events: TeamMatchEvent[] = [];
     const live: TeamDataResponse['pitch']['live'] = { isLive: Boolean(liveMatch) };
@@ -399,6 +405,31 @@ async function loadPitch() {
           formation = liveSide.formation ?? formation;
         }
       }
+      if (lineup.length) {
+        lineupSource = liveMatch ? 'live' : focus === latestFinished ? 'previous' : 'next';
+      } else if (latestFinished && latestFinished.id !== focus.id) {
+        // No lineup yet for the upcoming match: show Al Ittihad's lineup
+        // from the previous finished match until the next/live one appears.
+        try {
+          const prevRaw = await fetchJson(
+            `https://api.pitchapi.dev/v1/matches/${encodeURIComponent(latestFinished.id)}/lineups`,
+            headers,
+          );
+          const prevData = prevRaw?.data ?? prevRaw;
+          const prevSideKey = /ittihad|alexandria/i.test(latestFinished.homeTeam) ? 'home' : 'away';
+          const prevSide = parseLineupSide(prevData?.[prevSideKey]);
+          if (prevSide.starters.length) {
+            lineup = prevSide.starters;
+            bench = prevSide.bench;
+            formation = prevSide.formation;
+            lineupConfirmed = prevSide.confirmed ?? (typeof prevData?.confirmed === 'boolean' ? prevData.confirmed : undefined);
+            lineupSource = 'previous';
+            lineupMatch = latestFinished;
+          }
+        } catch {
+          // Honest empty state on the page; never invent a lineup.
+        }
+      }
     }
     return {
       matches,
@@ -410,6 +441,10 @@ async function loadPitch() {
       lineup,
       bench,
       lineupConfirmed,
+      lineupSource,
+      lineupMatchHomeTeam: lineup.length ? lineupMatch?.homeTeam : undefined,
+      lineupMatchAwayTeam: lineup.length ? lineupMatch?.awayTeam : undefined,
+      lineupMatchDate: lineup.length ? lineupMatch?.date : undefined,
       stats,
       events,
       live,
