@@ -42,6 +42,7 @@ const NewsDetail = safeLazy(() => import('./pages/NewsDetail'));
 const Media = safeLazy(() => import('./pages/Media'));
 const Live = safeLazy(() => import('./pages/Live'));
 const Matches = safeLazy(() => import('./pages/Matches'));
+const Team = safeLazy(() => import('./pages/Team'));
 const Profile = safeLazy(() => import('./pages/Profile'));
 const Admin = safeLazy(() => import('./pages/Admin'));
 const FanZone = safeLazy(() => import('./pages/FanZone'));
@@ -837,6 +838,7 @@ function GlobalSEOSynchronizer() {
             <Route path="/media" element={<Media />} />
             <Route path="/live" element={<Live />} />
             <Route path="/matches" element={<Matches />} />
+            <Route path="/team" element={<Team />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/admin" element={<Admin />} />
             <Route path="/game" element={<FeatureGuardRoute sectionKey="game" component={Game} />} />

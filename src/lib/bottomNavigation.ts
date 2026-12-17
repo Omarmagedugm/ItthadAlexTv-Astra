@@ -16,6 +16,7 @@ export const DEFAULT_BOTTOM_NAV_ITEMS: BottomNavigationItem[] = [
 export const BOTTOM_NAV_DESTINATIONS: BottomNavigationItem[] = [
   ...DEFAULT_BOTTOM_NAV_ITEMS,
   {path:'/matches',icon:'calendar_month',label:'المباريات',active:true},
+  {path:'/team',icon:'shield',label:'الفريق',active:true},
   {path:'/live',icon:'live_tv',label:'البث المباشر',active:true},
   {path:'/social',icon:'share',label:'سوشيال ميديا',active:true},
   {path:'/history',icon:'history_edu',label:'تاريخ النادي',active:true},
