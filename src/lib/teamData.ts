@@ -53,6 +53,7 @@ export interface TeamDataResponse {
     lineupAway: string[];
     lineupConfirmed?: boolean;
     stats: Array<{ label: string; home?: string; away?: string }>;
+    standings?: TeamStandingRow[];
   };
   sources: {
     sportscore: TeamSourceStatus;

@@ -46,7 +46,7 @@ async function fetchJson(url: string, headers: Record<string, string> = {}): Pro
 function asArray(value: unknown): any[] {
   if (Array.isArray(value)) return value;
   if (value && typeof value === 'object') {
-    for (const key of ['data', 'standings', 'table', 'rows', 'matches', 'fixtures', 'results', 'items', 'topscorers', 'scorers', 'players']) {
+    for (const key of ['data', 'leagues', 'standings', 'table', 'rows', 'groups', 'matches', 'fixtures', 'results', 'items', 'topscorers', 'scorers', 'players']) {
       const nested = (value as any)[key];
       if (Array.isArray(nested)) return nested;
       if (nested && typeof nested === 'object') {
@@ -73,18 +73,35 @@ function str(value: unknown): string | undefined {
   return undefined;
 }
 
+function flattenStandingRows(raw: any, depth = 0): any[] {
+  if (depth > 4) return [];
+  const rows = asArray(raw);
+  const flat: any[] = [];
+  for (const row of rows) {
+    const nested = row?.rows ?? row?.table ?? row?.standings ?? row?.groups ?? row?.teams;
+    if (Array.isArray(nested) && nested.length && !(row?.team ?? row?.team_name ?? row?.name)) {
+      flat.push(...flattenStandingRows(nested, depth + 1));
+    } else if (Array.isArray(nested) && nested.length && row?.points === undefined && row?.pts === undefined) {
+      flat.push(...flattenStandingRows(nested, depth + 1));
+    } else {
+      flat.push(row);
+    }
+  }
+  return flat;
+}
+
 function normalizeStandings(raw: any): TeamStandingRow[] {
-  return asArray(raw)
+  return flattenStandingRows(raw)
     .map((row: any) => ({
       position: num(row?.position ?? row?.rank ?? row?.pos ?? row?.place),
       team: str(row?.team ?? row?.team_name ?? row?.name) ?? '',
-      played: num(row?.played ?? row?.matches ?? row?.games ?? row?.p),
+      played: num(row?.played ?? row?.matches_played ?? row?.matches ?? row?.games ?? row?.p),
       won: num(row?.won ?? row?.wins ?? row?.w),
       drawn: num(row?.drawn ?? row?.draws ?? row?.d),
       lost: num(row?.lost ?? row?.losses ?? row?.l),
       goalsFor: num(row?.goals_for ?? row?.gf ?? row?.scored),
       goalsAgainst: num(row?.goals_against ?? row?.ga ?? row?.conceded),
-      goalDifference: num(row?.goal_difference ?? row?.gd ?? row?.diff),
+      goalDifference: num(row?.goal_difference ?? row?.goal_diff ?? row?.gd ?? row?.diff),
       points: num(row?.points ?? row?.pts),
       form: str(row?.form),
     }))
@@ -154,7 +171,7 @@ function extractPlayerNames(side: any): string[] {
     if (Array.isArray(value)) return value.forEach(visit);
     if (typeof value === 'object') {
       const name = str(value.player_name ?? value.player ?? value.name);
-      if (name && (value.position !== undefined || value.number !== undefined || value.player !== undefined)) {
+      if (name && (value.position !== undefined || value.number !== undefined || value.shirt_number !== undefined || value.jersey_number !== undefined || value.player !== undefined || value.player_id !== undefined)) {
         names.push(name);
         return;
       }
@@ -191,6 +208,7 @@ async function loadPitch() {
     lineupAway: [] as string[],
     lineupConfirmed: undefined as boolean | undefined,
     stats: [] as Array<{ label: string; home?: string; away?: string }>,
+    standings: [] as TeamStandingRow[],
   };
   const apiKey = (process.env.PITCHAPI_API_KEY || '').trim();
   if (!apiKey) {
@@ -209,7 +227,12 @@ async function loadPitch() {
     const league = leagues.find((item: any) => {
       const name = (str(item?.name) ?? '').toLowerCase();
       const country = (str(item?.country_code ?? item?.country) ?? '').toLowerCase();
-      return name.includes('egypt') || country === 'eg' || country === 'egypt';
+      const slug = (str(item?.slug) ?? '').toLowerCase();
+      const isEgypt = ['eg', 'egy', 'egypt'].includes(country) || name.includes('egypt') || slug.includes('egypt');
+      return isEgypt && (name.includes('premier') || slug.includes('premier') || name.includes('egypt'));
+    }) ?? leagues.find((item: any) => {
+      const country = (str(item?.country_code ?? item?.country) ?? '').toLowerCase();
+      return ['eg', 'egy', 'egypt'].includes(country);
     });
     if (!league?.id) {
       return { ...empty, status: { status: 'empty' as const, message: 'لم يتم العثور على الدوري المصري في PitchAPI.' } };
@@ -222,7 +245,31 @@ async function loadPitch() {
     const matches = all.filter((match) =>
       /ittihad|alexandria/i.test(`${match.homeTeam} ${match.awayTeam}`),
     );
-    const latestFinished = [...matches].reverse().find((match) => match.homeScore !== undefined);
+    // PitchAPI has no table endpoint; build the table from finished results
+    // so standings still work when SportScore returns an empty table.
+    const table = new Map<string, Required<Omit<TeamStandingRow, 'position' | 'form'>> & { form: string[] }>();
+    const ensure = (team: string) => {
+      if (!table.has(team)) table.set(team, { team, played: 0, won: 0, drawn: 0, lost: 0, goalsFor: 0, goalsAgainst: 0, goalDifference: 0, points: 0, form: [] });
+      return table.get(team)!;
+    };
+    const finished = all.filter((m) => m.homeScore !== undefined && m.awayScore !== undefined)
+      .sort((a, b) => String(a.date ?? '').localeCompare(String(b.date ?? '')));
+    for (const m of finished) {
+      const hs = Number(m.homeScore); const as = Number(m.awayScore);
+      if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
+      const home = ensure(m.homeTeam); const away = ensure(m.awayTeam);
+      home.played++; away.played++;
+      home.goalsFor += hs; home.goalsAgainst += as;
+      away.goalsFor += as; away.goalsAgainst += hs;
+      if (hs > as) { home.won++; home.points += 3; away.lost++; home.form.push('W'); away.form.push('L'); }
+      else if (hs < as) { away.won++; away.points += 3; home.lost++; home.form.push('L'); away.form.push('W'); }
+      else { home.drawn++; away.drawn++; home.points++; away.points++; home.form.push('D'); away.form.push('D'); }
+    }
+    const pitchStandings: TeamStandingRow[] = [...table.values()]
+      .map((row) => ({ ...row, goalDifference: row.goalsFor - row.goalsAgainst, form: row.form.slice(-5).join('') }))
+      .sort((a, b) => b.points - a.points || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor || a.team.localeCompare(b.team))
+      .map((row, index) => ({ ...row, position: index + 1 }));
+    const latestFinished = [...matches].filter((match) => match.homeScore !== undefined && match.awayScore !== undefined).sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))[0];
     let lineupHome: string[] = [];
     let lineupAway: string[] = [];
     let lineupConfirmed: boolean | undefined;
@@ -262,6 +309,7 @@ async function loadPitch() {
       lineupAway,
       lineupConfirmed,
       stats,
+      standings: pitchStandings,
       status: matches.length
         ? { status: 'ok' as const, message: 'بيانات PitchAPI محدثة من المصدر.' }
         : { status: 'empty' as const, message: 'لا مباريات للاتحاد في بيانات PitchAPI الحالية.' },
@@ -319,7 +367,7 @@ export default async function teamDataHandler(req: any, res: any) {
   ]);
   const body: TeamDataResponse = {
     updatedAt: new Date().toISOString(),
-    standings: sportscore.standings,
+    standings: sportscore.standings.length ? sportscore.standings : pitch.standings,
     standingsMeta: sportscore.standingsMeta,
     fixtures: sportscore.fixtures,
     topScorers: sportscore.topScorers,
