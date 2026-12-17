@@ -97,6 +97,7 @@ import {
   ChevronRight,
   ArrowUp,
   ArrowDown,
+  ArrowUpDown,
   CloudSun,
   MapPin,
   Sunrise,
@@ -155,6 +156,14 @@ import AdminAnalytics from '../components/admin/AdminAnalytics';
 import AdminMigrationTools from '../components/admin/AdminMigrationTools';
 import AdminGameManager from '../components/admin/AdminGameManager';
 import AdminNotificationsManager from '../components/admin/AdminNotificationsManager';
+import {
+  filterAndSortAdminMatches,
+  getMatchFilterCounts,
+  normalizeMatchSport,
+  type MatchStatusFilter,
+  type MatchSportFilter,
+  type MatchSortOrder,
+} from '../lib/adminMatchesFilter';
 import ScoreSelector from '../components/ScoreSelector';
 import ImageUploader from '../components/ImageUploader';
 import LivePlayer from '../components/live/LivePlayer';
@@ -616,6 +625,9 @@ export default function Admin() {
   const [isExporting, setIsExporting] = useState(false);
   const [aiUsage, setAiUsage] = useState<any[]>([]);
   const [newsFilterType, setNewsFilterType] = useState<'all' | 'news' | 'article'>(() => savedSession.newsFilterType || 'all');
+  const [matchStatusFilter, setMatchStatusFilter] = useState<MatchStatusFilter>(() => savedSession.matchStatusFilter || 'all');
+  const [matchSportFilter, setMatchSportFilter] = useState<MatchSportFilter>(() => savedSession.matchSportFilter || 'all');
+  const [matchSortOrder, setMatchSortOrder] = useState<MatchSortOrder>(() => savedSession.matchSortOrder || 'smart');
 
   const isBootstrapUid = BOOTSTRAP_ADMIN_UIDS.has(profile.uid || '');
   const isSuperAdmin = isSuperAdminProfile(profile);
@@ -1192,6 +1204,9 @@ export default function Admin() {
         liveSportSubTab,
         clubSubTab,
         newsFilterType,
+        matchStatusFilter,
+        matchSportFilter,
+        matchSortOrder,
         orderFilter,
         userSearch,
         userRoleFilter,
@@ -1218,6 +1233,9 @@ export default function Admin() {
     liveSportSubTab,
     clubSubTab,
     newsFilterType,
+    matchStatusFilter,
+    matchSportFilter,
+    matchSortOrder,
     orderFilter,
     userSearch,
     userRoleFilter,
@@ -4905,7 +4923,42 @@ export default function Admin() {
             </div>
           )}
 
-          {activeTab === 'matches' && (
+          {activeTab === 'matches' && (() => {
+            const matchCounts = getMatchFilterCounts(matches, {
+              search: contentSearch,
+              statusFilter: matchStatusFilter,
+              sportFilter: matchSportFilter,
+            });
+            const visibleMatches = filterAndSortAdminMatches(matches, {
+              search: contentSearch,
+              statusFilter: matchStatusFilter,
+              sportFilter: matchSportFilter,
+              sortOrder: matchSortOrder,
+            });
+            const hasActiveMatchControls =
+              matchStatusFilter !== 'all' ||
+              matchSportFilter !== 'all' ||
+              matchSortOrder !== 'smart' ||
+              contentSearch.trim().length > 0;
+
+            const statusTabs: Array<{
+              id: MatchStatusFilter;
+              label: string;
+              dotClass?: string;
+            }> = [
+              { id: 'all', label: 'الكل' },
+              { id: 'live', label: 'مباشرة', dotClass: 'bg-red-500 animate-pulse' },
+              { id: 'upcoming', label: 'قادمة', dotClass: 'bg-emerald-500' },
+              { id: 'finished', label: 'منتهية', dotClass: 'bg-slate-400' },
+            ];
+
+            const sportTabs: Array<{ id: MatchSportFilter; label: string }> = [
+              { id: 'all', label: 'كل الرياضات' },
+              { id: 'football', label: '⚽ كرة قدم' },
+              { id: 'basketball', label: '🏀 كرة سلة' },
+            ];
+
+            return (
             <div className="flex flex-col gap-3">
               <div className="bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/20 p-4 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
                 <div className="flex items-center gap-3">
@@ -4924,72 +4977,237 @@ export default function Admin() {
                   رفع ملف CSV
                 </button>
               </div>
-              {matches.filter(item => 
-                item.homeTeam.toLowerCase().includes(contentSearch.toLowerCase()) || 
-                item.awayTeam.toLowerCase().includes(contentSearch.toLowerCase()) ||
-                item.competition?.toLowerCase().includes(contentSearch.toLowerCase())
-              ).map((item) => (
-                <div key={item.id} className="ds-content-card bg-white dark:bg-card-dark rounded-xl border border-border-light dark:border-border-dark p-3 flex flex-col gap-2">
-             <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="flex flex-col">
-                    <span className="font-bold text-xs text-right whitespace-nowrap">{item.homeTeam} × {item.awayTeam}</span>
-                    <div className="flex items-center gap-2 mt-1 flex-wrap">
-                      <span className={`text-[12px] font-bold text-right ${item.status === 'live' ? 'text-red-500' : 'text-slate-500'}`}>
-                        {item.status === 'live' ? 'مباشر' : item.status === 'finished' ? 'منتهية' : 'قادمة'}
-                      </span>
-                      {isMatchTimeTbd(item) && (
-                        <span className="text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full">
-                          {MATCH_TIME_TBD_LABEL}
-                        </span>
-                      )}
-                      {item.isMatchDay && (
-                        <span className="text-[12px] font-bold bg-accent/20 text-accent px-1.5 py-0.5 rounded-full uppercase tracking-tighter">Match Day</span>
-                      )}
-                    </div>
+
+              {/* Filters & Sorting Bar */}
+              <div className="ds-content-card bg-white dark:bg-card-dark rounded-xl border border-border-light dark:border-border-dark p-3.5 shadow-sm flex flex-col gap-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  {/* Status Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="تصفية حسب حالة المباراة">
+                    {statusTabs.map((tab) => {
+                      const active = matchStatusFilter === tab.id;
+                      const count = matchCounts.status[tab.id];
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setMatchStatusFilter(tab.id)}
+                          aria-pressed={active}
+                          className={`ds-control inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                            active
+                              ? 'bg-primary text-white border-primary shadow-sm shadow-primary/20'
+                              : 'bg-slate-50 dark:bg-surface-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-border-dark hover:border-primary/50'
+                          }`}
+                        >
+                          {tab.dotClass && (
+                            <span className={`w-2 h-2 rounded-full ${active ? 'bg-white' : tab.dotClass}`} />
+                          )}
+                          <span>{tab.label}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
+                              active
+                                ? 'bg-white/20 text-white'
+                                : 'bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Sport Filter */}
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="تصفية حسب الرياضة">
+                    {sportTabs.map((tab) => {
+                      const active = matchSportFilter === tab.id;
+                      const count = matchCounts.sport[tab.id];
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setMatchSportFilter(tab.id)}
+                          aria-pressed={active}
+                          className={`ds-control inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
+                            active
+                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm shadow-emerald-600/20'
+                              : 'bg-slate-50 dark:bg-surface-dark text-slate-600 dark:text-slate-300 border-slate-200 dark:border-border-dark hover:border-emerald-500/50'
+                          }`}
+                        >
+                          <span>{tab.label}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-md text-[10px] tabular-nums ${
+                              active
+                                ? 'bg-white/20 text-white'
+                                : 'bg-slate-200/80 dark:bg-white/10 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-bold ml-1">{item.homeScore} - {item.awayScore}</span>
-                  {item.status === 'live' && (
-                    <div className="ds-content-card flex items-center gap-1 bg-slate-50 dark:bg-surface-dark px-2 py-1 rounded-lg border border-border-light dark:border-border-dark">
-                      <span className="text-[12px] font-bold tabular-nums">
-                        {item.sport === 'basketball' ? `${calculateCurrentMinute(item)}:00 (تنازلي)` : `${calculateCurrentMinute(item)}'`}
-                      </span>
-                      <button 
-                        onClick={() => handleTimerAction(item.isTimerRunning ? 'pause' : 'start', item)}
-                        className={`ds-control p-1 rounded-md transition-colors ${item.isTimerRunning ? 'text-orange-500 bg-orange-50' : 'text-green-500 bg-green-50'}`}
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100 dark:border-border-dark">
+                  <div className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+                    <span>
+                      عرض <strong className="text-slate-900 dark:text-white tabular-nums">{visibleMatches.length}</strong> من أصل{' '}
+                      <strong className="text-slate-900 dark:text-white tabular-nums">{matches.length}</strong> مباراة
+                    </span>
+                    {hasActiveMatchControls && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMatchStatusFilter('all');
+                          setMatchSportFilter('all');
+                          setMatchSortOrder('smart');
+                          setContentSearch('');
+                        }}
+                        className="ds-control text-[11px] font-bold text-red-500 hover:text-red-600 underline underline-offset-2"
                       >
-                        {item.isTimerRunning ? <X size={12} /> : <PlayCircle size={12} />}
+                        إعادة ضبط
                       </button>
-                      <button 
-                        onClick={() => handleTimerAction('reset', item)}
-                        className="ds-control p-1 text-slate-400 hover:text-red-500 transition-colors"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-1">
-                    <button 
-                      onClick={async () => {
-                        const newId = featuredMatchId === item.id ? null : item.id;
-                        await setDoc(doc(db, 'settings', 'featured_match'), { matchId: newId });
-                        toast.success(newId ? 'تم تمييز المباراة في الصفحة الرئيسية' : 'تم إلغاء تمييز المباراة');
-                      }}
-                      className={`ds-control p-1.5 rounded-lg transition-all ${featuredMatchId === item.id ? 'text-yellow-500 bg-yellow-50' : 'text-slate-400 hover:text-yellow-500'}`}
-                    >
-                      <Star size={16} fill={featuredMatchId === item.id ? 'currentColor' : 'none'} />
-                    </button>
-                    <button onClick={() => handleEditMatch(item)} className="ds-control p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/10 rounded-lg transition-all"><Edit2 size={16} /></button>
-                    <button onClick={() => handleDelete('matches', item.id)} className="ds-control p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-lg transition-all"><Trash2 size={16} /></button>
+                    )}
                   </div>
+
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+                    <span className="inline-flex items-center gap-1 shrink-0">
+                      <ArrowUpDown size={14} className="text-primary" />
+                      الترتيب:
+                    </span>
+                    <select
+                      value={matchSortOrder}
+                      onChange={(e) => setMatchSortOrder(e.target.value as MatchSortOrder)}
+                      aria-label="ترتيب المباريات"
+                      className="ds-form-control bg-slate-50 dark:bg-surface-dark border border-slate-200 dark:border-border-dark rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-white focus:border-primary outline-none"
+                    >
+                      <option value="smart">الترتيب الذكي (المباشرة ثم القادمة الأقرب ثم المنتهية)</option>
+                      <option value="date_desc">الأحدث أولاً (حسب التاريخ)</option>
+                      <option value="date_asc">الأقدم أولاً (حسب التاريخ)</option>
+                      <option value="status">حسب الحالة ثم الأحدث</option>
+                    </select>
+                  </label>
                 </div>
               </div>
+
+              {visibleMatches.map((item) => {
+                const sportType = normalizeMatchSport(item.sport);
+                const formattedDate =
+                  !isMatchTimeTbd(item) && item.date && !Number.isNaN(new Date(item.date).getTime())
+                    ? formatInTimeZone(new Date(item.date), 'Africa/Cairo', 'yyyy/MM/dd • HH:mm')
+                    : '';
+
+                return (
+                <div key={item.id} className="ds-content-card bg-white dark:bg-card-dark rounded-xl border border-border-light dark:border-border-dark p-3 flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex flex-col min-w-0">
+                        <span className="font-bold text-xs text-right whitespace-nowrap">{item.homeTeam} × {item.awayTeam}</span>
+                        <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                              item.status === 'live'
+                                ? 'bg-red-500/15 text-red-600 dark:text-red-400'
+                                : item.status === 'finished'
+                                  ? 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300'
+                                  : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                            }`}
+                          >
+                            {item.status === 'live' ? 'مباشر' : item.status === 'finished' ? 'منتهية' : 'قادمة'}
+                          </span>
+                          <span
+                            className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                              sportType === 'basketball'
+                                ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300'
+                                : 'bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                            }`}
+                          >
+                            {sportType === 'basketball' ? '🏀 كرة سلة' : '⚽ كرة قدم'}
+                          </span>
+                          {item.competition && (
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                              • {item.competition}
+                            </span>
+                          )}
+                          {formattedDate ? (
+                            <span className="text-[11px] font-bold text-slate-400 tabular-nums" dir="ltr">
+                              {formattedDate}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 px-2 py-0.5 rounded-full">
+                              {MATCH_TIME_TBD_LABEL}
+                            </span>
+                          )}
+                          {item.isMatchDay && (
+                            <span className="text-[11px] font-bold bg-accent/20 text-accent px-1.5 py-0.5 rounded-full uppercase tracking-tighter">Match Day</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-sm font-bold ml-1 tabular-nums">{item.homeScore} - {item.awayScore}</span>
+                      {item.status === 'live' && (
+                        <div className="ds-content-card flex items-center gap-1 bg-slate-50 dark:bg-surface-dark px-2 py-1 rounded-lg border border-border-light dark:border-border-dark">
+                          <span className="text-[12px] font-bold tabular-nums">
+                            {item.sport === 'basketball' ? `${calculateCurrentMinute(item)}:00 (تنازلي)` : `${calculateCurrentMinute(item)}'`}
+                          </span>
+                          <button 
+                            onClick={() => handleTimerAction(item.isTimerRunning ? 'pause' : 'start', item)}
+                            className={`ds-control p-1 rounded-md transition-colors ${item.isTimerRunning ? 'text-orange-500 bg-orange-50' : 'text-green-500 bg-green-50'}`}
+                          >
+                            {item.isTimerRunning ? <X size={12} /> : <PlayCircle size={12} />}
+                          </button>
+                          <button 
+                            onClick={() => handleTimerAction('reset', item)}
+                            className="ds-control p-1 text-slate-400 hover:text-red-500 transition-colors"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      )}
+                      <div className="flex items-center gap-1">
+                        <button 
+                          onClick={async () => {
+                            const newId = featuredMatchId === item.id ? null : item.id;
+                            await setDoc(doc(db, 'settings', 'featured_match'), { matchId: newId });
+                            toast.success(newId ? 'تم تمييز المباراة في الصفحة الرئيسية' : 'تم إلغاء تمييز المباراة');
+                          }}
+                          className={`ds-control p-1.5 rounded-lg transition-all ${featuredMatchId === item.id ? 'text-yellow-500 bg-yellow-50' : 'text-slate-400 hover:text-yellow-500'}`}
+                        >
+                          <Star size={16} fill={featuredMatchId === item.id ? 'currentColor' : 'none'} />
+                        </button>
+                        <button onClick={() => handleEditMatch(item)} className="ds-control p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/10 rounded-lg transition-all"><Edit2 size={16} /></button>
+                        <button onClick={() => handleDelete('matches', item.id)} className="ds-control p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-lg transition-all"><Trash2 size={16} /></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+              })}
+
+              {visibleMatches.length === 0 && (
+                <div className="ds-content-card py-12 text-center bg-white dark:bg-card-dark rounded-xl border border-dashed border-slate-200 dark:border-border-dark flex flex-col items-center gap-3">
+                  <p className="text-sm font-bold text-slate-500">لا توجد مباريات مطابقة للتصنيف أو البحث المحدد</p>
+                  {hasActiveMatchControls && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMatchStatusFilter('all');
+                        setMatchSportFilter('all');
+                        setMatchSortOrder('smart');
+                        setContentSearch('');
+                      }}
+                      className="ds-control px-4 py-2 rounded-xl bg-primary text-white text-xs font-bold shadow-sm"
+                    >
+                      عرض كل المباريات
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
-          ))}
-          </div>
-          )}
+            );
+          })()}
 
           {activeTab === 'posts' && (
             <div className="flex flex-col gap-3">
