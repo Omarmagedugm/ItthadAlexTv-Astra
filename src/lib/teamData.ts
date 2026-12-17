@@ -42,9 +42,13 @@ export interface TeamDataResponse {
   topScorers: TeamTopScorer[];
   wikiExtract?: string;
   wikiUrl?: string;
+  standingsMeta?: { season?: string; round?: string };
   pitch: {
     status: TeamSourceStatus;
     matches: TeamFixture[];
+    matchHomeTeam?: string;
+    matchAwayTeam?: string;
+    matchDate?: string;
     lineupHome: string[];
     lineupAway: string[];
     lineupConfirmed?: boolean;

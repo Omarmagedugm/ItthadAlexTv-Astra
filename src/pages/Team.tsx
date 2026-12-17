@@ -49,10 +49,30 @@ function formatDate(value?: string): string {
   }).format(date) + ' بتوقيت مصر';
 }
 
+function matchTime(value?: string): number {
+  const t = value ? new Date(value).getTime() : NaN;
+  return Number.isNaN(t) ? NaN : t;
+}
+
+function SafeImage({ src, alt }: { src?: string; alt: string }) {
+  const [broken, setBroken] = useState(false);
+  if (!src || broken) {
+    return (
+      <div role="img" aria-label={alt} className="flex aspect-video w-full items-center justify-center text-2xl font-extrabold text-white" style={{ background: `linear-gradient(135deg, ${GREEN}, #0e5a42)` }}>
+        الاتحاد
+      </div>
+    );
+  }
+  return <img src={src} alt={alt} width={640} height={360} loading="lazy" onError={() => setBroken(true)} className="aspect-video w-full object-cover" />;
+}
+
+const PUBLIC_PITCH_MESSAGE = 'التشكيل والإحصائيات المتقدمة غير متاحين حاليًا، وسيظهران هنا فور توفرهما.';
+
 export default function Team() {
   const news = useAppStore((state) => state.news);
   const media = useAppStore((state) => state.media);
   const matches = useAppStore((state) => state.matches);
+  const mediaPlaylists = useAppStore((state) => state.mediaPlaylists);
   const [tab, setTab] = useState<TabId>('overview');
   const [data, setData] = useState<TeamDataResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,20 +83,57 @@ export default function Team() {
     fetchTeamData(controller.signal)
       .then((result) => setData(result))
       .catch((err) => {
-        if (err?.name !== 'AbortError') setError('تعذر تحميل بيانات الفريق الخارجية حاليًا، وبيانات التطبيق متاحة في تبويبات الأخبار والفيديوهات والماتشات.');
+        if (err?.name !== 'AbortError') setError('تعذر تحميل البيانات الخارجية حاليًا، وبيانات التطبيق المعروضة هنا محدثة من إدارة القناة.');
       })
       .finally(() => setLoading(false));
     return () => controller.abort();
   }, []);
 
   const footballMatches = useMemo(
-    () => (matches || []).filter((match) => match.sport !== 'basketball'),
+    () => (matches || []).filter((match) => match.sport === 'football'),
     [matches],
   );
-  const nextMatch = footballMatches.find((match) => match.status === 'upcoming' || match.status === 'live');
-  const lastMatch = [...footballMatches].reverse().find((match) => match.status === 'finished');
-  const videos = useMemo(() => (media || []).filter((item) => item.type === 'video').slice(0, 24), [media]);
-  const latestNews = useMemo(() => (news || []).slice(0, 24), [news]);
+  const now = Date.now();
+  const nextMatch = useMemo(() => {
+    const live = footballMatches.filter((m) => m.status === 'live')
+      .sort((a, b) => (matchTime(a.date) || 0) - (matchTime(b.date) || 0))[0];
+    if (live) return live;
+    return footballMatches
+      .filter((m) => m.status === 'upcoming' && !m.timeTbd && matchTime(m.date) >= now - 3 * 60 * 60 * 1000)
+      .sort((a, b) => matchTime(a.date) - matchTime(b.date))[0];
+  }, [footballMatches, now]);
+  const lastMatch = useMemo(
+    () => footballMatches
+      .filter((m) => m.status === 'finished' && !Number.isNaN(matchTime(m.date)) && matchTime(m.date) <= now)
+      .sort((a, b) => matchTime(b.date) - matchTime(a.date))[0],
+    [footballMatches, now],
+  );
+  const sortedMatches = useMemo(() => {
+    const upcoming = footballMatches
+      .filter((m) => m.status !== 'finished' && (m.status === 'live' || Number.isNaN(matchTime(m.date)) || matchTime(m.date) >= now - 3 * 60 * 60 * 1000))
+      .sort((a, b) => (matchTime(a.date) || Number.MAX_SAFE_INTEGER) - (matchTime(b.date) || Number.MAX_SAFE_INTEGER));
+    const finished = footballMatches
+      .filter((m) => m.status === 'finished')
+      .sort((a, b) => (matchTime(b.date) || 0) - (matchTime(a.date) || 0));
+    return [...upcoming, ...finished];
+  }, [footballMatches, now]);
+  const videos = useMemo(() => {
+    const playlistTitle = new Map((mediaPlaylists || []).map((pl) => [pl.id, pl.title || '']));
+    const all = (media || []).filter((item) => item.type === 'video');
+    const football = all.filter((item) => /قدم/.test(playlistTitle.get(item.playlistId || '') || ''));
+    const pool = football.length ? football : all.filter((item) => {
+      const pl = playlistTitle.get(item.playlistId || '') || '';
+      return !/سلة|برامج|طائرة|يد/.test(pl) && !/كرة السلة|سلة|طائرة/.test(item.title || '');
+    });
+    return pool.slice(0, 24);
+  }, [media, mediaPlaylists]);
+  const latestNews = useMemo(
+    () => (news || [])
+      .filter((item) => !/سلة|ألعاب أخرى|طائرة|يد/.test(item.category || ''))
+      .filter((item) => /قدم|الفريق|انتقالات|تقارير|النادي/.test(item.category || '') || !/كرة السلة|السلة|الطائرة/.test(item.title || ''))
+      .slice(0, 24),
+    [news],
+  );
   const ittihadRow = data?.standings.find((row) => /ittihad|الاتحاد/i.test(row.team));
 
   return (
@@ -86,12 +143,12 @@ export default function Team() {
         <p className="mt-1 text-sm text-emerald-50/90">الاتحاد السكندري — الماتشات والترتيب والتشكيل والإحصائيات والأخبار والفيديوهات في مكان واحد.</p>
         {ittihadRow && (
           <p className="mt-3 text-sm font-bold">
-            المركز الحالي في الدوري: {ittihadRow.position ?? '—'}
+            المركز في جدول المصدر الخارجي: {ittihadRow.position ?? '—'}
             {ittihadRow.points !== undefined ? ` · ${ittihadRow.points} نقطة` : ''}
           </p>
         )}
         {data?.updatedAt && (
-          <p className="mt-1 text-xs text-emerald-50/80">آخر تحديث للبيانات الخارجية: {formatDate(data.updatedAt)}</p>
+          <p className="mt-1 text-xs text-emerald-50/80">وقت جلب البيانات الخارجية: {formatDate(data.updatedAt)} — وقد يتأخر المصدر عن آخر الجولات</p>
         )}
       </header>
 
@@ -115,9 +172,11 @@ export default function Team() {
           <Skeleton />
         ) : (
           <>
-            {error && tab !== 'news' && tab !== 'videos' && <EmptyState message={error} />}
+            {error && tab !== 'news' && tab !== 'videos' && (
+              <p className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-800">{error}</p>
+            )}
 
-            {tab === 'overview' && !error && (
+            {tab === 'overview' && (
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <article className="rounded-2xl bg-white p-4 shadow-sm" style={{ minHeight: 120 }}>
@@ -129,7 +188,7 @@ export default function Team() {
                   <article className="rounded-2xl bg-white p-4 shadow-sm" style={{ minHeight: 120 }}>
                     <h2 className="font-extrabold" style={{ color: GREEN }}>آخر نتيجة</h2>
                     {lastMatch ? (
-                      <p className="mt-2 text-sm">{lastMatch.homeTeam}: {lastMatch.homeScore}<br />{lastMatch.awayTeam}: {lastMatch.awayScore}</p>
+                      <p className="mt-2 text-sm">{lastMatch.homeTeam}: {lastMatch.homeScore}<br />{lastMatch.awayTeam}: {lastMatch.awayScore}<br /><span className="text-slate-600">{formatDate(lastMatch.date)}{lastMatch.competition ? ` · ${lastMatch.competition}` : ''}</span></p>
                     ) : <p className="mt-2 text-sm text-slate-600">لا نتيجة مسجلة في التطبيق حاليًا.</p>}
                   </article>
                 </div>
@@ -149,46 +208,28 @@ export default function Team() {
 
             {tab === 'matches' && (
               <div className="space-y-3">
-                {footballMatches.length > 0 && (
-                  <>
-                    <h2 className="font-extrabold" style={{ color: GREEN }}>ماتشات التطبيق</h2>
-                    {footballMatches.map((match) => (
-                      <article key={match.id} className="rounded-2xl bg-white p-4 shadow-sm">
-                        <p className="font-bold">{match.homeTeam} × {match.awayTeam}</p>
-                        <p className="mt-1 text-sm text-slate-600">
-                          {match.status === 'finished' || match.status === 'live'
-                            ? `${match.homeTeam}: ${match.homeScore} · ${match.awayTeam}: ${match.awayScore}`
-                            : formatDate(match.date)}
-                          {match.competition ? ` · ${match.competition}` : ''}
-                        </p>
-                      </article>
-                    ))}
-                  </>
-                )}
-                {(data?.fixtures.length ?? 0) > 0 && (
-                  <>
-                    <h2 className="font-extrabold" style={{ color: GREEN }}>ماتشات من المصدر الخارجي</h2>
-                    {data!.fixtures.map((fixture) => (
-                      <article key={fixture.id} className="rounded-2xl bg-white p-4 shadow-sm">
-                        <p className="font-bold">{fixture.homeTeam} × {fixture.awayTeam}</p>
-                        <p className="mt-1 text-sm text-slate-600">
-                          {fixture.homeScore !== undefined && fixture.awayScore !== undefined
-                            ? `${fixture.homeTeam}: ${fixture.homeScore} · ${fixture.awayTeam}: ${fixture.awayScore}`
-                            : formatDate(fixture.date)}
-                          {fixture.competition ? ` · ${fixture.competition}` : ''}
-                        </p>
-                      </article>
-                    ))}
-                  </>
-                )}
-                {footballMatches.length === 0 && (data?.fixtures.length ?? 0) === 0 && !error && (
-                  <EmptyState message="لا ماتشات متاحة حاليًا." />
-                )}
+                {sortedMatches.length > 0 ? sortedMatches.map((match) => (
+                  <article key={match.id} className="rounded-2xl bg-white p-4 shadow-sm">
+                    <p className="font-bold">{match.homeTeam} × {match.awayTeam}</p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {match.status === 'finished' || match.status === 'live'
+                        ? `${match.homeTeam}: ${match.homeScore} · ${match.awayTeam}: ${match.awayScore} · ${formatDate(match.date)}`
+                        : formatDate(match.date)}
+                      {match.competition ? ` · ${match.competition}` : ''}
+                    </p>
+                  </article>
+                )) : <EmptyState message="لا ماتشات مسجلة في التطبيق حاليًا." />}
               </div>
             )}
 
-            {tab === 'standings' && !error && (
+            {tab === 'standings' && (
               (data?.standings.length ?? 0) > 0 ? (
+                <div>
+                  <p className="mb-2 text-xs text-slate-500">
+                    الجدول من مصدر خارجي وقد يتأخر عن آخر الجولات، فتحقق من تاريخه قبل الاعتماد عليه.
+                    {data?.standingsMeta?.season ? ` الموسم: ${data.standingsMeta.season}.` : ''}
+                    {data?.standingsMeta?.round ? ` الجولة: ${data.standingsMeta.round}.` : ''}
+                  </p>
                 <div className="overflow-x-auto rounded-2xl bg-white shadow-sm">
                   <table className="w-full min-w-[560px] text-sm">
                     <thead>
@@ -219,17 +260,20 @@ export default function Team() {
                     </tbody>
                   </table>
                 </div>
-              ) : <EmptyState message={data?.sources.sportscore.message ?? 'الترتيب غير متاح حاليًا.'} />
+                </div>
+              ) : <EmptyState message="جدول الترتيب غير متاح حاليًا." />
             )}
 
-            {tab === 'lineup' && !error && (
+            {tab === 'lineup' && (
               (data?.pitch.lineupHome.length || data?.pitch.lineupAway.length) ? (
                 <div className="space-y-4">
                   <p className="text-sm font-bold" style={{ color: GREEN }}>
                     {data.pitch.lineupConfirmed === true ? 'تشكيل مؤكد' : data.pitch.lineupConfirmed === false ? 'تشكيل متوقع — ليس رسميًا بعد' : 'تشكيل آخر ماتش متاح'}
+                    {data.pitch.matchHomeTeam && data.pitch.matchAwayTeam ? ` — ${data.pitch.matchHomeTeam} × ${data.pitch.matchAwayTeam}` : ''}
+                    {data.pitch.matchDate ? ` · ${formatDate(data.pitch.matchDate)}` : ''}
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    {[{ title: 'الفريق الأول', names: data.pitch.lineupHome }, { title: 'الفريق الثاني', names: data.pitch.lineupAway }].map((side) => (
+                    {[{ title: data.pitch.matchHomeTeam || 'الفريق الأول', names: data.pitch.lineupHome }, { title: data.pitch.matchAwayTeam || 'الفريق الثاني', names: data.pitch.lineupAway }].map((side) => (
                       <article key={side.title} className="rounded-2xl bg-white p-4 shadow-sm">
                         <h2 className="font-extrabold" style={{ color: GREEN }}>{side.title}</h2>
                         <ul className="mt-2 space-y-1 text-sm">
@@ -239,14 +283,15 @@ export default function Team() {
                     ))}
                   </div>
                 </div>
-              ) : <EmptyState message={data?.pitch.status.message ?? 'التشكيل غير متاح حاليًا.'} />
+              ) : <EmptyState message={PUBLIC_PITCH_MESSAGE} />
             )}
 
-            {tab === 'stats' && !error && (
+            {tab === 'stats' && (
               <div className="space-y-4">
                 {(data?.topScorers.length ?? 0) > 0 && (
                   <article className="rounded-2xl bg-white p-4 shadow-sm">
                     <h2 className="font-extrabold" style={{ color: GREEN }}>هدافو الدوري</h2>
+                    <p className="mt-1 text-xs text-slate-500">من مصدر خارجي وقد يتأخر عن آخر الجولات.</p>
                     <ul className="mt-2 space-y-1 text-sm">
                       {data!.topScorers.map((scorer, index) => (
                         <li key={`${scorer.player}-${index}`} className="flex justify-between gap-3">
@@ -259,18 +304,19 @@ export default function Team() {
                 )}
                 {(data?.pitch.stats.length ?? 0) > 0 ? (
                   <article className="rounded-2xl bg-white p-4 shadow-sm">
-                    <h2 className="font-extrabold" style={{ color: GREEN }}>إحصائيات آخر ماتش</h2>
+                    <h2 className="font-extrabold" style={{ color: GREEN }}>إحصائيات آخر ماتش{data.pitch.matchHomeTeam && data.pitch.matchAwayTeam ? ` — ${data.pitch.matchHomeTeam} × ${data.pitch.matchAwayTeam}` : ''}</h2>
+                    {data.pitch.matchDate && <p className="mt-1 text-xs text-slate-500">{formatDate(data.pitch.matchDate)}</p>}
                     <ul className="mt-2 space-y-1 text-sm">
                       {data!.pitch.stats.map((stat) => (
                         <li key={stat.label} className="flex justify-between gap-3">
                           <span>{stat.label}</span>
-                          <span>{stat.home ?? '—'} · {stat.away ?? '—'}</span>
+                          <span>{data.pitch.matchHomeTeam || 'المضيف'}: {stat.home ?? '—'} · {data.pitch.matchAwayTeam || 'الضيف'}: {stat.away ?? '—'}</span>
                         </li>
                       ))}
                     </ul>
                   </article>
                 ) : (
-                  <EmptyState message={data?.pitch.status.message ?? 'الإحصائيات المتقدمة غير متاحة حاليًا.'} />
+                  <EmptyState message={PUBLIC_PITCH_MESSAGE} />
                 )}
               </div>
             )}
@@ -280,7 +326,7 @@ export default function Team() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {latestNews.map((item) => (
                     <Link key={item.id} to={`/news/${item.slug || item.id}`} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-                      {item.image && <img src={item.image} alt="" width={640} height={360} loading="lazy" className="aspect-video w-full object-cover" />}
+                      {<SafeImage src={item.image} alt={item.title} />}
                       <span className="block p-4 font-bold">{item.title}</span>
                     </Link>
                   ))}
@@ -293,7 +339,7 @@ export default function Team() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {videos.map((item) => (
                     <a key={item.id} href={item.videoUrl || item.url} target="_blank" rel="noopener" className="overflow-hidden rounded-2xl bg-white shadow-sm">
-                      {item.thumbnailUrl && <img src={item.thumbnailUrl} alt="" width={640} height={360} loading="lazy" className="aspect-video w-full object-cover" />}
+                      {<SafeImage src={item.thumbnailUrl} alt={item.title} />}
                       <span className="block p-4 font-bold">{item.title}</span>
                     </a>
                   ))}
