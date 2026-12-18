@@ -153,6 +153,7 @@ const PublicServicesWidget = safeWidgetLazy(() => import("../components/widgets/
 const VideoEmbedWidget = safeWidgetLazy(() => import("../components/widgets/VideoEmbedWidget"));
 const GameAdWidget = safeWidgetLazy(() => import("../components/widgets/GameAdWidget"));
 const TeamStandingsWidget = safeWidgetLazy(() => import("../components/widgets/TeamStandingsWidget"));
+const AnnouncementWidget = safeWidgetLazy(() => import("../components/widgets/AnnouncementWidget"));
 
 function WidgetSkeletonFallback() {
   return (
@@ -1707,6 +1708,22 @@ export default function Home() {
       case "matches":
         if (upcomingMatches.length === 0) return null;
         return <motion.section key={section.id} variants={itemVariants} className="home-fixtures-carousel-section"><UpcomingMatchesCarousel matches={upcomingMatches} title={section.title}/></motion.section>;
+
+      case "announcement":
+        return (
+          <motion.section key={section.id} variants={itemVariants}>
+            <Suspense fallback={<WidgetSkeletonFallback />}>
+              <AnnouncementWidget
+                sectionId={section.id}
+                title={section.title}
+                subtitle={section.subtitle}
+                buttonText={section.buttonText}
+                link={section.link}
+                dismissible={section.dismissible !== false}
+              />
+            </Suspense>
+          </motion.section>
+        );
 
       case "team_standings":
         return (

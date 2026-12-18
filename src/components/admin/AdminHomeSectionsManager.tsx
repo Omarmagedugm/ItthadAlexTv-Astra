@@ -91,6 +91,12 @@ export const SECTION_METADATA: Record<string, { label: string; icon: React.React
     color: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
     desc: 'ويدجت يعرض ترتيب الاتحاد السكندري مع فرقتين قبله وفرقتين بعده وزر المزيد لصفحة الترتيب'
   },
+  announcement: {
+    label: 'إعلان قسم جديد 📣',
+    icon: <Megaphone size={16} />,
+    color: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
+    desc: 'بانر إعلاني في الصفحة الرئيسية: عدّل العنوان والنص ونص الزر والرابط، واظهره أو اخفيه ورتّب مكانه من هنا'
+  },
   news: { 
     label: 'شريط الأخبار الرسمية', 
     icon: <Newspaper size={16} />, 
@@ -241,7 +247,7 @@ export default function AdminHomeSectionsManager() {
   useEffect(() => {
     if (homeSections) {
       // Normalize and sort
-      const sorted = resolveHomeSections(homeSections).sort((a, b) => {
+      const sorted = resolveHomeSections(homeSections, true).sort((a, b) => {
         if (a.pinned && !b.pinned) return -1;
         if (!a.pinned && b.pinned) return 1;
         return (a.order ?? 0) - (b.order ?? 0);
@@ -334,7 +340,8 @@ export default function AdminHomeSectionsManager() {
   // Delete section
   const handleDelete = (id: string, title?: string) => {
     if (window.confirm(`هل أنت متأكد من حذف الويدجت "${title || id}" من الصفحة الرئيسية؟`)) {
-      const filtered = WELCOME_SECTIONS.some(s => s.id === id)
+      const target = sections.find(s => s.id === id);
+      const filtered = (WELCOME_SECTIONS.some(s => s.id === id) || target?.type === 'announcement' || target?.type === 'team_standings')
         ? sections.map(s => s.id === id ? { ...s, active: false } : s)
         : sections.filter(s => s.id !== id);
       normalizeAndSetSections(filtered);
@@ -388,7 +395,11 @@ export default function AdminHomeSectionsManager() {
       autoplay: newSectionAutoplay,
       htmlCode: newSectionType === 'widget' ? newSectionHtml : undefined,
       imageUrl: newSectionType === 'image' ? newSectionImageUrl : undefined,
-      link: (newSectionType === 'image' || newSectionType === 'tickets') ? newSectionLink : undefined,
+      link: (newSectionType === 'image' || newSectionType === 'tickets' || newSectionType === 'announcement' || newSectionType === 'team_standings')
+        ? (newSectionLink.trim() || (newSectionType === 'announcement' ? '/team' : undefined))
+        : undefined,
+      buttonText: newSectionType === 'announcement' ? 'اكتشف الآن' : undefined,
+      dismissible: newSectionType === 'announcement' ? true : undefined,
       bannerHeight: newSectionType === 'image' ? newSectionBannerHeight : undefined,
       bannerSize: newSectionType === 'image' ? newSectionBannerSize : undefined,
       imageFit: newSectionType === 'image' ? newSectionImageFit : undefined,
@@ -441,6 +452,8 @@ export default function AdminHomeSectionsManager() {
         ...(s.htmlCode ? { htmlCode: s.htmlCode } : {}),
         ...(s.imageUrl ? { imageUrl: s.imageUrl } : {}),
         ...(s.link ? { link: s.link } : {}),
+        ...(s.buttonText ? { buttonText: s.buttonText } : {}),
+        ...(typeof s.dismissible === 'boolean' ? { dismissible: s.dismissible } : {}),
         ...(typeof s.bannerHeight === 'number' ? { bannerHeight: s.bannerHeight } : {}),
         ...(s.bannerSize ? { bannerSize: s.bannerSize } : {}),
         ...(s.imageFit ? { imageFit: s.imageFit } : {}),
@@ -928,6 +941,79 @@ export default function AdminHomeSectionsManager() {
                       </div>
                     </div>
                   )}
+                </div>
+              )}
+
+              {/* Announcement widget fields */}
+              {editingSection.type === 'announcement' && (
+                <div className="ds-content-card space-y-3 p-3.5 bg-slate-50 dark:bg-surface-dark rounded-lg border border-slate-200 dark:border-border-dark">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      النص الفرعي تحت العنوان
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={editingSection.subtitle || ''}
+                      onChange={(e) => setEditingSection({ ...editingSection, subtitle: e.target.value })}
+                      placeholder="مثال: تابع تشكيل الاتحاد وترتيبه في الدوري من مكان واحد"
+                      className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-white dark:bg-surface-dark text-xs font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      نص الزر
+                    </label>
+                    <input
+                      type="text"
+                      value={editingSection.buttonText || ''}
+                      onChange={(e) => setEditingSection({ ...editingSection, buttonText: e.target.value })}
+                      placeholder="اكتشف صفحة الفريق"
+                      className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-white dark:bg-surface-dark text-xs font-bold"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                      رابط الزر (داخلي مثل /team أو رابط كامل)
+                    </label>
+                    <input
+                      type="text"
+                      value={editingSection.link || ''}
+                      onChange={(e) => setEditingSection({ ...editingSection, link: e.target.value })}
+                      placeholder="/team"
+                      className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-white dark:bg-surface-dark text-xs font-bold text-left dir-ltr"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={editingSection.dismissible !== false}
+                      onChange={(e) => setEditingSection({ ...editingSection, dismissible: e.target.checked })}
+                      className="accent-primary"
+                    />
+                    السماح للزائر بإخفاء الإعلان (زر ×)
+                  </label>
+                  <p className="text-[11px] font-bold text-slate-400">
+                    للإخفاء الكامل من الصفحة الرئيسية استخدم زر العين بجانب الويدجت، ولتغيير مكانه استخدم أسهم الترتيب.
+                  </p>
+                </div>
+              )}
+
+              {/* Standings widget link */}
+              {editingSection.type === 'team_standings' && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    رابط زر «المزيد» (الافتراضي: صفحة ترتيب الفريق)
+                  </label>
+                  <input
+                    type="text"
+                    value={editingSection.link || ''}
+                    onChange={(e) => setEditingSection({ ...editingSection, link: e.target.value })}
+                    placeholder="/team?tab=standings"
+                    className="ds-form-control w-full p-3 rounded-xl border border-border-light bg-slate-50 dark:bg-surface-dark text-xs font-bold text-left dir-ltr"
+                  />
+                  <p className="text-[11px] font-bold text-slate-400">
+                    للإخفاء استخدم زر العين بجانب الويدجت، ولتغيير مكانه في الصفحة الرئيسية استخدم أسهم الترتيب.
+                  </p>
                 </div>
               )}
 
@@ -1481,7 +1567,7 @@ export default function AdminHomeSectionsManager() {
               )}
 
               {/* Target Link for image & tickets */}
-              {(newSectionType === 'image' || newSectionType === 'tickets') && (
+              {(newSectionType === 'image' || newSectionType === 'tickets' || newSectionType === 'announcement' || newSectionType === 'team_standings') && (
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                     الرابط عند الضغط (اختياري)

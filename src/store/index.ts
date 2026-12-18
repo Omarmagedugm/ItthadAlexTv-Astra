@@ -22,7 +22,7 @@ export { DEFAULT_SECTION_FLAGS };
 
 export interface HomeSection {
   id: string;
-  type: 'welcome_intro' | 'welcome_matches' | 'welcome_links' | 'welcome_explore' | 'welcome_feed' | 'hero' | 'matches' | 'team_standings' | 'news' | 'media' | 'media_photos' | 'media_videos' | 'history' | 'stadiums' | 'store' | 'polls' | 'live' | 'custom' | 'widget' | 'city' | 'ads' | 'advertise' | 'image' | 'ai_banner' | 'tickets' | 'club_members' | 'club_members_ad' | 'club_members_banner' | 'business' | 'business_directory' | 'ittihad_business' | 'social' | 'social_media' | 'world_fans' | 'world_association' | 'video' | 'video_embed' | 'youtube' | 'facebook' | 'services' | 'public_services' | 'game';
+  type: 'welcome_intro' | 'welcome_matches' | 'welcome_links' | 'welcome_explore' | 'welcome_feed' | 'hero' | 'announcement' | 'matches' | 'team_standings' | 'news' | 'media' | 'media_photos' | 'media_videos' | 'history' | 'stadiums' | 'store' | 'polls' | 'live' | 'custom' | 'widget' | 'city' | 'ads' | 'advertise' | 'image' | 'ai_banner' | 'tickets' | 'club_members' | 'club_members_ad' | 'club_members_banner' | 'business' | 'business_directory' | 'ittihad_business' | 'social' | 'social_media' | 'world_fans' | 'world_association' | 'video' | 'video_embed' | 'youtube' | 'facebook' | 'services' | 'public_services' | 'game';
   title?: string;
   subtitle?: string;
   active: boolean;
@@ -34,6 +34,8 @@ export interface HomeSection {
   aspectRatio?: '16/9' | '4/3' | '1/1' | '9/16';
   autoplay?: boolean;
   link?: string;
+  buttonText?: string;
+  dismissible?: boolean;
   spacing?: number;
   pinned?: boolean;
   bannerHeight?: number; // Height in px: e.g. 60 to 1000, or 0 for unlimited / maximum natural full size

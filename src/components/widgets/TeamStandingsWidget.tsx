@@ -50,6 +50,7 @@ function TeamCrest({ name, logoUrl }: { name: string; logoUrl?: string }) {
 
 export default function TeamStandingsWidget({
   title,
+  link,
   className = '',
 }: TeamStandingsWidgetProps) {
   const [rows, setRows] = useState<TeamStandingRow[]>([]);
@@ -97,7 +98,7 @@ export default function TeamStandingsWidget({
   }
 
   const competitionNameAr = translateCompetitionNameAr(competition) || 'الدوري المصري';
-  const targetUrl = '/team?tab=standings';
+  const targetUrl = link?.trim() || '/team?tab=standings';
 
   return (
     <section
