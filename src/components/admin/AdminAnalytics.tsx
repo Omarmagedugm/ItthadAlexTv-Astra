@@ -33,7 +33,7 @@ import {
   Filter
 } from 'lucide-react';
 import { useAppStore } from '../../store';
-import { collection, getDocs, onSnapshot } from 'firebase/firestore';
+import { collection, getCountFromServer, getDocs, limit, query } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { calculateTopActiveFans } from '../../lib/fanEngagement';
 import toast from 'react-hot-toast';
@@ -66,28 +66,34 @@ export default function AdminAnalytics() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSyncTime, setLastSyncTime] = useState<Date>(new Date());
 
-  // Listen to real-time live comments and fan comments count from Firestore & sync full users
+  // Fetch comment counts with server-side aggregation (avoids downloading full collections)
   useEffect(() => {
-    // Sync full users list to ensure all 500+ users are reflected immediately
-    getDocs(collection(db, 'users')).then(snap => {
-      const allUsers = snap.docs.map(d => ({ id: d.id, uid: d.id, ...(d.data() as any) }));
-      useAppStore.getState().setUsers(allUsers);
-    }).catch(err => console.warn('Sync users in analytics error:', err));
-
-    const unsubLive = onSnapshot(collection(db, 'live_comments'), (snap) => {
-      setLiveCommentsCount(snap.docs.length);
-      setLastSyncTime(new Date());
-    }, (err) => console.warn('Live comments listener error:', err));
-
-    const unsubFanComments = onSnapshot(collection(db, 'fan_comments'), (snap) => {
-      setFanCommentsCount(snap.docs.length);
-      setLastSyncTime(new Date());
-    }, (err) => console.warn('Fan comments listener error:', err));
-
-    return () => {
-      unsubLive();
-      unsubFanComments();
+    let active = true;
+    const loadCounts = async () => {
+      try {
+        const [usersSnap, liveCountSnap, fanCountSnap] = await Promise.allSettled([
+          getDocs(query(collection(db, 'users'), limit(500))),
+          getCountFromServer(collection(db, 'live_comments')),
+          getCountFromServer(collection(db, 'fan_comments')),
+        ]);
+        if (!active) return;
+        if (usersSnap.status === 'fulfilled') {
+          const allUsers = usersSnap.value.docs.map(d => ({ id: d.id, uid: d.id, ...(d.data() as any) }));
+          useAppStore.getState().setUsers(allUsers);
+        }
+        if (liveCountSnap.status === 'fulfilled') {
+          setLiveCommentsCount(liveCountSnap.value.data().count);
+        }
+        if (fanCountSnap.status === 'fulfilled') {
+          setFanCommentsCount(fanCountSnap.value.data().count);
+        }
+        setLastSyncTime(new Date());
+      } catch (err) {
+        console.warn('Analytics sync error:', err);
+      }
     };
+    void loadCounts();
+    return () => { active = false; };
   }, []);
 
   // Time filter cutoff date
@@ -260,9 +266,15 @@ export default function AdminAnalytics() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      const snap = await getDocs(collection(db, 'users'));
+      const [snap, liveCountSnap, fanCountSnap] = await Promise.all([
+        getDocs(query(collection(db, 'users'), limit(500))),
+        getCountFromServer(collection(db, 'live_comments')),
+        getCountFromServer(collection(db, 'fan_comments')),
+      ]);
       const allUsers = snap.docs.map(d => ({ id: d.id, uid: d.id, ...(d.data() as any) }));
       useAppStore.getState().setUsers(allUsers);
+      setLiveCommentsCount(liveCountSnap.data().count);
+      setFanCommentsCount(fanCountSnap.data().count);
       setLastSyncTime(new Date());
       toast.success(`تمت مزامنة وتحديث جميع الإحصاءات لحظياً (${allUsers.length} عضو) ⚡`);
     } catch (e) {

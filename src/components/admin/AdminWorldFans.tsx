@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../../store';
 import { WorldGroup, WorldCountry, WorldApplication, WorldEvent, WorldHelpRequest, WorldGroupMember } from '../../types/worldFans';
-import { doc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, onSnapshot } from 'firebase/firestore';
+import { doc, setDoc, updateDoc, deleteDoc, collection, query, where, limit, getDocs, onSnapshot } from 'firebase/firestore';
 import { db, cleanFirestoreData } from '../../lib/firebase';
 import { defaultWorldCountries } from '../../data/defaultWorldFansData';
 import { CountryFlag } from '../worldFans/CountryFlag';
@@ -199,7 +199,7 @@ export const AdminWorldFans: React.FC = () => {
   // Real-time synchronization for applications
   useEffect(() => {
     try {
-      const unsub = onSnapshot(collection(db, 'world_applications'), (snapshot) => {
+      const unsub = onSnapshot(query(collection(db, 'world_applications'), limit(100)), (snapshot) => {
         const apps = snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as WorldApplication[];
         apps.sort((a, b) => {
           if (a.status === 'pending' && b.status !== 'pending') return -1;
@@ -219,7 +219,7 @@ export const AdminWorldFans: React.FC = () => {
   // Real-time synchronization for world groups
   useEffect(() => {
     try {
-      const unsub = onSnapshot(collection(db, 'world_groups'), (snapshot) => {
+      const unsub = onSnapshot(query(collection(db, 'world_groups'), limit(100)), (snapshot) => {
         if (!snapshot.empty) {
           const groups = snapshot.docs.map(d => ({ id: d.id, ...(d.data() as any) })) as WorldGroup[];
           setWorldGroups(groups);
@@ -267,7 +267,8 @@ export const AdminWorldFans: React.FC = () => {
     try {
       const q = query(
         collection(db, 'world_group_members'),
-        where('groupId', '==', group.id)
+        where('groupId', '==', group.id),
+        limit(200)
       );
       const snapshot = await getDocs(q);
       const members = snapshot.docs.map(d => ({
@@ -307,7 +308,8 @@ export const AdminWorldFans: React.FC = () => {
     try {
       const q = query(
         collection(db, 'world_group_members'),
-        where('groupId', '==', group.id)
+        where('groupId', '==', group.id),
+        limit(200)
       );
       const snapshot = await getDocs(q);
       const members = snapshot.docs.map(d => ({

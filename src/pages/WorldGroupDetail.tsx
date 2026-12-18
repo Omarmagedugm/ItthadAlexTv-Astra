@@ -34,7 +34,7 @@ import { WorldFeedTab } from '../components/worldFans/WorldFeedTab';
 import { WorldEventsTab } from '../components/worldFans/WorldEventsTab';
 import { WorldGroup, WorldGroupMember } from '../types/worldFans';
 import { CountryFlag } from '../components/worldFans/CountryFlag';
-import { doc, updateDoc, deleteDoc, setDoc, collection, query, where, onSnapshot, getDoc } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, setDoc, collection, query, where, onSnapshot, getDoc, writeBatch, increment } from 'firebase/firestore';
 import { db, auth, cleanFirestoreData } from '../lib/firebase';
 import ImageUploader from '../components/ImageUploader';
 import { SITE_ORIGIN, updateClientSEO, buildBreadcrumbSchema } from '../lib/seo';
@@ -193,7 +193,11 @@ export const WorldGroupDetail: React.FC = () => {
           joinedAt: new Date().toISOString(),
         };
 
-        await setDoc(doc(db, 'world_group_members', memberDocId), newMemberRecord);
+        const batch = writeBatch(db);
+        batch.set(doc(db, 'world_group_members', memberDocId), newMemberRecord);
+        batch.update(doc(db, 'world_groups', group.id), { memberCount: increment(1) });
+        await batch.commit();
+
         setJoinedMembers((prev) => [newMemberRecord, ...prev.filter(m => m.userId !== currentUser.uid)]);
         setHasJoined(true);
 
@@ -201,32 +205,22 @@ export const WorldGroupDetail: React.FC = () => {
         const updated = worldGroups.map(g => g.id === group.id ? { ...g, memberCount: newCount } : g);
         setWorldGroups(updated);
 
-        try {
-          await updateDoc(doc(db, 'world_groups', group.id), {
-            memberCount: newCount
-          });
-        } catch (err) {
-          console.warn('Group member count updated:', err);
-        }
-
         toast.success(`أهلاً بك! تم انضمامك بنجاح لرابطة ${group.name} 💚`);
       } else {
-        // Remove member record from Firestore
-        await deleteDoc(doc(db, 'world_group_members', memberDocId));
+        // Atomically remove member record and decrement group memberCount
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'world_group_members', memberDocId));
+        if ((Number(group.memberCount) || 0) > 0) {
+          batch.update(doc(db, 'world_groups', group.id), { memberCount: increment(-1) });
+        }
+        await batch.commit();
+
         setJoinedMembers((prev) => prev.filter(m => m.userId !== currentUser.uid));
         setHasJoined(false);
 
         const newCount = Math.max(0, (Number(group.memberCount) || 1) - 1);
         const updated = worldGroups.map(g => g.id === group.id ? { ...g, memberCount: newCount } : g);
         setWorldGroups(updated);
-
-        try {
-          await updateDoc(doc(db, 'world_groups', group.id), {
-            memberCount: newCount
-          });
-        } catch (err) {
-          console.warn('Group member count updated:', err);
-        }
 
         toast.success('تم إلغاء الانضمام للرابطة');
       }

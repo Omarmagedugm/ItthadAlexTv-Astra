@@ -232,9 +232,9 @@ export function useFirestoreSync() {
       'matches'
     );
 
-    // 6. News (Fetch up to 100 real published news items)
+    // 6. News (Fetch up to 50 real published news items)
     subscribeSnapshot(
-      query(collection(db, 'news'), orderBy('date', 'desc'), limit(100)), 
+      query(collection(db, 'news'), orderBy('date', 'desc'), limit(50)), 
       (snap) => {
         if (snap.empty && snap.metadata.fromCache && getStore().news.length > 0) {
           return;
@@ -308,9 +308,9 @@ export function useFirestoreSync() {
       }
     }, 'settings/liveStream_customTabs', OperationType.GET);
 
-    // 8. Media items (Real-time sync for gallery photos & videos)
+    // 8. Media items (Bounded real-time sync for gallery photos & videos)
     subscribeSnapshot(
-      query(collection(db, 'media')),
+      query(collection(db, 'media'), limit(60)),
       (snap) => {
         const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
         items.sort((a: any, b: any) => {
@@ -326,79 +326,29 @@ export function useFirestoreSync() {
       'media'
     );
 
-    // 9. Media Playlists (Real-time sync)
-    subscribeSnapshot(
-      query(collection(db, 'media_playlists')),
-      (snap) => {
+    // 9–11. Slow-changing catalog collections (bounded one-time reads + IndexedDB cache)
+    const fetchCatalog = async (col: string, maxDocs: number, setter: (d: any[]) => void, idbKey?: string) => {
+      try {
+        const snap = await getDocs(query(collection(db, col), limit(maxDocs)));
+        if (!isMounted || snap.empty) return;
         const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
-        if (items.length > 0) {
-          getStore().setMediaPlaylists(items as any);
+        setter(items);
+        if (idbKey) setIdbItem(idbKey, items);
+      } catch (err: any) {
+        if (err?.code !== 'permission-denied') {
+          handleFirestoreError(err, OperationType.LIST, col);
         }
-      },
-      'media_playlists'
-    );
+      }
+    };
 
-    // 10. Songs & Library (Real-time sync)
-    subscribeSnapshot(
-      query(collection(db, 'songs')),
-      (snap) => {
-        const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
-        if (items.length > 0) {
-          getStore().setSongs(items as any);
-          setIdbItem('songs', items);
-        }
-      },
-      'songs'
-    );
-
-    subscribeSnapshot(
-      query(collection(db, 'books')),
-      (snap) => {
-        const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
-        if (items.length > 0) {
-          getStore().setBooks(items as any);
-          setIdbItem('books', items);
-        }
-      },
-      'books'
-    );
-
-    subscribeSnapshot(
-      query(collection(db, 'albums')),
-      (snap) => {
-        const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
-        if (items.length > 0) {
-          getStore().setAlbums(items as any);
-          setIdbItem('albums', items);
-        }
-      },
-      'albums'
-    );
-
-    subscribeSnapshot(
-      query(collection(db, 'playlists')),
-      (snap) => {
-        const items = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
-        if (items.length > 0) {
-          getStore().setPlaylists(items as any);
-          setIdbItem('playlists', items);
-        }
-      },
-      'playlists'
-    );
-
-    // 11. World Fan Associations
-    subscribeSnapshot(
-      query(collection(db, 'world_groups')),
-      (snap) => {
-        if (!snap.empty) {
-          const groups = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
-          getStore().setWorldGroups(groups);
-          setIdbItem('worldGroups', groups);
-        }
-      },
-      'world_groups'
-    );
+    void Promise.allSettled([
+      fetchCatalog('media_playlists', 50, (items) => getStore().setMediaPlaylists(items as any)),
+      fetchCatalog('songs', 60, (items) => getStore().setSongs(items as any), 'songs'),
+      fetchCatalog('books', 60, (items) => getStore().setBooks(items as any), 'books'),
+      fetchCatalog('albums', 50, (items) => getStore().setAlbums(items as any), 'albums'),
+      fetchCatalog('playlists', 50, (items) => getStore().setPlaylists(items as any), 'playlists'),
+      fetchCatalog('world_groups', 50, (items) => getStore().setWorldGroups(items as any), 'worldGroups'),
+    ]);
 
     const getPostTime = (createdAt: any): number => {
       if (!createdAt) return 0;
@@ -419,9 +369,9 @@ export function useFirestoreSync() {
       return 0;
     };
 
-    // 12. Fan Posts (Real-time sync for all community posts up to 200, sorted robustly)
+    // 12. Fan Posts (Bounded real-time sync up to 60; sorted client-side to handle mixed createdAt formats)
     subscribeSnapshot(
-      query(collection(db, 'fan_posts'), limit(200)), 
+      query(collection(db, 'fan_posts'), limit(60)), 
       (s) => {
         if (s.empty && s.metadata.fromCache && getStore().fanPosts.length > 0) {
           return;
@@ -439,9 +389,9 @@ export function useFirestoreSync() {
       'fan_posts'
     );
 
-    // 13. Internal In-App Broadcast Notifications (Real-time sync, independent of OneSignal)
+    // 13. Internal In-App Broadcast Notifications (Ordered newest-first)
     subscribeSnapshot(
-      query(collection(db, 'notifications'), where('target', '==', 'all'), limit(50)),
+      query(collection(db, 'notifications'), where('target', '==', 'all'), orderBy('createdAt', 'desc'), limit(50)),
       (snap) => {
         if (snap.empty && snap.metadata.fromCache && broadcastNotificationsRef.current.length > 0) {
           return;
@@ -483,11 +433,25 @@ export function useFirestoreSync() {
     }, 1500);
 
     // ==========================================
-    // TIER 3: BACKGROUND EXTENDED SECTIONS (Deferred by 6s)
+    // TIER 3: BACKGROUND EXTENDED SECTIONS (Deferred by 6s, 15-min TTL)
     // ==========================================
+    const TIER3_TTL_KEY = 'ittihad-tier3-last-fetch-v1';
+    const TIER3_TTL_MS = 15 * 60 * 1000;
     const tier3Timer = setTimeout(async () => {
       if (!isMounted || isInitialFetchDoneRef.current) return;
       isInitialFetchDoneRef.current = true;
+
+      try {
+        const lastFetch = Number(localStorage.getItem(TIER3_TTL_KEY) || 0);
+        const store = getStore();
+        const hasWarmCache =
+          store.services.length > 0 &&
+          store.historyEvents.length > 0 &&
+          store.customPages.length > 0;
+        if (hasWarmCache && lastFetch && Date.now() - lastFetch < TIER3_TTL_MS) {
+          return;
+        }
+      } catch {}
 
       const fetchCol = async (col: string, setter: (d: any) => void, idbKey?: string, q?: any) => {
         try {
@@ -515,9 +479,6 @@ export function useFirestoreSync() {
           fetchCol('club_committees', (d) => getStore().setClubCommittees(d), undefined, query(collection(db, 'club_committees'), limit(50))),
           fetchCol('businesses', (d) => getStore().setBusinesses(d), undefined, query(collection(db, 'businesses'), limit(50))),
           fetchCol('world_countries', (d) => getStore().setWorldCountries(d), undefined, query(collection(db, 'world_countries'), limit(50))),
-          fetchCol('world_groups', (d) => {
-            if (Array.isArray(d) && d.length > 0) getStore().setWorldGroups(d);
-          }, 'worldGroups', query(collection(db, 'world_groups'), limit(50))),
           fetchCol('public_services', (d) => getStore().setServices(d), 'services', query(collection(db, 'public_services'), limit(50))),
           fetchCol('club_stats', (d) => getStore().setClubStats(d), undefined, query(collection(db, 'club_stats'), limit(20))),
           fetchCol('club_titles', (d) => getStore().setClubTitles(d), undefined, query(collection(db, 'club_titles'), limit(50))),
@@ -525,6 +486,9 @@ export function useFirestoreSync() {
           fetchCol('club_stadiums', (d) => getStore().setStadiums(d), 'stadiums', query(collection(db, 'club_stadiums'), limit(20))),
           fetchCol('custom_pages', (d) => getStore().setCustomPages(d), 'customPages', query(collection(db, 'custom_pages'), limit(50))),
         ]);
+        try {
+          localStorage.setItem(TIER3_TTL_KEY, String(Date.now()));
+        } catch {}
       } catch (e) {}
     }, 6000);
 
@@ -624,6 +588,7 @@ export function useFirestoreSync() {
         const userNotificationsQuery = query(
           collection(db, 'notifications'),
           where('target', '==', currentUser.uid),
+          orderBy('createdAt', 'desc'),
           limit(30)
         );
         const unsubUserNotifications = onSnapshot(

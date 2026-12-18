@@ -710,6 +710,29 @@
         "readBy": { "type": "array", "items": { "type": "string" } }
       },
       "required": ["title", "body", "target", "createdAt"]
+    },
+    "TeamPlayer": {
+      "title": "TeamPlayer",
+      "description": "First team football squad player profile managed from the admin panel",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "slug": { "type": "string", "maxLength": 150 },
+        "name": { "type": "string", "maxLength": 120 },
+        "englishName": { "type": "string", "maxLength": 120 },
+        "jerseyNumber": { "type": "number" },
+        "position": { "type": "string", "enum": ["goalkeeper", "defender", "midfielder", "forward", "other"] },
+        "positionLabelAr": { "type": "string", "maxLength": 40 },
+        "photoUrl": { "type": "string", "maxLength": 5000 },
+        "profileUrl": { "type": "string", "maxLength": 500 },
+        "country": { "type": "string", "maxLength": 80 },
+        "age": { "type": "number" },
+        "heightCm": { "type": "number" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name", "position", "positionLabelAr"]
     }
   },
   "firestore": {
@@ -718,6 +741,7 @@
     "news": { "schema": "News", "description": "Collection of news articles" },
     "matches": { "schema": "Match", "description": "Collection of matches" },
     "clubs": { "schema": "Club", "description": "Collection of club logos" },
+    "team_players": { "schema": "TeamPlayer", "description": "Editable first team football players list" },
     "polls": { "schema": "Poll", "description": "Collection of fan polls" },
     "predictions": { "schema": "Prediction", "description": "Collection of match predictions" },
     "fan_posts": { "schema": "FanPost", "description": "Community posts" },

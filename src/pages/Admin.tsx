@@ -156,6 +156,7 @@ import AdminAnalytics from '../components/admin/AdminAnalytics';
 import AdminMigrationTools from '../components/admin/AdminMigrationTools';
 import AdminGameManager from '../components/admin/AdminGameManager';
 import AdminNotificationsManager from '../components/admin/AdminNotificationsManager';
+import AdminTeamManager from '../components/admin/AdminTeamManager';
 import {
   filterAndSortAdminMatches,
   getMatchFilterCounts,
@@ -1299,7 +1300,7 @@ export default function Admin() {
     setSyncingUsers(true);
     if (showToast) toast.loading('جاري تحديث قائمة الأعضاء...', { id: 'sync-users' });
     try {
-      const snap = await getDocs(collection(db, 'users'));
+      const snap = await getDocs(query(collection(db, 'users'), limit(250)));
       const freshUsers = snap.docs.map(d => ({ id: d.id, uid: d.id, ...(d.data() as any) }));
       useAppStore.getState().setUsers(freshUsers);
       if (showToast) toast.success(`تم تحديث قائمة الأعضاء بنجاح (${freshUsers.length} عضو)`, { id: 'sync-users' });
@@ -7664,6 +7665,7 @@ export default function Admin() {
            {activeTab === 'migration' && <AdminMigrationTools onHealth={() => setActiveTab('service-health')} />}
            {activeTab === 'game' && <AdminGameManager />}
            {activeTab === 'notifications' && <AdminNotificationsManager />}
+           {activeTab === 'team' && <AdminTeamManager />}
         </div>
       </main>
       </div>

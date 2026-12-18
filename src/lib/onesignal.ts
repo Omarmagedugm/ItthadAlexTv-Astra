@@ -247,7 +247,8 @@ export async function saveCurrentSubscriptionToFirestore(subscriptionId?: string
     const subKey = id || token!;
     const isPWA = checkIsStandalone();
 
-    const subscriptionData = {
+    const currentUser = auth.currentUser;
+    const subscriptionData: Record<string, any> = {
       subscriptionId: id || null,
       token: token || null,
       provider: 'onesignal',
@@ -258,13 +259,15 @@ export async function saveCurrentSubscriptionToFirestore(subscriptionId?: string
       updatedAt: serverTimestamp(),
       lastSeen: serverTimestamp()
     };
+    if (currentUser?.uid) {
+      subscriptionData.userId = currentUser.uid;
+    }
 
     // Save in Firestore collection `onesignal_subscriptions`
     await setDoc(doc(db, 'onesignal_subscriptions', subKey), subscriptionData, { merge: true });
     console.log('[OneSignal] 💾 SAVED TO FIRESTORE with document key:', subKey);
 
     // Also link to currentUser profile if signed in
-    const currentUser = auth.currentUser;
     if (currentUser?.uid) {
       await setDoc(doc(db, 'users', currentUser.uid), {
         onesignalSubscriptionId: id || null,

@@ -17,6 +17,7 @@ const groups: [string, [string, string, string, AppRole[]][]][] = [
  ['history','تاريخ النادي','البطولات والمحطات والملاعب',['layout_editor']],
  ]],
  ['المباريات والبث', [
+ ['team','الفريق الأول','إضافة وتعديل وحذف اللاعبين وصورهم وأرقامهم',['matches_editor','layout_editor']],
  ['matches','المباريات','المواعيد والنتائج والتغطية',['matches_editor']],
  ['clubs','الأندية','الأسماء والشعارات',['matches_editor','layout_editor']],
  ['live','البث المباشر','القنوات ومصادر المشاهدة',['matches_editor']],

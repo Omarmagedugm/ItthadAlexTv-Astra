@@ -9,7 +9,7 @@ import { getOptimizedImage } from '../lib/cloudinary';
 import toast from 'react-hot-toast';
 import VideoEmbedWidget from '../components/widgets/VideoEmbedWidget';
 import { useEffect, useState, useMemo } from 'react';
-import { doc, getDoc, collection, getDocs, limit, query, where } from 'firebase/firestore';
+import { doc, getDoc, collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { canAccessAdmin } from '../lib/adminAccess';
 import { 
@@ -177,8 +177,8 @@ export default function NewsDetail() {
           return;
         }
 
-        // C. Fallback scan across news docs to match derived Arabic slug or legacy id prefix
-        const q = query(collection(db, 'news'), limit(300));
+        // C. Bounded fallback across recent news docs to match derived Arabic slug or legacy id prefix
+        const q = query(collection(db, 'news'), orderBy('date', 'desc'), limit(60));
         const snap = await getDocs(q);
 
         if (isMounted) {

@@ -47,7 +47,8 @@ import {
   Minimize2,
   ZoomIn,
   ZoomOut,
-  Gamepad2
+  Gamepad2,
+  Trophy
 } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { isYouTubeUrl, isFacebookUrl, getYouTubeThumbnail, getYouTubeEmbedUrl, getFacebookEmbedUrl } from '../../lib/videoUtils';
@@ -83,6 +84,12 @@ export const SECTION_METADATA: Record<string, { label: string; icon: React.React
     icon: <Calendar size={16} />, 
     color: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
     desc: 'عرض مواعيد مباريات كرة القدم والسلة القادمة'
+  },
+  team_standings: {
+    label: 'ترتيب الفريق في الدوري',
+    icon: <Trophy size={16} />,
+    color: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20',
+    desc: 'ويدجت يعرض ترتيب الاتحاد السكندري مع فرقتين قبله وفرقتين بعده وزر المزيد لصفحة الترتيب'
   },
   news: { 
     label: 'شريط الأخبار الرسمية', 

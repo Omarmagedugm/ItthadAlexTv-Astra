@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { db, auth } from '../lib/firebase';
-import { collection, query, where, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, where, limit, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
 
 export default function Bookmarks() {
   const navigate = useNavigate();
@@ -30,7 +30,8 @@ export default function Bookmarks() {
       setLoading(true);
       const q = query(
         collection(db, 'bookmarks'),
-        where('userId', '==', user.uid)
+        where('userId', '==', user.uid),
+        limit(50)
       );
       unsubSnap = onSnapshot(q, (snapshot) => {
         setBookmarks(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));

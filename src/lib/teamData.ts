@@ -13,15 +13,74 @@ export interface TeamStandingRow {
   form?: string;
 }
 
+export type NormalizedMatchStatus = 'not_started' | 'live' | 'finished';
+
 export interface TeamFixture {
   id: string;
   homeTeam: string;
   awayTeam: string;
+  homeLogo?: string;
+  awayLogo?: string;
+  homeSlug?: string;
+  awaySlug?: string;
   homeScore?: string;
   awayScore?: string;
   date?: string;
   status?: string;
+  statusText?: string;
+  statusNormalized?: NormalizedMatchStatus;
+  statusTextAr?: string;
+  liveMinute?: number;
   competition?: string;
+  competitionLogo?: string;
+  competitionSlug?: string;
+  country?: string;
+  countryLogo?: string;
+  url?: string;
+  source?: 'sportscore' | 'pitch' | 'app';
+}
+
+export type TeamPlayerPosition = 'goalkeeper' | 'defender' | 'midfielder' | 'forward' | 'other';
+
+export interface TeamPlayer {
+  id: string;
+  slug: string;
+  name: string;
+  englishName?: string;
+  jerseyNumber?: number;
+  position: TeamPlayerPosition;
+  positionLabelAr: string;
+  positionCode?: string;
+  photoUrl?: string;
+  profileUrl?: string;
+  country?: string;
+  countryLogo?: string;
+  age?: number;
+  heightCm?: number;
+  order?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  needsReview?: boolean;
+  mergedSlugs?: string[];
+}
+
+export interface TeamMeta {
+  name: string;
+  slug?: string;
+  logo?: string;
+  country?: string;
+  countryLogo?: string;
+  url?: string;
+}
+
+export interface TeamCacheMeta {
+  source: 'fresh' | 'memory' | 'firestore' | 'stale_firestore' | 'stale_memory' | 'unavailable';
+  isStale: boolean;
+  lastSyncedAt?: string;
+  nextSyncAt?: string;
+  upstreamUpdatedAt?: string;
+  syncIntervalHours: number;
+  notice?: string;
 }
 
 export interface TeamTopScorer {
@@ -63,12 +122,26 @@ export interface TeamSourceStatus {
 
 export interface TeamDataResponse {
   updatedAt: string;
+  teamMeta?: TeamMeta | null;
+  players: TeamPlayer[];
+  playerStats?: {
+    rawPlayerCount: number;
+    normalizedPlayerCount: number;
+    duplicatesRemoved: number;
+    needsReviewCount: number;
+  };
+  cacheMeta?: TeamCacheMeta;
   standings: TeamStandingRow[];
   fixtures: TeamFixture[];
   topScorers: TeamTopScorer[];
   wikiExtract?: string;
   wikiUrl?: string;
-  standingsMeta?: { season?: string; round?: string };
+  standingsMeta?: {
+    season?: string;
+    round?: string;
+    competition?: string;
+    competitionLogo?: string;
+  };
   pitch: {
     status: TeamSourceStatus;
     matches: TeamFixture[];

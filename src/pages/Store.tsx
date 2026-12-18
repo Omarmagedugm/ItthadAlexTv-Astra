@@ -21,7 +21,7 @@ import toast from 'react-hot-toast';
 import { useAppStore, Product } from '../store';
 import { useNavigate } from 'react-router-dom';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
-import { collection, addDoc, query, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, query, onSnapshot, limit } from 'firebase/firestore';
 import { getOptimizedImage } from '../lib/cloudinary';
 
 export default function Store() {
@@ -57,7 +57,7 @@ export default function Store() {
   }, [showOrderForm, profile]);
 
   useEffect(() => {
-    const q = query(collection(db, 'products'));
+    const q = query(collection(db, 'products'), limit(60));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       setProducts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)));
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'products'));
@@ -126,12 +126,18 @@ export default function Store() {
     const orderRef = `#ORD-${Date.now().toString().slice(-6)}`;
     const totalPrice = selectedProduct.price * formData.quantity;
 
+    if (!auth.currentUser) {
+      toast.error('يرجى تسجيل الدخول لإتمام الطلب وحفظه في حسابك');
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
       // 1. Save order to Firestore so it immediately appears in Admin Dashboard
       await addDoc(collection(db, 'orders'), {
         orderRef,
-        userId: auth.currentUser?.uid || `guest_${Date.now()}`,
-        userEmail: auth.currentUser?.email || `${formData.phone}@guest.store`,
+        userId: auth.currentUser.uid,
+        userEmail: auth.currentUser.email || '',
         userName: formData.name.trim(),
         userPhone: formData.phone.trim(),
         userAddress: formData.address.trim(),

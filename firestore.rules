@@ -40,6 +40,10 @@ service cloud.firestore {
     function isLayoutEditor() { return isAdmin() || hasAnyRole(['layout_editor']); }
     function isStoreEditor() { return isAdmin() || hasAnyRole(['store_editor']); }
     function isWriter() { return isNewsEditor(); }
+    function isStaff() {
+      return isAdmin() || isNewsEditor() || isMediaEditor() || isMatchesEditor() ||
+             isUserManager() || isLayoutEditor() || isStoreEditor();
+    }
 
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
     function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$'); }
@@ -75,17 +79,24 @@ service cloud.firestore {
       return (data.get('name', '') is string) && (data.get('name', '').size() <= 100) &&
              (data.get('email', '') is string) && (data.get('email', '').size() <= 100) &&
              (!('uid' in data) || (data.uid is string && data.uid.size() <= 128)) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
              (!('role' in data) || (data.role in ['user', 'writer', 'moderator', 'admin', 'superadmin', 'news_editor', 'media_editor', 'matches_editor', 'store_editor', 'layout_editor', 'user_manager', 'members_editor'])) &&
-             (!('roles' in data) || (data.roles is list)) &&
+             (!('roles' in data) || (data.roles is list && data.roles.size() <= 15)) &&
              (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 5000)) &&
              (!('location' in data) || (data.location is string && data.location.size() <= 500)) &&
              (!('joinDate' in data) || (data.joinDate is string && data.joinDate.size() <= 100)) &&
              (!('username' in data) || (data.username is string && data.username.size() <= 100)) &&
              (!('tier' in data) || (data.tier is string && data.tier.size() <= 50)) &&
              (!('bio' in data) || (data.bio is string && data.bio.size() <= 2000)) &&
+             (!('gender' in data) || (data.gender is string && data.gender.size() <= 30)) &&
+             (!('favoritePlayer' in data) || (data.favoritePlayer is string && data.favoritePlayer.size() <= 100)) &&
              (!('stats' in data) || (data.stats is map)) &&
-             (!('bookmarks' in data) || (data.bookmarks is list)) &&
+             (!('bookmarks' in data) || (data.bookmarks is list && data.bookmarks.size() <= 500)) &&
+             (!('pushNotificationCategories' in data) || (data.pushNotificationCategories is list && data.pushNotificationCategories.size() <= 30) || (data.pushNotificationCategories is map && data.pushNotificationCategories.size() <= 30)) &&
              (!('fcmToken' in data) || (data.fcmToken is string && data.fcmToken.size() <= 1000)) &&
+             (!('onesignalSubscriptionId' in data) || data.onesignalSubscriptionId == null || (data.onesignalSubscriptionId is string && data.onesignalSubscriptionId.size() <= 200)) &&
+             (!('notificationsEnabled' in data) || (data.notificationsEnabled is bool)) &&
              (!('lastActive' in data) || (data.lastActive is string && data.lastActive.size() <= 100));
     }
 
@@ -159,18 +170,42 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    function isValidLiveComment(data) {
+      return data.text is string && data.text.size() > 0 && data.text.size() <= 2000 &&
+             (!('userName' in data) || (data.userName is string && data.userName.size() <= 100)) &&
+             (!('userAvatar' in data) || (data.userAvatar is string && data.userAvatar.size() <= 5000));
+    }
+
     match /live_comments/{commentId} {
       allow read: if true;
-      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
-      allow update: if isSignedIn() && (isAdmin() || (resource.data.userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['text'])));
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidLiveComment(incoming());
+      allow update: if isSignedIn() && (isAdmin() || (resource.data.userId == request.auth.uid && incoming().userId == resource.data.userId && incoming().diff(existing()).affectedKeys().hasOnly(['text']) && incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 2000));
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    function isValidViewerPayload(viewerId, data) {
+      return isValidId(viewerId) &&
+             viewerId.matches('^v_[a-zA-Z0-9_]+$') &&
+             data.keys().hasOnly(['viewerId', 'channel', 'userId', 'userName', 'updatedAt', 'lastSeen']) &&
+             data.viewerId == viewerId &&
+             data.channel is string && data.channel.size() > 0 && data.channel.size() <= 100 &&
+             data.get('userName', '') is string && data.get('userName', '').size() <= 100 &&
+             data.updatedAt is number && data.updatedAt > 0;
     }
 
     match /live_viewers/{viewerId} {
       allow read: if true;
-      allow create, update: if isValidId(viewerId) &&
-                               (incoming().channel in ['football', 'basketball', 'programs', 'custom', 'all'] || (incoming().channel is string && incoming().channel.size() <= 100));
-      allow delete: if true;
+      allow create: if isValidViewerPayload(viewerId, incoming()) && (
+        (isSignedIn() && incoming().userId == request.auth.uid) ||
+        (!isSignedIn() && incoming().userId == 'guest')
+      );
+      allow update: if isValidViewerPayload(viewerId, incoming()) && (
+        (isSignedIn() && incoming().userId == request.auth.uid && existing().get('userId', 'guest') in ['guest', request.auth.uid]) ||
+        (!isSignedIn() && existing().get('userId', 'guest') == 'guest' && incoming().userId == 'guest')
+      );
+      allow delete: if isAdmin() ||
+                       (isSignedIn() && existing().get('userId', 'guest') == request.auth.uid) ||
+                       (!isSignedIn() && isValidId(viewerId) && viewerId.matches('^v_[a-zA-Z0-9_]+$') && existing().get('userId', 'guest') == 'guest');
     }
 
     function unchangedGameRecords() {
@@ -211,9 +246,10 @@ service cloud.firestore {
             !incoming().diff(existing()).affectedKeys().hasAny(['role', 'roles', 'isAdmin', 'tier', 'isVerified', 'isVerifiedMember']) &&
             (!('isAdmin' in incoming()) || incoming().isAdmin == false) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
-              'name', 'username', 'bio', 'location', 'avatar', 'tier', 
-              'stats', 'bookmarks', 'lastActive', 'fcmToken', 'email', 
-              'gender', 'favoritePlayer', 'pushNotificationCategories', 'uid', 'joinDate', 'role', 'roles', 'isAdmin'
+              'name', 'displayName', 'username', 'bio', 'location', 'avatar', 'phone',
+              'stats', 'bookmarks', 'lastActive', 'fcmToken', 'onesignalSubscriptionId',
+              'notificationsEnabled', 'updatedAt', 'email',
+              'gender', 'favoritePlayer', 'pushNotificationCategories', 'uid', 'joinDate'
             ])
           )
         )
@@ -268,7 +304,7 @@ service cloud.firestore {
     function isValidNews(data) {
       return data.title is string && data.title.size() <= 500 &&
              (!('content' in data) || (data.content is string && data.content.size() <= 100000)) &&
-             (!('author' in data) || (data.author is string));
+             (!('author' in data) || (data.author is string && data.author.size() <= 200));
     }
     match /news/{newsId} {
       allow read: if true;
@@ -288,6 +324,30 @@ service cloud.firestore {
     match /clubs/{clubId} {
       allow read: if true;
       allow write: if isAdmin() || isMatchesEditor() || isLayoutEditor();
+    }
+
+    // First Team Football Players
+    function isValidTeamPlayer(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+             data.position in ['goalkeeper', 'defender', 'midfielder', 'forward', 'other'] &&
+             data.positionLabelAr is string && data.positionLabelAr.size() > 0 && data.positionLabelAr.size() <= 40 &&
+             (!('slug' in data) || (data.slug is string && data.slug.size() <= 150)) &&
+             (!('englishName' in data) || (data.englishName is string && data.englishName.size() <= 120)) &&
+             (!('jerseyNumber' in data) || (data.jerseyNumber is int && data.jerseyNumber >= 0 && data.jerseyNumber <= 999)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 5000)) &&
+             (!('profileUrl' in data) || (data.profileUrl is string && data.profileUrl.size() <= 500)) &&
+             (!('country' in data) || (data.country is string && data.country.size() <= 80)) &&
+             (!('age' in data) || (data.age is int && data.age >= 10 && data.age <= 65)) &&
+             (!('heightCm' in data) || (data.heightCm is int && data.heightCm >= 120 && data.heightCm <= 240)) &&
+             (!('order' in data) || (data.order is int)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 100)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 100));
+    }
+
+    match /team_players/{playerId} {
+      allow read: if true;
+      allow create, update: if (isAdmin() || isMatchesEditor() || isLayoutEditor()) && isValidTeamPlayer(incoming());
+      allow delete: if isAdmin() || isMatchesEditor() || isLayoutEditor();
     }
 
     function validPollVote(before, after) {
@@ -325,23 +385,43 @@ service cloud.firestore {
              get(matchPath).data.date > request.time + duration.value(24, 'h');
     }
 
+    function isValidPrediction(data) {
+      return data.matchId is string && data.matchId.size() > 0 && data.matchId.size() <= 128 &&
+             data.homeScore is int && data.homeScore >= 0 && data.homeScore <= 50 &&
+             data.awayScore is int && data.awayScore >= 0 && data.awayScore <= 50 &&
+             (!('userName' in data) || (data.userName is string && data.userName.size() <= 100));
+    }
+
     match /predictions/{predictionId} {
       allow read: if true;
-      allow create: if isSignedIn() && 
-                      incoming().userId == request.auth.uid && 
+      allow create: if isSignedIn() &&
+                      incoming().userId == request.auth.uid &&
+                      isValidPrediction(incoming()) &&
                       isMoreThan24hBeforeMatch(incoming().matchId);
-      allow update: if isSignedIn() && 
-                      resource.data.userId == request.auth.uid && 
+      allow update: if isSignedIn() &&
+                      resource.data.userId == request.auth.uid &&
+                      incoming().userId == resource.data.userId &&
+                      incoming().matchId == resource.data.matchId &&
+                      isValidPrediction(incoming()) &&
                       isMoreThan24hBeforeMatch(resource.data.matchId);
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
     // Fan Posts
+    function isValidFanPostContent(data) {
+      return (!('content' in data) || (data.content is string && data.content.size() <= 5000)) &&
+             (!('image' in data) || data.image == null || (data.image is string && data.image.size() <= 5000)) &&
+             (!('location' in data) || data.location == null || (data.location is string && data.location.size() <= 200));
+    }
+
     match /fan_posts/{postId} {
       allow read: if true;
-      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid &&
+                      isValidFanPostContent(incoming()) &&
+                      incoming().get('likes', 0) == 0 &&
+                      incoming().get('commentsCount', 0) == 0;
       allow update: if isSignedIn() && (
-        (resource.data.userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'image', 'location'])) ||
+        (resource.data.userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['content', 'image', 'location']) && isValidFanPostContent(incoming())) ||
         validLikeUpdate() ||
         (incoming().diff(existing()).affectedKeys().hasOnly(['poll']) && validPollVote(existing().poll, incoming().poll)) ||
         (incoming().diff(existing()).affectedKeys().hasOnly(['commentsCount']) && incoming().commentsCount is int && incoming().commentsCount >= 0 && (incoming().commentsCount == existing().get('commentsCount', 0) + 1 || incoming().commentsCount == existing().get('commentsCount', 0) - 1))
@@ -350,8 +430,9 @@ service cloud.firestore {
 
       match /comments/{commentId} {
         allow read: if true;
-        allow create: if isSignedIn() && incoming().userId == request.auth.uid;
-        allow update: if isSignedIn() && ((resource.data.userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['text'])) || validLikeUpdate());
+        allow create: if isSignedIn() && incoming().userId == request.auth.uid &&
+                        incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 2000;
+        allow update: if isSignedIn() && ((resource.data.userId == request.auth.uid && incoming().userId == resource.data.userId && incoming().diff(existing()).affectedKeys().hasOnly(['text']) && incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 2000) || validLikeUpdate());
         allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       }
     }
@@ -374,8 +455,23 @@ service cloud.firestore {
     }
 
     // Orders
+    function isValidNewOrder(data) {
+      return data.keys().hasAll(['orderRef', 'userId', 'productId', 'quantity', 'totalPrice', 'status', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.status == 'pending' &&
+             data.orderRef is string && data.orderRef.size() > 0 && data.orderRef.size() <= 40 &&
+             data.productId is string && data.productId.size() > 0 && data.productId.size() <= 128 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 100 &&
+             data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 1000000 &&
+             data.get('userName', '') is string && data.get('userName', '').size() <= 120 &&
+             data.get('userPhone', '') is string && data.get('userPhone', '').size() <= 40 &&
+             data.get('userAddress', '') is string && data.get('userAddress', '').size() <= 500 &&
+             data.get('userNotes', '') is string && data.get('userNotes', '').size() <= 1000 &&
+             data.get('productName', '') is string && data.get('productName', '').size() <= 200;
+    }
+
     match /orders/{orderId} {
-      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidNewOrder(incoming());
       allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin() || isStoreEditor());
       allow update: if isAdmin() || isStoreEditor();
       allow delete: if isAdmin() || isStoreEditor();
@@ -384,7 +480,8 @@ service cloud.firestore {
     // Bookmarks (Saved Posts)
     match /bookmarks/{bookmarkId} {
       allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid &&
+                      incoming().get('postId', '') is string && incoming().get('postId', '').size() <= 128;
       allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
     }
 
@@ -418,12 +515,17 @@ service cloud.firestore {
       allow read: if true; 
       allow write: if isAdmin() || isMediaEditor() || isMatchesEditor() || isLayoutEditor() || isUserManager(); 
       allow update: if (isAdmin() || isMediaEditor() || isMatchesEditor() || isLayoutEditor() || isUserManager()) ||
-                       (incoming().diff(existing()).affectedKeys().hasOnly(['currentListeners', 'likes', 'reactions', 'listeners']));
+                       (isSignedIn() && incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'reactions'])) ||
+                       (incoming().diff(existing()).affectedKeys().hasOnly(['currentListeners']) && incoming().currentListeners is int && incoming().currentListeners >= 0 && incoming().currentListeners <= 1000000);
     }
     match /radio_comments/{commentId} {
       allow read: if true;
-      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid &&
+                      incoming().get('text', '') is string && incoming().get('text', '').size() > 0 && incoming().get('text', '').size() <= 2000;
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid &&
+                      incoming().userId == resource.data.userId &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['text']) &&
+                      incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 2000;
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
@@ -464,19 +566,27 @@ service cloud.firestore {
 
     match /fcm_tokens/{tokenId} {
       allow read: if isAdmin();
-      allow create: if (isSignedIn() && incoming().userId == request.auth.uid) ||
-                       (!isSignedIn() && !('userId' in incoming()) && incoming().get('token', '') is string && incoming().get('token', '').size() <= 500);
-      allow update: if (isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || !('userId' in resource.data)) && incoming().userId == request.auth.uid) ||
-                       (!isSignedIn() && !('userId' in resource.data) && !('userId' in incoming()));
+      allow create: if isValidId(tokenId) && (
+                       (isSignedIn() && incoming().userId == request.auth.uid && incoming().get('token', '') is string && incoming().get('token', '').size() <= 500) ||
+                       (!isSignedIn() && !('userId' in incoming()) && incoming().get('token', '') is string && incoming().get('token', '').size() <= 500)
+                     );
+      allow update: if isValidId(tokenId) && (
+                       (isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || !('userId' in resource.data)) && incoming().userId == request.auth.uid && incoming().get('token', '') is string && incoming().get('token', '').size() <= 500) ||
+                       (!isSignedIn() && !('userId' in resource.data) && !('userId' in incoming()) && incoming().get('token', '') is string && incoming().get('token', '').size() <= 500)
+                     );
       allow delete: if isAdmin() || (isSignedIn() && resource.data.get('userId', '') == request.auth.uid);
     }
 
     match /onesignal_subscriptions/{subId} {
       allow read: if isAdmin();
-      allow create: if (isSignedIn() && incoming().userId == request.auth.uid) ||
-                       (!isSignedIn() && !('userId' in incoming()) && incoming().get('subscriptionId', '') is string && incoming().get('subscriptionId', '').size() <= 200);
-      allow update: if (isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || !('userId' in resource.data)) && incoming().userId == request.auth.uid) ||
-                       (!isSignedIn() && !('userId' in resource.data) && !('userId' in incoming()));
+      allow create: if isValidId(subId) && (
+                       (isSignedIn() && incoming().userId == request.auth.uid && incoming().get('subscriptionId', '') is string && incoming().get('subscriptionId', '').size() <= 200) ||
+                       (!isSignedIn() && !('userId' in incoming()) && incoming().get('subscriptionId', '') is string && incoming().get('subscriptionId', '').size() <= 200)
+                     );
+      allow update: if isValidId(subId) && (
+                       (isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || !('userId' in resource.data)) && incoming().userId == request.auth.uid) ||
+                       (!isSignedIn() && !('userId' in resource.data) && !('userId' in incoming()))
+                     );
       allow delete: if isAdmin() || (isSignedIn() && resource.data.get('userId', '') == request.auth.uid);
     }
 
@@ -524,7 +634,8 @@ service cloud.firestore {
     // Fan Comments (General/Standalone)
     match /fan_comments/{commentId} {
       allow read: if true;
-      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid &&
+                      incoming().get('text', '') is string && incoming().get('text', '').size() > 0 && incoming().get('text', '').size() <= 2000;
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
@@ -570,20 +681,50 @@ service cloud.firestore {
       allow write: if isAdmin() || isLayoutEditor() || isUserManager();
     }
 
-    // Audit Logs
+    // Audit Logs (restricted to staff roles)
     match /audit_logs/{logId} {
       allow read: if isAdmin() || isUserManager();
-      allow create: if isSignedIn();
+      allow create: if isStaff();
       allow update, delete: if isAdmin();
     }
 
     // Ittihadawy Business Directory
+    function validBusinessStatsIncrement(key) {
+      let oldStats = existing().get('stats', {});
+      let newStats = incoming().get('stats', {});
+      return !(key in newStats.diff(oldStats).affectedKeys()) || (
+        newStats[key] is int &&
+        newStats[key] == (oldStats.get(key, 0) is int ? oldStats.get(key, 0) : 0) + 1
+      );
+    }
+
+    function validBusinessStatsUpdate() {
+      let oldStats = existing().get('stats', {});
+      let newStats = incoming().get('stats', {});
+      return incoming().diff(existing()).affectedKeys().hasOnly(['stats']) &&
+             newStats is map &&
+             newStats.diff(oldStats).affectedKeys().hasOnly(['views', 'phoneClicks', 'whatsappClicks', 'mapClicks', 'websiteClicks', 'socialClicks', 'shares', 'likes']) &&
+             validBusinessStatsIncrement('views') &&
+             validBusinessStatsIncrement('phoneClicks') &&
+             validBusinessStatsIncrement('whatsappClicks') &&
+             validBusinessStatsIncrement('mapClicks') &&
+             validBusinessStatsIncrement('websiteClicks') &&
+             validBusinessStatsIncrement('socialClicks') &&
+             validBusinessStatsIncrement('shares') &&
+             validBusinessStatsIncrement('likes');
+    }
+
     match /businesses/{businessId} {
       allow read: if true;
-      allow create: if isSignedIn() && incoming().ownerId == request.auth.uid && incoming().status == 'pending';
-      allow update: if isAdmin() || 
-                      (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
-                      (incoming().diff(existing()).affectedKeys().hasOnly(['stats']));
+      allow create: if isSignedIn() && incoming().ownerId == request.auth.uid && incoming().status == 'pending' &&
+                      incoming().get('verified', false) == false &&
+                      incoming().get('featured', false) == false &&
+                      incoming().get('businessName', '') is string && incoming().get('businessName', '').size() <= 200;
+      allow update: if isAdmin() ||
+                      (isSignedIn() && resource.data.ownerId == request.auth.uid &&
+                       incoming().ownerId == resource.data.ownerId &&
+                       !incoming().diff(existing()).affectedKeys().hasAny(['status', 'verified', 'featured', 'ownerId', 'createdAt'])) ||
+                      validBusinessStatsUpdate();
       allow delete: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
     }
 
@@ -596,7 +737,11 @@ service cloud.firestore {
 
     match /business_reports/{reportId} {
       allow read: if isAdmin();
-      allow create: if true;
+      allow create: if incoming().keys().hasOnly(['businessId', 'businessName', 'userId', 'userName', 'reason', 'details', 'status', 'createdAt']) &&
+                      incoming().status == 'pending' &&
+                      incoming().businessId is string && incoming().businessId.size() <= 128 &&
+                      incoming().reason is string && incoming().reason.size() > 0 && incoming().reason.size() <= 200 &&
+                      incoming().get('details', '') is string && incoming().get('details', '').size() <= 2000;
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
@@ -648,9 +793,15 @@ service cloud.firestore {
 
     match /world_events/{eventId} {
       allow read: if true;
-      allow create: if isSignedIn() && incoming().authorId == request.auth.uid && incoming().participantUids == [request.auth.uid] && incoming().participantsCount == 1;
+      allow create: if isSignedIn() && incoming().authorId == request.auth.uid &&
+                      incoming().participantUids == [request.auth.uid] &&
+                      incoming().participantsCount == 1 &&
+                      incoming().get('title', '') is string && incoming().get('title', '').size() <= 200 &&
+                      incoming().get('description', '') is string && incoming().get('description', '').size() <= 5000;
       allow update: if isAdmin() || isUserManager() || (isSignedIn() && (
-        (existing().get('authorId', '') == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'date', 'time', 'location', 'mapsUrl', 'image', 'status', 'type'])) || validEventAttendance()));
+        (existing().get('authorId', '') == request.auth.uid &&
+         incoming().authorId == existing().authorId &&
+         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'date', 'time', 'location', 'mapsUrl', 'image', 'status', 'type'])) || validEventAttendance()));
       allow delete: if isAdmin() || isUserManager() || (isSignedIn() && resource.data.get('authorId', '') == request.auth.uid);
     }
 
@@ -668,8 +819,12 @@ service cloud.firestore {
 
     match /world_group_gallery/{itemId} {
       allow read: if true;
-      allow create: if isSignedIn() && incoming().uploadedBy == request.auth.uid;
-      allow update: if isAdmin() || isUserManager() || (isSignedIn() && existing().get('uploadedBy', '') == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'caption', 'category']));
+      allow create: if isSignedIn() && incoming().uploadedBy == request.auth.uid &&
+                      incoming().get('imageUrl', '') is string && incoming().get('imageUrl', '').size() <= 5000 &&
+                      incoming().get('caption', '') is string && incoming().get('caption', '').size() <= 1000;
+      allow update: if isAdmin() || isUserManager() || (isSignedIn() && existing().get('uploadedBy', '') == request.auth.uid &&
+                      incoming().uploadedBy == existing().uploadedBy &&
+                      incoming().diff(existing()).affectedKeys().hasOnly(['imageUrl', 'caption', 'category']));
       allow delete: if isAdmin() || isUserManager() || (isSignedIn() && existing().get('uploadedBy', '') == request.auth.uid);
     }
 
@@ -682,8 +837,12 @@ service cloud.firestore {
     }
 
     match /world_applications/{applicationId} {
-      allow read: if isAdmin() || isUserManager() || (isSignedIn() && resource.data.get('userId', '') == request.auth.uid);
-      allow create: if true;
+      allow read: if isAdmin() || isUserManager() || (isSignedIn() && (resource.data.get('userId', '') == request.auth.uid || resource.data.get('applicantUid', '') == request.auth.uid));
+      allow create: if incoming().get('status', 'pending') == 'pending' &&
+                      incoming().size() <= 30 &&
+                      incoming().get('applicantName', '') is string && incoming().get('applicantName', '').size() <= 150 &&
+                      incoming().get('motivation', '') is string && incoming().get('motivation', '').size() <= 2000 &&
+                      incoming().get('notes', '') is string && incoming().get('notes', '').size() <= 2000;
       allow update, delete: if isAdmin() || isUserManager();
     }
 
@@ -702,7 +861,10 @@ service cloud.firestore {
     // Service Suggestions from fans
     match /service_suggestions/{id} {
       allow read: if isAdmin() || isLayoutEditor();
-      allow create: if true;
+      allow create: if incoming().keys().hasOnly(['text', 'userId', 'userName', 'userEmail', 'createdAt']) &&
+                      incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 2000 &&
+                      incoming().get('userName', '') is string && incoming().get('userName', '').size() <= 120 &&
+                      incoming().get('userEmail', '') is string && incoming().get('userEmail', '').size() <= 150;
       allow update, delete: if isAdmin() || isLayoutEditor();
     }
 

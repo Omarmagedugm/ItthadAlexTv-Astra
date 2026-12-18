@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useAppStore, BusinessItem, BusinessUpdate, BusinessReport } from '../store';
 import { db, auth } from '../lib/firebase';
-import { doc, updateDoc, deleteDoc, addDoc, collection } from 'firebase/firestore';
+import { doc, updateDoc, deleteDoc, addDoc, collection, writeBatch } from 'firebase/firestore';
 import { 
   Building2, 
   CheckCircle2, 
@@ -250,26 +250,26 @@ export default function AdminBusiness() {
   // Approve Pending Update Request
   const handleApproveUpdate = async (upd: BusinessUpdate) => {
     try {
-      // Apply changes to target business
+      const nowIso = new Date().toISOString();
+      const reviewedBy = profile?.name || 'مدير المنصة';
+      // Optimistically update local state, then commit both docs atomically
       const targetBus = businesses.find(b => b.id === upd.businessId);
       if (targetBus) {
-        setBusinesses(businesses.map(b => b.id === upd.businessId ? { ...b, ...upd.requestedData, updatedAt: new Date().toISOString() } : b));
+        setBusinesses(businesses.map(b => b.id === upd.businessId ? { ...b, ...upd.requestedData, updatedAt: nowIso } : b));
       }
-      setBusinessUpdates(businessUpdates.map(u => u.id === upd.id ? { ...u, status: 'approved', reviewedAt: new Date().toISOString(), reviewedBy: profile?.name || 'مدير المنصة' } : u));
+      setBusinessUpdates(businessUpdates.map(u => u.id === upd.id ? { ...u, status: 'approved', reviewedAt: nowIso, reviewedBy } : u));
 
-      const busRef = doc(db, 'businesses', upd.businessId);
-      await updateDoc(busRef, {
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'businesses', upd.businessId), {
         ...upd.requestedData,
-        updatedAt: new Date().toISOString()
+        updatedAt: nowIso
       });
-
-      // Update the update document status
-      const updRef = doc(db, 'business_updates', upd.id);
-      await updateDoc(updRef, {
+      batch.update(doc(db, 'business_updates', upd.id), {
         status: 'approved',
-        reviewedAt: new Date().toISOString(),
-        reviewedBy: profile?.name || 'مدير المنصة'
+        reviewedAt: nowIso,
+        reviewedBy
       });
+      await batch.commit();
 
       toast.success('تم تفعيل التعديلات المطلوبة للمشروع بنجاح! 💚');
       setInspectingUpdate(null);
@@ -301,21 +301,21 @@ export default function AdminBusiness() {
   // Handle Report Actions
   const handleResolveReport = async (reportId: string, businessId: string, action: 'suspend' | 'dismiss') => {
     try {
+      const nowIso = new Date().toISOString();
+      const batch = writeBatch(db);
       if (action === 'suspend') {
-        setBusinesses(businesses.map(b => b.id === businessId ? { ...b, status: 'suspended', updatedAt: new Date().toISOString() } : b));
-        const busRef = doc(db, 'businesses', businessId);
-        await updateDoc(busRef, {
+        setBusinesses(businesses.map(b => b.id === businessId ? { ...b, status: 'suspended', updatedAt: nowIso } : b));
+        batch.update(doc(db, 'businesses', businessId), {
           status: 'suspended',
-          updatedAt: new Date().toISOString()
+          updatedAt: nowIso
         });
       }
 
       setBusinessReports(businessReports.map(r => r.id === reportId ? { ...r, status: action === 'suspend' ? 'resolved' : 'dismissed' } : r));
-
-      const repRef = doc(db, 'business_reports', reportId);
-      await updateDoc(repRef, {
+      batch.update(doc(db, 'business_reports', reportId), {
         status: action === 'suspend' ? 'resolved' : 'dismissed'
       });
+      await batch.commit();
 
       toast.success(action === 'suspend' ? 'تم إيقاف المشروع وحل البلاغ' : 'تم تجاهل البلاغ');
     } catch (err) {

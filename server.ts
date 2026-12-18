@@ -5,6 +5,7 @@ import { PUBLIC_PAGE_METADATA, injectPageMetadata } from './server/pageMetadata'
 import recordScoreHandler from './api/game/record-score.ts';
 import videoThumbnailHandler from './server/videoThumbnailHandler.ts';
 import facebookPostsHandler from './server/facebookPostsHandler.ts';
+import teamDataHandler from './server/teamDataHandler.ts';
 import express from 'express';
 import compression from 'compression';
 import path from 'path';
@@ -597,6 +598,7 @@ async function startServer() {
   app.post('/api/auth/username-login', usernameLoginHandler);
   app.get('/api/video-thumbnail', videoThumbnailHandler);
   app.get('/api/facebook-posts', facebookPostsHandler);
+  app.get('/api/team', teamDataHandler);
 
   // Server-Authoritative User Role Assignment Endpoint (Protected: Admins only)
   app.post('/api/admin/set-user-role', requireAdmin, async (req: any, res: any) => {

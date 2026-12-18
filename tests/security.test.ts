@@ -130,6 +130,23 @@ async function runTests() {
     
     // Rule forbids user setting admin role on update
     assert(rules.includes("incoming().isAdmin == false") || rules.includes("!('isAdmin' in incoming())"), 'firestore.rules must block client isAdmin elevation');
+
+    // Hardened rules checks
+    assert(!rules.includes('allow delete: if true;'), 'live_viewers must not allow unrestricted delete');
+    assert(rules.includes('allow create: if isStaff();'), 'audit_logs create must be restricted to staff');
+    assert(rules.includes("data.status == 'pending'"), 'orders create must enforce pending status');
+    assert(rules.includes("hasAny(['status', 'verified', 'featured', 'ownerId', 'createdAt'])"), 'businesses owner update must block status/verified/featured/ownerId changes');
+    assert(rules.includes('validBusinessStatsUpdate()'), 'businesses stats updates must be strictly validated');
+    assert(!rules.includes("'joinDate', 'role', 'roles', 'isAdmin'"), 'users update whitelist must not list role/roles/isAdmin');
+
+    // Composite indexes exist and reference expected collections
+    const indexes = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'firestore.indexes.json'), 'utf8'));
+    const indexedGroups = new Set((indexes.indexes || []).map((i: any) => i.collectionGroup));
+    for (const col of ['ads', 'orders', 'notifications', 'match_day_moments', 'bookmarks', 'predictions']) {
+      assert(indexedGroups.has(col), `firestore.indexes.json must include composite index for ${col}`);
+    }
+    const firebaseJson = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'firebase.json'), 'utf8'));
+    assert.strictEqual(firebaseJson.firestore?.[0]?.indexes, 'firestore.indexes.json', 'firebase.json must wire firestore.indexes.json');
   });
 
   // TEST 8: Server routes protection

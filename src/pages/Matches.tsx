@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useState, useEffect } from 'react';
 import { ChevronRight, Calendar, Trophy, MapPin, Edit2, Play, Users, Send, Target, X, FileText, Dribbble } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
-import { collection, addDoc, query, where, getDocs, doc, setDoc, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, query, where, limit, getDocs, doc, setDoc, onSnapshot } from 'firebase/firestore';
 import PredictionMatchPicker from '../components/PredictionMatchPicker';
 import { getOptimizedImage } from '../lib/cloudinary';
 import { SafeImage } from '../components/SafeImage';
@@ -41,7 +41,7 @@ export default function Matches() {
       setMatchPredictions([]);
       return;
     }
-    const q = query(collection(db, 'predictions'), where('matchId', '==', showPredictionsList));
+    const q = query(collection(db, 'predictions'), where('matchId', '==', showPredictionsList), limit(100));
     return onSnapshot(q, (snap) => {
       const allPreds = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setMatchPredictions(allPreds);
@@ -62,7 +62,7 @@ export default function Matches() {
         setUserPredictions({});
         return;
       }
-      const q = query(collection(db, 'predictions'), where('userId', '==', user.uid));
+      const q = query(collection(db, 'predictions'), where('userId', '==', user.uid), limit(50));
       unsubPreds = onSnapshot(q, (snap) => {
         const preds: Record<string, any> = {};
         snap.forEach(doc => {

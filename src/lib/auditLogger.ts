@@ -56,7 +56,8 @@ export const COLLECTION_LABELS: Record<string, string> = {
   'custom_pages': 'الصفحات المخصصة',
   'jerseys': 'قمصان النادي',
   'ads': 'الإعلانات والبنرات',
-  'notifications': 'إشعارات التطبيق الداخلية'
+  'notifications': 'إشعارات التطبيق الداخلية',
+  'team_players': 'لاعبو الفريق الأول'
 };
 
 export const getCollectionLabel = (coll: string): string => {

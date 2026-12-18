@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
-import { collection, onSnapshot, query, orderBy, doc, getDoc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, limit, doc, getDoc, setDoc, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useAppStore } from '../store';
 
@@ -47,7 +47,7 @@ const JerseyTryOn: React.FC = () => {
     };
 
     // Fetch Jerseys
-    const jerseysQuery = query(collection(db, 'jerseys'), orderBy('createdAt', 'desc'));
+    const jerseysQuery = query(collection(db, 'jerseys'), orderBy('createdAt', 'desc'), limit(50));
     const unsubscribe = onSnapshot(jerseysQuery, (snapshot) => {
       const jerseysData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setJerseys(jerseysData);

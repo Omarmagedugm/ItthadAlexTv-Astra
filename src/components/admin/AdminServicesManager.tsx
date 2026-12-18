@@ -12,6 +12,7 @@ import {
   getDocs,
   query,
   orderBy,
+  limit,
   serverTimestamp
 } from 'firebase/firestore';
 import { extractYouTubeId } from '../../lib/videoUtils';
@@ -129,7 +130,7 @@ export default function AdminServicesManager() {
   const fetchSuggestions = async () => {
     setLoadingSuggestions(true);
     try {
-      const snap = await getDocs(collection(db, 'service_suggestions'));
+      const snap = await getDocs(query(collection(db, 'service_suggestions'), limit(100)));
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       setSuggestions(list);
     } catch (err) {

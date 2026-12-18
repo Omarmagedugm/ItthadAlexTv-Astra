@@ -6,6 +6,8 @@ import {
   setDoc, 
   deleteDoc, 
   onSnapshot, 
+  query,
+  limit,
   serverTimestamp
 } from 'firebase/firestore';
 
@@ -40,12 +42,13 @@ export function useLiveViewers(
     const viewerDocRef = doc(db, 'live_viewers', viewerId);
 
     const updatePresence = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         await setDoc(viewerDocRef, {
           viewerId,
-          channel,
+          channel: String(channel || 'football').slice(0, 100),
           userId: auth.currentUser?.uid || 'guest',
-          userName: userName || (auth.currentUser ? 'مشجع اتحادي' : 'زائر'),
+          userName: String(userName || (auth.currentUser ? 'مشجع اتحادي' : 'زائر')).slice(0, 100),
           updatedAt: Date.now(),
           lastSeen: serverTimestamp()
         }, { merge: true });
@@ -57,8 +60,8 @@ export function useLiveViewers(
     // Initial presence write on page mount
     updatePresence();
 
-    // Regular heartbeat every 20 seconds
-    const interval = setInterval(updatePresence, 20000);
+    // Heartbeat every 45 seconds (skips hidden tabs to save write quota)
+    const interval = setInterval(updatePresence, 45000);
 
     // Immediate cleanup when user closes the tab, navigates away, or unmounts
     const handleUnload = () => {
@@ -78,26 +81,26 @@ export function useLiveViewers(
     };
   }, [channel, userName]);
 
-  // 2. Real-time Subscription to active viewers currently in the page
+  // 2. Real-time Subscription to active viewers currently in the page (bounded to 100 docs)
   useEffect(() => {
     setIsLoading(true);
 
-    const colRef = collection(db, 'live_viewers');
+    const colQuery = query(collection(db, 'live_viewers'), limit(100));
 
     // Do NOT use includeMetadataChanges to avoid unnecessary re-renders on local writes
     const unsubscribe = onSnapshot(
-      colRef,
+      colQuery,
       (snapshot) => {
         const now = Date.now();
-        // A user is considered currently in the page if they sent a heartbeat within the last 45 seconds
+        // A user is considered currently in the page if they sent a heartbeat within the last 95 seconds
         const activeDocs = snapshot.docs.filter((d) => {
           const data = d.data();
           const updatedAt = Number(data.updatedAt || 0);
 
-          if (updatedAt && now - updatedAt < 45000) {
+          if (updatedAt && now - updatedAt < 95000) {
             return true;
           }
-          if (data.lastSeen?.toMillis && now - data.lastSeen.toMillis() < 45000) {
+          if (data.lastSeen?.toMillis && now - data.lastSeen.toMillis() < 95000) {
             return true;
           }
           return false;

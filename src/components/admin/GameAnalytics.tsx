@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, onSnapshot, Timestamp } from 'firebase/firestore';
+import { collection, limit, onSnapshot, orderBy, query, Timestamp } from 'firebase/firestore';
 import { Gamepad2 } from 'lucide-react';
 import { db } from '../../lib/firebase';
 
@@ -7,7 +7,7 @@ type Visit = { visitorId: string; member: boolean; createdAt: Timestamp | null }
 export default function GameAnalytics({ since }: { since: Date }) {
   const [visits, setVisits] = useState<Visit[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  useEffect(() => onSnapshot(collection(db, 'game_visits'), snapshot => {
+  useEffect(() => onSnapshot(query(collection(db, 'game_visits'), orderBy('createdAt', 'desc'), limit(500)), snapshot => {
     setVisits(snapshot.docs.map(item => item.data() as Visit)); setState('ready');
   }, () => setState('error')), []);
   const stats = useMemo(() => {

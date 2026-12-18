@@ -64,7 +64,7 @@ const AdminNotificationsManager: React.FC = () => {
     const q = query(
       collection(db, 'notifications'),
       orderBy('createdAt', 'desc'),
-      limit(100)
+      limit(50)
     );
     const unsub = onSnapshot(
       q,
