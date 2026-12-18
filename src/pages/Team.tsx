@@ -33,6 +33,7 @@ import {
   translateTeamNameAr,
 } from '../lib/teamNamesAr';
 import { ITTIHAD_PLAYERS } from '../data/ittihadPlayers';
+import { translatePlayerNameAr } from '../lib/playerNamesAr';
 import { fetchManagedTeamPlayers } from '../lib/teamPlayersService';
 
 const TABS = [
@@ -473,8 +474,8 @@ function LiveMatchCard({ data }: { data: TeamDataResponse }) {
                 <EventIcon type={event.type} />
                 <span className="flex-1">
                   {EVENT_LABELS[event.type] ?? event.type}
-                  {event.player ? ` · ${event.player}` : ''}
-                  {event.type === 'sub' && event.subInPlayer ? ` ← دخل ${event.subInPlayer}` : ''}
+                  {event.player ? ` · ${translatePlayerNameAr(event.player)}` : ''}
+                  {event.type === 'sub' && event.subInPlayer ? ` ← دخل ${translatePlayerNameAr(event.subInPlayer)}` : ''}
                   {event.team ? (
                     <span className="text-emerald-100/70"> ({translateTeamNameAr(event.team)})</span>
                   ) : null}
@@ -498,9 +499,11 @@ function pitchPosition(
   formation?: string,
 ): { right: string; bottom: string } {
   if (player.pitchX !== undefined && player.pitchY !== undefined && (player.pitchX > 0 || player.pitchY > 0)) {
+    // Keep the whole marker (circle + name) inside the pitch: remap the
+    // provider coordinates into a safe band instead of hugging the edges.
     return {
-      right: `${Math.min(92, Math.max(8, player.pitchX * 100))}%`,
-      bottom: `${Math.min(92, Math.max(4, player.pitchY * 100))}%`,
+      right: `${14 + Math.min(1, Math.max(0, player.pitchX)) * 72}%`,
+      bottom: `${12 + Math.min(1, Math.max(0, player.pitchY)) * 74}%`,
     };
   }
   const rows = (formation ?? '4-3-3')
@@ -514,19 +517,19 @@ function pitchPosition(
       const count = lines[line];
       return {
         right: `${((remaining + 1) / (count + 1)) * 100}%`,
-        bottom: `${6 + (line / Math.max(1, lines.length - 1)) * 84}%`,
+        bottom: `${12 + (line / Math.max(1, lines.length - 1)) * 74}%`,
       };
     }
     remaining -= lines[line];
   }
-  return { right: `${((index % 5) + 1) * 16}%`, bottom: `${10 + Math.floor(index / 5) * 18}%` };
+  return { right: `${14 + (index % 5) * 18}%`, bottom: `${14 + Math.floor(index / 5) * 24}%` };
 }
 
 function LineupPitch({ players, formation }: { players: TeamLineupPlayer[]; formation?: string }) {
   return (
     <div
       className="relative mx-auto w-full max-w-md overflow-hidden rounded-3xl shadow"
-      style={{ aspectRatio: '3/4', background: 'linear-gradient(180deg,#14532d,#166534 55%,#14532d)' }}
+      style={{ aspectRatio: '3/4.3', background: 'linear-gradient(180deg,#14532d,#166534 55%,#14532d)' }}
     >
       <div aria-hidden className="absolute inset-3 rounded-xl border-2 border-white/40" />
       <div aria-hidden className="absolute left-3 right-3 top-1/2 h-0 border-t-2 border-white/40" />
@@ -538,14 +541,14 @@ function LineupPitch({ players, formation }: { players: TeamLineupPlayer[]; form
         return (
           <div
             key={`${player.name}-${index}`}
-            className="absolute flex w-20 -translate-x-1/2 translate-y-1/2 flex-col items-center text-center"
+            className="absolute flex w-16 flex-col items-center text-center sm:w-24"
             style={{ right: pos.right, bottom: pos.bottom, transform: 'translate(50%,50%)' }}
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-[#0B3D2E] text-sm font-extrabold text-white shadow">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-[#0B3D2E] text-sm font-extrabold text-white shadow sm:h-11 sm:w-11">
               {player.number ?? index + 1}
             </span>
-            <span className="mt-1 max-w-full truncate rounded bg-black/55 px-1.5 py-0.5 text-[11px] font-bold text-white">
-              {player.name}
+            <span className="mt-1 w-full rounded bg-black/55 px-1 py-0.5 text-[10px] font-bold leading-tight text-white [overflow-wrap:anywhere] sm:text-[11px]">
+              {translatePlayerNameAr(player.name)}
             </span>
             {player.position && <span className="text-[10px] text-emerald-100">{player.position}</span>}
           </div>
@@ -581,7 +584,7 @@ function MatchDetails({ match }: { match: TeamFixture }) {
           {(['home', 'away'] as const).map(side => <section key={side} className="min-w-0 space-y-3">
             <h3 className="text-center font-extrabold">تشكيل {translateTeamNameAr(side === 'home' ? detail.match.homeTeam : detail.match.awayTeam)} {detail[side].formation ? `(${detail[side].formation})` : ''}</h3>
             {detail[side].lineup.length ? <><LineupPitch players={detail[side].lineup} formation={detail[side].formation} />
-              {detail[side].bench.length > 0 && <details className="rounded-xl bg-white/5 p-3 text-sm"><summary className="cursor-pointer font-bold">البدلاء ({detail[side].bench.length})</summary><ul className="mt-2 grid grid-cols-2 gap-2">{detail[side].bench.map((player, index) => <li key={`${player.name}-${index}`}>{player.number ? `${player.number}. ` : ''}{player.name}</li>)}</ul></details>}
+              {detail[side].bench.length > 0 && <details className="rounded-xl bg-white/5 p-3 text-sm"><summary className="cursor-pointer font-bold">البدلاء ({detail[side].bench.length})</summary><ul className="mt-2 grid grid-cols-2 gap-2">{detail[side].bench.map((player, index) => <li key={`${player.name}-${index}`}>{player.number ? `${player.number}. ` : ''}{translatePlayerNameAr(player.name)}</li>)}</ul></details>}
             </> : <p className="rounded-xl bg-white/5 p-4 text-center text-sm text-emerald-100/70">التشكيل غير منشور لهذه المباراة.</p>}
           </section>)}
         </div>
@@ -591,7 +594,7 @@ function MatchDetails({ match }: { match: TeamFixture }) {
             {detail.events.map((event, index) => <li key={`${event.minute}-${index}`} className="relative flex items-start gap-3 rounded-xl bg-white/5 p-3 text-sm">
               <span className="z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B3D2E]"><EventIcon type={event.type} /></span>
               <span className="w-8 shrink-0 font-bold text-[#b9df71]" dir="ltr">{event.minute ?? '–'}′</span>
-              <span className="min-w-0 flex-1"><strong>{EVENT_LABELS[event.type] ?? event.type}</strong> · {event.side === 'home' ? translateTeamNameAr(detail.match.homeTeam) : event.side === 'away' ? translateTeamNameAr(detail.match.awayTeam) : ''}<span className="block text-emerald-100/75">{event.player}{event.type === 'sub' && event.subInPlayer ? ` ← ${event.subInPlayer}` : ''}</span></span>
+              <span className="min-w-0 flex-1"><strong>{EVENT_LABELS[event.type] ?? event.type}</strong> · {event.side === 'home' ? translateTeamNameAr(detail.match.homeTeam) : event.side === 'away' ? translateTeamNameAr(detail.match.awayTeam) : ''}<span className="block text-emerald-100/75">{translatePlayerNameAr(event.player)}{event.type === 'sub' && event.subInPlayer ? ` ← دخل ${translatePlayerNameAr(event.subInPlayer)}` : ''}</span></span>
               {event.score && <b dir="ltr" className="shrink-0">{event.score}</b>}
             </li>)}
           </ol> : <p className="text-center text-sm text-emerald-100/70">لا توجد أحداث منشورة لهذه المباراة.</p>}
@@ -1358,7 +1361,7 @@ export default function Team() {
                         {data!.pitch.bench.map((player, index) => (
                           <li key={`${player.name}-${index}`}>
                             {player.number !== undefined ? `${player.number}. ` : ''}
-                            {player.name}
+                            {translatePlayerNameAr(player.name)}
                             {player.position ? ` (${player.position})` : ''}
                           </li>
                         ))}
@@ -1408,7 +1411,7 @@ export default function Team() {
                       {data!.topScorers.map((scorer, index) => (
                         <li key={`${scorer.player}-${index}`} className="flex justify-between gap-3">
                           <span>
-                            {index + 1}. {scorer.player}
+                            {index + 1}. {translatePlayerNameAr(scorer.player)}
                           </span>
                           <strong>{scorer.goals ?? '—'} هدف</strong>
                         </li>
@@ -1424,7 +1427,7 @@ export default function Team() {
                     <ul className="mt-2 space-y-1 text-sm text-slate-800 dark:text-emerald-50">
                       {data!.extras.ratings.map((row) => (
                         <li key={row.player} className="flex justify-between gap-3">
-                          <span>{row.player}</span>
+                          <span>{translatePlayerNameAr(row.player)}</span>
                           <strong>{row.rating}</strong>
                         </li>
                       ))}
@@ -1464,3 +1467,4 @@ export default function Team() {
     </main>
   );
 }
+
