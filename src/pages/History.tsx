@@ -47,6 +47,8 @@ import {
   computeHistoryStatsSummary,
   dedupeClubTitles,
   DEFAULT_HISTORY_SECTION_LABELS,
+  HISTORY_ERAS,
+  type EraId,
   filterHistoryEntries,
   pickOldestVisualCandidateUrls,
   resolveHistorySectionLabels,
@@ -58,6 +60,8 @@ import {
 } from '../lib/historyTimeline';
 import { ITTIHAD_JERSEYS_CATEGORY_TITLE, resolveRtlSliderDelta } from '../lib/mediaGallery';
 import MuseumHall from '../components/history/MuseumHall';
+import { useDialogFocus } from '../hooks/useDialogFocus';
+import './History.css';
 import { MUSEUM_CATEGORY_TITLE, buildMuseumExhibits } from '../lib/museumExhibits';
 
 type PrimarySectionTab = 'timeline' | 'museum' | 'archive' | 'titles' | 'presidents' | 'stadiums';
@@ -382,6 +386,8 @@ export default function History() {
       : 'timeline';
 
   const [activeTab, setActiveTab] = useState<PrimarySectionTab>(resolvedInitialTab);
+  const [eraFilter, setEraFilter] = useState<EraId | 'all'>('all');
+  const sectionNavRef = useRef<HTMLDivElement>(null);
   const [mediaFilter, setMediaFilter] = useState<HistoryMediaFilter>('all');
   const [archiveMediaFilter, setArchiveMediaFilter] = useState<HistoryMediaFilter>('all');
   const [archiveCategoryFilter, setArchiveCategoryFilter] = useState<HistoryArchiveCategoryFilter>(() =>
@@ -413,12 +419,12 @@ export default function History() {
     const activeItem = lightboxState ? lightboxState.items[lightboxState.index] : null;
     const totalSlides = activeItem?.images?.length || 0;
     // Keep manual-only slide control for multi-photo gallery albums (e.g. jerseys)
-    if (activeItem?.kind !== 'president' || totalSlides <= 1) return;
+    if (reducedMotion || activeItem?.kind !== 'president' || totalSlides <= 1) return;
     const timer = window.setInterval(() => {
       setLightboxSlideIndex((prev) => (prev + 1) % totalSlides);
     }, 3500);
     return () => window.clearInterval(timer);
-  }, [lightboxState]);
+  }, [lightboxState, reducedMotion]);
   const [lightboxVideoFallback, setLightboxVideoFallback] = useState(false);
 
   const timelineSectionRef = useRef<HTMLDivElement | null>(null);
@@ -437,12 +443,16 @@ export default function History() {
       paramTab === 'stadiums'
     ) {
       setActiveTab(paramTab);
+    } else {
+      setActiveTab('timeline');
     }
     const categoryParam = searchParams.get('category');
     if (categoryParam === 'jerseys') {
       setArchiveCategoryFilter('jerseys');
     } else if (categoryParam === 'history') {
       setArchiveCategoryFilter('history');
+    } else {
+      setArchiveCategoryFilter('all');
     }
   }, [searchParams]);
 
@@ -504,10 +514,13 @@ export default function History() {
   const handleTabSwitch = (nextTab: PrimarySectionTab) => {
     setActiveTab(nextTab);
     if (nextTab === 'timeline') {
-      setSearchParams({}, { replace: true });
+      setSearchParams({});
     } else {
-      setSearchParams({ tab: nextTab }, { replace: true });
+      setSearchParams({ tab: nextTab });
     }
+    window.requestAnimationFrame(() => {
+      sectionNavRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+    });
   };
 
   // Deduplicated visible records from existing Firestore collections (zero loss, zero duplicates)
@@ -665,10 +678,10 @@ export default function History() {
     () =>
       filterHistoryEntries(allTimelineEntries, {
         mediaFilter,
-        eraFilter: 'all',
+        eraFilter,
         searchQuery,
       }),
-    [allTimelineEntries, mediaFilter, searchQuery]
+    [allTimelineEntries, mediaFilter, eraFilter, searchQuery]
   );
 
   const scrubberAnchors = useMemo(
@@ -868,6 +881,7 @@ export default function History() {
   const currentLightboxItem = lightboxState
     ? lightboxState.items[lightboxState.index] || null
     : null;
+  const dialogRef = useDialogFocus(Boolean(currentLightboxItem));
 
   const currentLightboxSlides = useMemo(
     () => (Array.isArray(currentLightboxItem?.images) ? currentLightboxItem.images.filter(Boolean) : []),
@@ -946,16 +960,32 @@ export default function History() {
 
   const resetFilters = () => {
     setMediaFilter('all');
+    setEraFilter('all');
     setSearchQuery('');
   };
 
-  const oldestTimelineTitle = useMemo(() => {
-    const earliest = allTimelineEntries.find((e) => e.parsedYear !== null);
-    return earliest ? `${earliest.title} (${earliest.displayYear})` : '';
-  }, [allTimelineEntries]);
+  const sections = [
+    { id: 'timeline', title: sectionLabels.timelineTabTitle, short: 'الحكاية', Icon: HistoryIcon, count: allTimelineEntries.length },
+    { id: 'museum', title: MUSEUM_CATEGORY_TITLE, short: 'المتحف', Icon: Landmark, count: museumExhibits.length },
+    { id: 'archive', title: sectionLabels.archiveTabTitle, short: 'الأرشيف', Icon: ImageIcon, count: allArchiveEntries.length },
+    { id: 'titles', title: sectionLabels.titlesTabTitle, short: 'البطولات', Icon: Trophy, count: visibleTitles.length },
+    { id: 'presidents', title: sectionLabels.presidentsTabTitle, short: 'الرؤساء', Icon: Crown, count: visiblePresidents.length },
+    { id: 'stadiums', title: sectionLabels.stadiumsTabTitle, short: 'الملاعب', Icon: MapPin, count: visibleStadiums.length },
+  ] as const;
+  const sectionIndex = sections.findIndex((section) => section.id === activeTab);
+  const nextSection = sections[(sectionIndex + 1) % sections.length];
+
+  useEffect(() => {
+    const nav = sectionNavRef.current;
+    const selected = nav?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!nav || !selected) return;
+    const rail = nav.getBoundingClientRect();
+    const item = selected.getBoundingClientRect();
+    nav.scrollBy({ left: item.left - rail.left - (rail.width - item.width) / 2, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, [activeTab, reducedMotion]);
 
   return (
-    <div dir="rtl" className="history-page-modern history-redesign">
+    <div dir="rtl" className="history-page-modern history-redesign history-experience">
       {/* 1. Hero Section: تاريخ سيد البلد */}
       <section className="history-hero-v2" aria-labelledby="history-hero-heading">
         <div className="history-hero-grid">
@@ -966,9 +996,7 @@ export default function History() {
             </span>
             <h2 id="history-hero-heading">{sectionLabels.heroTitle}</h2>
             <p>
-              رحلة عبر أكثر من قرن من الكفاح والشغف والانتصارات في الإسكندرية: محطات التأسيس،
-              الأساطير، الصور النادرة، والملاعب التي صنعت مجد نادي الاتحاد السكندري.
-              {oldestTimelineTitle ? ` تبدأ الحكاية من «${oldestTimelineTitle}».` : ''}
+              نادٍ، مدينة، وأجيال من الحكايات. اكتشف البدايات، اقترب من المقتنيات، واستعد لحظات صنعت ذاكرة سيد البلد.
             </p>
 
             <div className="history-hero-actions">
@@ -978,7 +1006,7 @@ export default function History() {
                 className="history-hero-primary-btn"
               >
                 <HistoryIcon size={17} aria-hidden="true" />
-                <span>{sectionLabels.timelineTabTitle}</span>
+                <span>ابدأ الرحلة</span>
               </button>
               <button
                 type="button"
@@ -1011,9 +1039,7 @@ export default function History() {
                   decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => {
-                    if (heroImgIdx + 1 < heroCandidateUrls.length) {
-                      setHeroImgIdx((idx) => idx + 1);
-                    }
+                    setHeroImgIdx((idx) => idx + 1);
                   }}
                 />
                 <div className="history-hero-frame-badge">
@@ -1055,110 +1081,26 @@ export default function History() {
         </section>
       )}
 
-      {/* 3. Separated 6-Section Switcher */}
-      <div className="history-tabs history-tabs-6" role="tablist" aria-label="أقسام تاريخ النادي">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'timeline'}
-          onClick={() => handleTabSwitch('timeline')}
-          className={`history-tab ${activeTab === 'timeline' ? 'is-active' : ''}`}
-        >
-          <span className="history-tab-icon">
-            <HistoryIcon size={18} aria-hidden="true" />
-          </span>
-          <span className="history-tab-copy">
-            <strong>{sectionLabels.timelineTabTitle}</strong>
-            <small>المعالم والأحداث التاريخية</small>
-          </span>
-          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'museum'}
-          onClick={() => handleTabSwitch('museum')}
-          className={`history-tab is-museum-tab ${activeTab === 'museum' ? 'is-active' : ''}`}
-        >
-          <span className="history-tab-icon">
-            <Landmark size={18} aria-hidden="true" />
-          </span>
-          <span className="history-tab-copy">
-            <strong>{MUSEUM_CATEGORY_TITLE}</strong>
-            <small>قاعة المقتنيات والتيشيرتات</small>
-          </span>
-          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'archive'}
-          onClick={() => handleTabSwitch('archive')}
-          className={`history-tab ${activeTab === 'archive' ? 'is-active' : ''}`}
-        >
-          <span className="history-tab-icon">
-            <ImageIcon size={18} aria-hidden="true" />
-          </span>
-          <span className="history-tab-copy">
-            <strong>{sectionLabels.archiveTabTitle}</strong>
-            <small>صور وفيديوهات نادرة</small>
-          </span>
-          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'titles'}
-          onClick={() => handleTabSwitch('titles')}
-          className={`history-tab ${activeTab === 'titles' ? 'is-active' : ''}`}
-        >
-          <span className="history-tab-icon">
-            <Trophy size={18} aria-hidden="true" />
-          </span>
-          <span className="history-tab-copy">
-            <strong>{sectionLabels.titlesTabTitle}</strong>
-            <small>خزانة ألقاب القدم والسلة</small>
-          </span>
-          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'presidents'}
-          onClick={() => handleTabSwitch('presidents')}
-          className={`history-tab ${activeTab === 'presidents' ? 'is-active' : ''}`}
-        >
-          <span className="history-tab-icon">
-            <Crown size={18} aria-hidden="true" />
-          </span>
-          <span className="history-tab-copy">
-            <strong>{sectionLabels.presidentsTabTitle}</strong>
-            <small>قيادات النادي عبر العصور</small>
-          </span>
-          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'stadiums'}
-          onClick={() => handleTabSwitch('stadiums')}
-          className={`history-tab ${activeTab === 'stadiums' ? 'is-active' : ''}`}
-        >
-          <span className="history-tab-icon">
-            <MapPin size={18} aria-hidden="true" />
-          </span>
-          <span className="history-tab-copy">
-            <strong>{sectionLabels.stadiumsTabTitle}</strong>
-            <small>الشاطبي والمنشية وسموحة</small>
-          </span>
-          <ChevronLeft size={16} className="history-tab-arrow" aria-hidden="true" />
-        </button>
+      <div className="heritage-explore-heading">
+        <div><span>فصول الحكاية</span><h2>كل زاوية فيها ذكرى</h2></div><small>اختر فصلًا واستكشفه</small>
       </div>
+      <div ref={sectionNavRef} className="heritage-section-nav" role="tablist" aria-label="أقسام تاريخ النادي"
+        onKeyDown={(event) => {
+          const direction = event.key === 'ArrowLeft' ? 1 : event.key === 'ArrowRight' ? -1 : 0;
+          if (!direction && event.key !== 'Home' && event.key !== 'End') return;
+          event.preventDefault();
+          const index = event.key === 'Home' ? 0 : event.key === 'End' ? sections.length - 1 : (sectionIndex + direction + sections.length) % sections.length;
+          handleTabSwitch(sections[index].id);
+          document.getElementById('heritage-tab-' + sections[index].id)?.focus({ preventScroll: true });
+        }}>
+        {sections.map(({ id, title, short, Icon, count }) => (
+          <button key={id} id={'heritage-tab-' + id} type="button" role="tab" aria-selected={activeTab === id} aria-controls="heritage-panel" aria-label={title}
+            tabIndex={activeTab === id ? 0 : -1} onClick={() => handleTabSwitch(id)} className={activeTab === id ? 'is-active' : ''}>
+            <Icon size={19} aria-hidden="true" /><span>{short}</span><small>{count}</small>
+          </button>
+        ))}
+      </div>
+      <div id="heritage-panel" role="tabpanel" aria-labelledby={'heritage-tab-' + activeTab} tabIndex={0}>
 
       {/* 3B. متحف الاتحاد (Al Ittihad Interactive Club Museum) */}
       {activeTab === 'museum' && (
@@ -1168,25 +1110,49 @@ export default function History() {
       {/* 4. Interactive Timeline Panel */}
       {activeTab === 'timeline' && (
         <section ref={timelineSectionRef} className="history-panel history-timeline-panel" aria-label="الخط الزمني لتاريخ نادي الاتحاد السكندري">
+          <div className="heritage-timeline-heading">
+            <div><span className="history-section-kicker">من البدايات إلى اليوم</span><h2>رحلة عبر الزمن</h2><p>اختر حقبة، أو افتح محطة لتقرأ حكايتها.</p></div>
+            <span className="heritage-result-count" role="status">{filteredEntries.length} محطة</span>
+          </div>
+          <div className="heritage-era-rail" role="group" aria-label="اختر حقبة تاريخية">
+            <button type="button" aria-pressed={eraFilter === 'all'} className={eraFilter === 'all' ? 'is-active' : ''} onClick={() => setEraFilter('all')}>
+              <HistoryIcon size={20} aria-hidden="true" /><strong>كل العصور</strong><small>الحكاية كاملة</small>
+            </button>
+            {HISTORY_ERAS.filter((era) => era.id !== 'archive' || allTimelineEntries.some((entry) => entry.eraId === 'archive')).map((era) => (
+              <button type="button" key={era.id} aria-pressed={eraFilter === era.id} className={eraFilter === era.id ? 'is-active' : ''} onClick={() => setEraFilter(era.id)}>
+                <small dir="auto">{era.rangeLabel}</small><strong>{era.label}</strong><span>{allTimelineEntries.filter((entry) => entry.eraId === era.id).length} محطة</span>
+              </button>
+            ))}
+          </div>
           {/* Top Controls */}
           <div className="history-controls-bar">
             <div className="history-controls-top">
+              <label className="history-search">
+                <Search size={18} aria-hidden="true" />
+                <input type="search" aria-label="ابحث في الخط الزمني" placeholder="ابحث عن حدث أو سنة…" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} />
+                {searchQuery && <button type="button" aria-label="مسح بحث الخط الزمني" onClick={() => setSearchQuery('')}><X size={16} /></button>}
+              </label>
               <div className="history-controls-right">
+                <div className="history-media-filter" role="group" aria-label="نوع المحتوى التاريخي">
+                  {([{ id: 'all', label: 'الكل' }, { id: 'photo', label: 'صور' }, { id: 'video', label: 'فيديو' }] as const).map((filter) => (
+                    <button type="button" key={filter.id} aria-pressed={mediaFilter === filter.id} className={'history-filter-pill ' + (mediaFilter === filter.id ? 'is-active' : '')} onClick={() => setMediaFilter(filter.id)}>{filter.label}</button>
+                  ))}
+                </div>
                 {/* Desktop Layout Mode Switcher (Zigzag / Horizontal) */}
                 <div className="history-layout-switch" role="group" aria-label="طريقة العرض على الشاشات الكبيرة">
                   <button
                     type="button"
-                    onClick={() => setLayoutMode('zigzag')}
+                    aria-pressed={layoutMode === 'zigzag'} onClick={() => setLayoutMode('zigzag')}
                     className={layoutMode === 'zigzag' ? 'is-active' : ''}
                     title="عرض متعرج عمودي"
                     aria-label="عرض متعرج عمودي"
                   >
                     <Rows3 size={15} aria-hidden="true" />
-                    <span>متعرج</span>
+                    <span>قائمة</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => setLayoutMode('horizontal')}
+                    aria-pressed={layoutMode === 'horizontal'} onClick={() => setLayoutMode('horizontal')}
                     className={layoutMode === 'horizontal' ? 'is-active' : ''}
                     title="عرض أفقي"
                     aria-label="عرض أفقي"
@@ -1228,9 +1194,9 @@ export default function History() {
           {filteredEntries.length === 0 ? (
             <div className="history-empty">
               <HistoryIcon aria-hidden="true" />
-              <h3>لا توجد نتائج مطابقة لهذا الفلتر</h3>
-              <p>جرّب تغيير نوع المحتوى أو مسح كلمة البحث لعرض جميع الأحداث التاريخية.</p>
-              {(mediaFilter !== 'all' || searchQuery) && (
+              <h3>{allTimelineEntries.length ? 'لا توجد محطات مطابقة' : 'الحكايات التاريخية ستظهر هنا'}</h3>
+              <p>{allTimelineEntries.length ? 'جرّب حقبة أخرى أو امسح البحث لاستكشاف بقية الحكاية.' : 'يمكنك الآن استكشاف المتحف والأرشيف وبقية فصول النادي.'}</p>
+              {(mediaFilter !== 'all' || eraFilter !== 'all' || searchQuery) && (
                 <button
                   type="button"
                   onClick={resetFilters}
@@ -2008,6 +1974,15 @@ export default function History() {
         </section>
       )}
 
+      </div>
+      <div className="heritage-next-chapter">
+        <div><small>الحكاية لسه مكملة</small><p>استكشف فصلًا آخر من ذاكرة النادي</p></div>
+        <button type="button" onClick={() => {
+          handleTabSwitch(nextSection.id);
+          sectionNavRef.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+        }}><nextSection.Icon size={20} aria-hidden="true" /><span>{nextSection.title}</span><ChevronLeft size={18} aria-hidden="true" /></button>
+      </div>
+
       {/* 7. Fullscreen Lightbox Modal & Multi-Photo RTL Slider */}
       {lightboxState &&
         currentLightboxItem &&
@@ -2016,7 +1991,7 @@ export default function History() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="history-lightbox-title"
-            className="history-lightbox-backdrop"
+            className="history-lightbox-backdrop heritage-dialog" ref={dialogRef} tabIndex={-1} dir="rtl"
             onClick={closeLightbox}
             onTouchStart={(e) => {
               if (e.touches.length === 1) {

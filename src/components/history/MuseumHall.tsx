@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import MuseumRoom from './MuseumRoom';
 import {
   ChevronLeft,
   ChevronRight,
@@ -29,6 +31,8 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
   const [selectedEra, setSelectedEra] = useState<MuseumEraFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeExhibit, setActiveExhibit] = useState<MuseumExhibit | null>(null);
+  const dialogRef = useDialogFocus(Boolean(activeExhibit));
+  const [viewMode, setViewMode] = useState<'room' | 'grid'>('room');
   const [slideIndex, setSlideIndex] = useState(0);
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
@@ -156,7 +160,7 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
           <p className="museum-plaque-kicker">قاعة المقتنيات التاريخية · منذ 1906</p>
           <h2>{MUSEUM_CATEGORY_TITLE}</h2>
           <p className="museum-plaque-subtitle">
-            أرشيف مقتنيات وتيشيرتات نادي الاتحاد السكندري الموثقة عبر الحقب الزمنية تحت إضاءة العرض المتحفي.
+            ادخل غرفة الذكريات. تنقّل بين القطع، واقترب من كل مقتنى لتكتشف صوره وحكايته.
           </p>
         </div>
 
@@ -234,6 +238,14 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
         </div>
       </nav>
 
+      <div className="museum-view-toolbar">
+        <p role="status">{filteredExhibits.length} مقتنى في هذه الجولة</p>
+        <div role="group" aria-label="طريقة استكشاف المتحف">
+          <button type="button" aria-pressed={viewMode === 'room'} onClick={() => setViewMode('room')}>غرفة المتحف</button>
+          <button type="button" aria-pressed={viewMode === 'grid'} onClick={() => setViewMode('grid')}>كل المقتنيات</button>
+        </div>
+      </div>
+      {viewMode === 'room' && filteredExhibits.length > 0 && <MuseumRoom key={selectedEra + ':' + searchQuery} exhibits={filteredExhibits} reducedMotion={reducedMotion} onOpen={openExhibitModal} />}
       {/* Display Stands Grid / Empty Notice */}
       {filteredExhibits.length === 0 ? (
         <div className="museum-empty-hall">
@@ -247,7 +259,7 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
           </h3>
           <p>
             {exhibits.length === 0
-              ? 'يمكن إضافة تيشيرتات الاتحاد والمقتنيات التاريخية مع حقبتها وقصتها من لوحة التحكم لتُعرض هنا.'
+              ? 'عد قريبًا لاكتشاف قطع جديدة من ذاكرة النادي، واستكشف بقية فصول الحكاية.'
               : 'جرّب اختيار «الكل» من الخط الزمني لعرض جميع القطع بما فيها القطع غير المصنفة بحقبة محددة.'}
           </p>
           {(selectedEra !== 'all' || searchQuery) && (
@@ -263,7 +275,7 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
             </button>
           )}
         </div>
-      ) : (
+      ) : viewMode === 'grid' ? (
         <div className="museum-pedestals-grid">
           {filteredExhibits.map((exhibit) => {
             const hasValidCover = Boolean(exhibit.coverUrl) && !brokenUrls[`card:${exhibit.id}`];
@@ -338,7 +350,7 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
             );
           })}
         </div>
-      )}
+      ) : null}
 
       {/* Exhibit View Modal with Spotlight Slider & Label Plaque */}
       {syncedActiveExhibit &&
@@ -347,7 +359,7 @@ export default function MuseumHall({ exhibits, reducedMotion }: MuseumHallProps)
             role="dialog"
             aria-modal="true"
             aria-labelledby="museum-exhibit-title"
-            className="museum-modal-backdrop"
+            className="museum-modal-backdrop heritage-dialog" dir="rtl" ref={dialogRef} tabIndex={-1}
             onClick={closeExhibitModal}
           >
             <div
