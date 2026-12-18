@@ -2,6 +2,7 @@ import type { HomeSection } from '../store';
 
 export const DEFAULT_HOME_SECTIONS_LIST: HomeSection[] = [
   { id: 'hero', type: 'hero', active: true, order: 0, title: 'المباراة القادمة / الحية', spacing: 20 },
+  { id: 'announcement', type: 'announcement', active: true, order: 0.5, title: 'قسم جديد: صفحة الفريق 🟢', subtitle: 'تابع تشكيل الاتحاد وترتيبه في الدوري وإحصائيات اللاعبين من مكان واحد', buttonText: 'اكتشف صفحة الفريق', link: '/team', dismissible: true, spacing: 20 },
   { id: 'ads', type: 'ads', active: true, order: 1, title: 'شريط الإعلانات والبانرات', spacing: 20 },
   { id: 'live', type: 'live', active: true, order: 2, title: 'بث مباشر متاح (عند وجود بث)', spacing: 16 },
   { id: 'matches', type: 'matches', active: true, order: 3, title: 'مباريات مرتقبة', spacing: 24 },
@@ -31,8 +32,15 @@ export const WELCOME_SECTIONS: HomeSection[] = [
   { id: 'welcome_feed', type: 'welcome_feed', active: true, order: 4, title: 'نبض النادي — عنوان الأقسام', spacing: 20 },
  ];
 
-export function resolveHomeSections(saved?: HomeSection[], includeTeamStandings = false): HomeSection[] {
+export function resolveHomeSections(saved?: HomeSection[], includeTeamStandings = true): HomeSection[] {
   const sections = (saved ?? [...DEFAULT_HOME_SECTIONS_LIST, ...WELCOME_SECTIONS]).map(section => ({ ...section }));
+  // Announcement + standings widgets must always exist so Omar can show/hide,
+  // reorder and edit them from the admin home-sections manager, even when the
+  // saved layout predates them. Hiding (active: false) is the off switch.
+  if (!sections.some(section => section.type === 'announcement')) {
+    const hero = sections.find(section => section.type === 'hero');
+    sections.push({ ...DEFAULT_HOME_SECTIONS_LIST.find(section => section.type === 'announcement')!, order: hero ? hero.order + 0.1 : 0.5 });
+  }
   if (includeTeamStandings && !sections.some(section => section.type === 'team_standings')) {
     const matches = sections.find(section => section.type === 'matches');
     sections.push({ ...DEFAULT_HOME_SECTIONS_LIST.find(section => section.type === 'team_standings')!, order: matches ? matches.order + 0.1 : 3.2 });
