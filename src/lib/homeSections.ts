@@ -31,6 +31,11 @@ export const WELCOME_SECTIONS: HomeSection[] = [
   { id: 'welcome_feed', type: 'welcome_feed', active: true, order: 4, title: 'نبض النادي — عنوان الأقسام', spacing: 20 },
  ];
 
-export function resolveHomeSections(saved?: HomeSection[]): HomeSection[] {
-  return (saved ?? [...DEFAULT_HOME_SECTIONS_LIST, ...WELCOME_SECTIONS]).map(section => ({ ...section }));
+export function resolveHomeSections(saved?: HomeSection[], includeTeamStandings = false): HomeSection[] {
+  const sections = (saved ?? [...DEFAULT_HOME_SECTIONS_LIST, ...WELCOME_SECTIONS]).map(section => ({ ...section }));
+  if (includeTeamStandings && !sections.some(section => section.type === 'team_standings')) {
+    const matches = sections.find(section => section.type === 'matches');
+    sections.push({ ...DEFAULT_HOME_SECTIONS_LIST.find(section => section.type === 'team_standings')!, order: matches ? matches.order + 0.1 : 3.2 });
+  }
+  return sections;
 }

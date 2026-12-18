@@ -2377,7 +2377,7 @@ export default function Home() {
     }
   };
 
-  const sortedSections = resolveHomeSections(homeSections).sort((a, b) =>
+  const sortedSections = resolveHomeSections(homeSections, true).sort((a, b) =>
     Number(!!b.pinned) - Number(!!a.pinned) || (a.order ?? 0) - (b.order ?? 0)
   );
 

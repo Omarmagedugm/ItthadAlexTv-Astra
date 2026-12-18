@@ -15,6 +15,7 @@ import {
 import { useAppStore } from '../store';
 import {
   fetchTeamData,
+  fetchTeamMatch,
   type TeamDataResponse,
   type TeamFixture,
   type TeamLineupPlayer,
@@ -47,7 +48,6 @@ type TabId = (typeof TABS)[number]['id'];
 type MatchFilter = 'all' | 'live' | 'upcoming' | 'previous';
 
 const GREEN = '#0B3D2E';
-const PUBLIC_PITCH_MESSAGE = 'التشكيل والإحصائيات المتقدمة غير متاحين حاليًا، وسيظهران هنا فور توفرهما.';
 
 function EmptyState({ message }: { message: string }) {
   return (
@@ -555,6 +555,53 @@ function LineupPitch({ players, formation }: { players: TeamLineupPlayer[]; form
   );
 }
 
+function MatchDetails({ match }: { match: TeamFixture }) {
+  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState<Awaited<ReturnType<typeof fetchTeamMatch>> | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!open || detail) return;
+    const controller = new AbortController();
+    setLoading(true);
+    setError(false);
+    fetchTeamMatch(match.id, controller.signal).then(setDetail).catch(err => { if (err?.name !== 'AbortError') setError(true); }).finally(() => setLoading(false));
+    return () => controller.abort();
+  }, [open, match.id, detail]);
+  return <div className="overflow-hidden rounded-2xl border border-emerald-500/20 bg-[#072418] text-white">
+    <MatchCard match={match} />
+    <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)} className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-white/10 px-4 text-sm font-bold text-[#b9df71]">
+      {open ? 'إخفاء تفاصيل المباراة' : 'عرض التشكيل والأحداث'} {open ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
+    </button>
+    {open && <div dir="rtl" className="space-y-5 border-t border-white/10 p-3 sm:p-5">
+      {loading && <p role="status" className="text-sm text-emerald-100/75">جارٍ تحميل تفاصيل المباراة…</p>}
+      {error && <div className="flex items-center justify-between gap-3 text-sm"><span>تعذر تحميل التفاصيل حاليًا.</span><button type="button" onClick={() => { setOpen(false); setTimeout(() => setOpen(true), 0); }} className="rounded-lg bg-white/10 px-3 py-2">إعادة المحاولة</button></div>}
+      {detail && <>
+        <div className="grid gap-5 lg:grid-cols-2">
+          {(['home', 'away'] as const).map(side => <section key={side} className="min-w-0 space-y-3">
+            <h3 className="text-center font-extrabold">تشكيل {translateTeamNameAr(side === 'home' ? detail.match.homeTeam : detail.match.awayTeam)} {detail[side].formation ? `(${detail[side].formation})` : ''}</h3>
+            {detail[side].lineup.length ? <><LineupPitch players={detail[side].lineup} formation={detail[side].formation} />
+              {detail[side].bench.length > 0 && <details className="rounded-xl bg-white/5 p-3 text-sm"><summary className="cursor-pointer font-bold">البدلاء ({detail[side].bench.length})</summary><ul className="mt-2 grid grid-cols-2 gap-2">{detail[side].bench.map((player, index) => <li key={`${player.name}-${index}`}>{player.number ? `${player.number}. ` : ''}{player.name}</li>)}</ul></details>}
+            </> : <p className="rounded-xl bg-white/5 p-4 text-center text-sm text-emerald-100/70">التشكيل غير منشور لهذه المباراة.</p>}
+          </section>)}
+        </div>
+        {(detail.home.lineup.length > 0 || detail.away.lineup.length > 0) && <p className="text-center text-xs text-emerald-100/60">مواقع اللاعبين تقريبية حسب المراكز والخطة. {detail.confirmed === false ? 'التشكيل لم يُؤكد بعد.' : ''}</p>}
+        <section className="mx-auto max-w-2xl"><h3 className="mb-4 text-center font-extrabold">أحداث المباراة</h3>
+          {detail.events.length ? <ol className="relative space-y-3 before:absolute before:bottom-2 before:right-[22px] before:top-2 before:w-px before:bg-emerald-300/30">
+            {detail.events.map((event, index) => <li key={`${event.minute}-${index}`} className="relative flex items-start gap-3 rounded-xl bg-white/5 p-3 text-sm">
+              <span className="z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B3D2E]"><EventIcon type={event.type} /></span>
+              <span className="w-8 shrink-0 font-bold text-[#b9df71]" dir="ltr">{event.minute ?? '–'}′</span>
+              <span className="min-w-0 flex-1"><strong>{EVENT_LABELS[event.type] ?? event.type}</strong> · {event.side === 'home' ? translateTeamNameAr(detail.match.homeTeam) : event.side === 'away' ? translateTeamNameAr(detail.match.awayTeam) : ''}<span className="block text-emerald-100/75">{event.player}{event.type === 'sub' && event.subInPlayer ? ` ← ${event.subInPlayer}` : ''}</span></span>
+              {event.score && <b dir="ltr" className="shrink-0">{event.score}</b>}
+            </li>)}
+          </ol> : <p className="text-center text-sm text-emerald-100/70">لا توجد أحداث منشورة لهذه المباراة.</p>}
+        </section>
+        <a href="https://sportscore.com/" target="_blank" rel="noopener noreferrer" className="block text-center text-xs text-emerald-100/60 underline">Powered by SportScore</a>
+      </>}
+    </div>}
+  </div>;
+}
+
 export default function Team() {
   const appMatches = useAppStore((state) => state.matches);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -620,10 +667,9 @@ export default function Team() {
 
   const isLive = Boolean(data?.pitch.live.isLive);
   useEffect(() => {
-    if (!isLive) return;
     const timer = setInterval(() => {
-      fetchTeamData().then(setData).catch(() => undefined);
-    }, 30000);
+      if (document.visibilityState === 'visible') fetchTeamData().then(setData).catch(() => undefined);
+    }, isLive ? 120000 : 300000);
     return () => clearInterval(timer);
   }, [isLive]);
 
@@ -1112,7 +1158,7 @@ export default function Team() {
                         </h2>
                         <div className="grid gap-3">
                           {sportscoreSplit.live.map((m) => (
-                            <MatchCard key={m.id} match={m} />
+                            <MatchDetails key={m.id} match={m} />
                           ))}
                         </div>
                       </section>
@@ -1126,7 +1172,7 @@ export default function Team() {
                         {sportscoreSplit.upcoming.length > 0 ? (
                           <div className="grid gap-3">
                             {sportscoreSplit.upcoming.map((m) => (
-                              <MatchCard key={m.id} match={m} />
+                              <MatchDetails key={m.id} match={m} />
                             ))}
                           </div>
                         ) : (
@@ -1143,7 +1189,7 @@ export default function Team() {
                         {sportscoreSplit.previous.length > 0 ? (
                           <div className="grid gap-3">
                             {sportscoreSplit.previous.map((m) => (
-                              <MatchCard key={m.id} match={m} />
+                              <MatchDetails key={m.id} match={m} />
                             ))}
                           </div>
                         ) : (
@@ -1283,12 +1329,12 @@ export default function Team() {
                 <div className="space-y-4">
                   <p className="text-sm font-bold text-[#0B3D2E] dark:text-[#b9df71]">
                     {data!.pitch.lineupSource === 'previous'
-                      ? 'تشكيل الاتحاد السكندري في الماتش السابق'
+                      ? 'تشكيل الاتحاد السكندري في آخر مباراة متاحة'
                       : 'تشكيل الاتحاد السكندري'}
                     {data!.pitch.formation ? ` (${data!.pitch.formation})` : ''}
                     {' — '}
                     {data!.pitch.lineupSource === 'previous'
-                      ? 'آخر تشكيل لعب به الفريق'
+                      ? 'تشكيل سابق من المصدر'
                       : data!.pitch.lineupConfirmed === true
                         ? 'مؤكد'
                         : data!.pitch.lineupConfirmed === false
@@ -1304,6 +1350,7 @@ export default function Team() {
                   </p>
                   {data && <LiveMatchCard data={data} />}
                   <LineupPitch players={data!.pitch.lineup} formation={data!.pitch.formation} />
+                  <p className="text-xs text-slate-500 dark:text-emerald-100/65">توزيع اللاعبين على الملعب تقريبي حسب المراكز والخطة المتاحة من المصدر.</p>
                   {(data!.pitch.bench.length ?? 0) > 0 && (
                     <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-[#1f543e] dark:bg-[#0d3324]">
                       <h2 className="font-extrabold text-[#0B3D2E] dark:text-[#b9df71]">البدلاء</h2>
@@ -1320,7 +1367,7 @@ export default function Team() {
                   )}
                 </div>
               ) : (
-                <EmptyState message={PUBLIC_PITCH_MESSAGE} />
+                <EmptyState message={data?.pitch.status.status === 'unavailable' ? data.pitch.status.message : 'لم ينشر SportScore تشكيلًا متاحًا لهذه المباراة بعد.'} />
               ))}
 
             {/* STATS */}
@@ -1349,7 +1396,7 @@ export default function Team() {
                     </ul>
                   </article>
                 ) : (
-                  <EmptyState message={PUBLIC_PITCH_MESSAGE} />
+                  <EmptyState message={data?.pitch.status.status === 'unavailable' ? data.pitch.status.message : 'لم يوفر SportScore إحصائيات تفصيلية لهذه المباراة. ستظهر هنا عند توفرها.'} />
                 )}
                 {(data?.topScorers.length ?? 0) > 0 && (
                   <article className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-[#1f543e] dark:bg-[#0d3324]">

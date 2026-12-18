@@ -10,6 +10,7 @@ import {
   type SportScoreSnapshot,
 } from '../src/lib/sportscoreNormalize.js';
 import { getAdminDatabase } from './firebaseAdmin.js';
+import { emptySportScorePitch, normalizeSportScoreDetail, normalizeSportScoreMatchFull, selectSportScoreMatches, type SportScoreMatchDetail } from '../src/lib/sportscoreMatch.js';
 
 /**
  * Server-side data layer for the /team page.
@@ -274,20 +275,57 @@ async function loadSportScore(): Promise<{
   };
 }
 
-function emptyPitchState(): TeamDataResponse['pitch'] {
-  return {
-    status: {
-      status: 'not_configured',
-      message: 'التشكيل والإحصائيات المتقدمة غير متاحين حاليًا، وسيظهران هنا فور توفرهما.',
-    },
-    matches: [],
-    lineup: [],
-    bench: [],
-    stats: [],
-    events: [],
-    live: { isLive: false },
-    standings: [],
-  };
+let matchCache: { key: string; until: number; pitch: TeamDataResponse['pitch'] } | null = null;
+let matchInFlight: { key: string; promise: Promise<TeamDataResponse['pitch']> } | null = null;
+const detailCache = new Map<string, { until: number; detail: SportScoreMatchDetail }>();
+const detailInFlight = new Map<string, Promise<SportScoreMatchDetail>>();
+async function loadSpecificMatch(id: string): Promise<SportScoreMatchDetail> {
+  const cached = detailCache.get(id);
+  if (cached && cached.until > Date.now()) return cached.detail;
+  const pending = detailInFlight.get(id);
+  if (pending) return pending;
+  const promise = (async () => {
+    const raw = await fetchJson(`https://sportscore.com/api/widget/match/?sport=football&id=${encodeURIComponent(id)}&src=itthadalextv.com`);
+    if (raw?.match?.id !== id) throw new Error('unexpected_match');
+    const detail = normalizeSportScoreMatchFull(raw);
+    detailCache.set(id, { until: Date.now() + (detail.match.statusNormalized === 'live' ? 120000 : 6 * 3600000), detail });
+    if (detailCache.size > 100) detailCache.delete(detailCache.keys().next().value!);
+    return detail;
+  })();
+  detailInFlight.set(id, promise);
+  try { return await promise; } finally { detailInFlight.delete(id); }
+}
+async function loadMatchDetails(snapshot: SportScoreSnapshot | null): Promise<TeamDataResponse['pitch']> {
+  const candidates = selectSportScoreMatches(snapshot?.fixtures ?? []);
+  if (!candidates.length) return emptySportScorePitch();
+  const key = candidates.map(m => m.id).join('|');
+  if (matchCache?.key === key && matchCache.until > Date.now()) return matchCache.pitch;
+  if (matchInFlight?.key === key) return matchInFlight.promise;
+  const promise = (async () => {
+    try {
+      const getDetail = async (id: string) => {
+        const raw = await fetchJson(`https://sportscore.com/api/widget/match/?sport=football&id=${encodeURIComponent(id)}&src=itthadalextv.com`);
+        if (raw?.match?.id !== id) throw new Error('unexpected_match');
+        return normalizeSportScoreDetail(raw);
+      };
+      const pitch = await getDetail(candidates[0].id);
+      if (!pitch.lineup.length && candidates[1]) {
+        try {
+          const previous = await getDetail(candidates[1].id);
+          Object.assign(pitch, { lineup: previous.lineup, bench: previous.bench, formation: previous.formation, lineupConfirmed: previous.lineupConfirmed, lineupSource: previous.lineupSource, lineupMatchHomeTeam: previous.lineupMatchHomeTeam, lineupMatchAwayTeam: previous.lineupMatchAwayTeam, lineupMatchDate: previous.lineupMatchDate });
+        } catch { /* Keep current match details if historical lineup is unavailable. */ }
+      }
+      matchCache = { key, until: Date.now() + (pitch.live.isLive ? 120000 : candidates[0].statusNormalized === 'not_started' ? 300000 : 900000), pitch };
+      return pitch;
+    } catch {
+      const previous = matchCache?.key === key ? matchCache.pitch : emptySportScorePitch();
+      const pitch = { ...previous, status: { status: 'unavailable' as const, message: 'تعذر تحديث تفاصيل المباراة من SportScore حاليًا.' }, live: { ...previous.live, stale: true } };
+      matchCache = { key, until: Date.now() + 120000, pitch };
+      return pitch;
+    }
+  })();
+  matchInFlight = { key, promise };
+  try { return await promise; } finally { if (matchInFlight?.promise === promise) matchInFlight = null; }
 }
 
 async function loadExtras() {
@@ -390,6 +428,22 @@ export default async function teamDataHandler(req: any, res: any) {
   }
 
   const sportscorePromise = loadSportScore();
+  if (req.query?.view === 'match') {
+    const id = typeof req.query.id === 'string' ? req.query.id : '';
+    if (!/^[a-zA-Z0-9_-]{4,40}$/.test(id)) return res.status(400).json({ error: 'invalid_match_id' });
+    const { snapshot } = await sportscorePromise;
+    if (!snapshot?.fixtures.some(fixture => fixture.id === id && (fixture.homeSlug === 'ittihad-alexandria-sc' || fixture.awaySlug === 'ittihad-alexandria-sc'))) return res.status(404).json({ error: 'match_not_found' });
+    try {
+      const detail = await loadSpecificMatch(id);
+      res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${detail.match.statusNormalized === 'live' ? 120 : 3600}`);
+      return res.status(200).json(detail);
+    } catch { return res.status(503).json({ error: 'match_unavailable' }); }
+  }
+  if (req.query?.view === 'standings') {
+    const { snapshot } = await sportscorePromise;
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=900, stale-while-revalidate=3600');
+    return res.status(200).json({ standings: snapshot?.standings ?? [], standingsMeta: snapshot?.standingsMeta ?? {}, cacheMeta: snapshot?.cacheMeta });
+  }
 
   const useAuxCache = auxCache && Date.now() - auxCache.at < auxCache.ttl;
   const auxPromise = useAuxCache
@@ -398,7 +452,7 @@ export default async function teamDataHandler(req: any, res: any) {
         const nextAux = {
           at: Date.now(),
           ttl: AUX_CACHE_TTL_MS,
-          pitch: emptyPitchState(),
+          pitch: emptySportScorePitch(),
           wikipedia,
           extras: extras.extras,
           extraSources: extras.sources,
@@ -409,6 +463,7 @@ export default async function teamDataHandler(req: any, res: any) {
 
   const [sportscore, aux] = await Promise.all([sportscorePromise, auxPromise]);
   const snapshot = sportscore.snapshot;
+  const pitch = await loadMatchDetails(snapshot);
 
   const body: TeamDataResponse = {
     updatedAt: snapshot?.syncedAt ?? new Date().toISOString(),
@@ -435,11 +490,11 @@ export default async function teamDataHandler(req: any, res: any) {
     },
     standings: snapshot?.standings.length ? snapshot.standings : [],
     standingsMeta: snapshot?.standingsMeta ?? {},
-    fixtures: snapshot?.fixtures ?? [],
+    fixtures: (snapshot?.fixtures ?? []).map(fixture => pitch.matches.find(match => match.id === fixture.id) ?? fixture),
     topScorers: snapshot?.topScorers ?? [],
     wikiExtract: aux.wikipedia.wikiExtract,
     wikiUrl: aux.wikipedia.wikiUrl,
-    pitch: aux.pitch,
+    pitch,
     extras: aux.extras,
     sources: {
       sportscore: sportscore.status,
@@ -448,6 +503,6 @@ export default async function teamDataHandler(req: any, res: any) {
     },
   };
 
-  res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=120, stale-while-revalidate=60');
   return res.status(200).json(body);
 }

@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Shield, Trophy } from 'lucide-react';
-import { fetchTeamData, type TeamStandingRow } from '../../lib/teamData';
+import { fetchTeamStandings, type TeamStandingRow } from '../../lib/teamData';
 import {
   translateCompetitionNameAr,
   translateTeamNameAr,
 } from '../../lib/teamNamesAr';
+
+import { isIttihadTeam, sliceStandingsAroundIttihad } from '../../lib/teamStandings';
+export { sliceStandingsAroundIttihad } from '../../lib/teamStandings';
 
 const GREEN = '#0B3D2E';
 
@@ -13,10 +16,6 @@ interface TeamStandingsWidgetProps {
   title?: string;
   link?: string;
   className?: string;
-}
-
-function isIttihadTeam(name?: string): boolean {
-  return /ittihad|alexandria|الاتحاد/i.test(name ?? '');
 }
 
 function TeamCrest({ name, logoUrl }: { name: string; logoUrl?: string }) {
@@ -49,47 +48,23 @@ function TeamCrest({ name, logoUrl }: { name: string; logoUrl?: string }) {
   );
 }
 
-/**
- * Slices up to 5 rows centered around Al Ittihad Alexandria:
- * 2 teams above it and 2 teams below it (shifted gracefully at table edges).
- */
-export function sliceStandingsAroundIttihad(rows: TeamStandingRow[]): TeamStandingRow[] {
-  if (rows.length <= 5) return rows;
-
-  const ittihadIdx = rows.findIndex((row) => isIttihadTeam(row.team));
-  if (ittihadIdx === -1) return rows.slice(0, 5);
-
-  let start = ittihadIdx - 2;
-  let end = ittihadIdx + 3; // exclusive
-
-  if (start < 0) {
-    end = Math.min(rows.length, end - start);
-    start = 0;
-  }
-  if (end > rows.length) {
-    start = Math.max(0, start - (end - rows.length));
-    end = rows.length;
-  }
-
-  return rows.slice(start, end);
-}
-
 export default function TeamStandingsWidget({
   title,
-  link,
   className = '',
 }: TeamStandingsWidgetProps) {
   const [rows, setRows] = useState<TeamStandingRow[]>([]);
   const [competition, setCompetition] = useState<string>('');
   const [competitionLogo, setCompetitionLogo] = useState<string>('');
   const [round, setRound] = useState<string>('');
+  const [stale, setStale] = useState(false);
   const [loading, setLoading] = useState(true);
   const [logoBroken, setLogoBroken] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetchTeamData(controller.signal)
+    fetchTeamStandings(controller.signal)
       .then((data) => {
+        setStale(Boolean(data.cacheMeta?.isStale));
         setRows(Array.isArray(data?.standings) ? data.standings : []);
         setCompetition(data?.standingsMeta?.competition || '');
         setCompetitionLogo(data?.standingsMeta?.competitionLogo || '');
@@ -121,10 +96,8 @@ export default function TeamStandingsWidget({
     );
   }
 
-  if (visibleRows.length === 0) return null;
-
   const competitionNameAr = translateCompetitionNameAr(competition) || 'الدوري المصري';
-  const targetUrl = link?.trim() || '/team?tab=standings';
+  const targetUrl = '/team?tab=standings';
 
   return (
     <section
@@ -165,16 +138,18 @@ export default function TeamStandingsWidget({
 
         <Link
           to={targetUrl}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#b9df71] px-3 py-1.5 text-[11px] font-extrabold text-[#072418] transition hover:bg-[#c9ea88]"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#b9df71] min-h-11 px-4 py-2 text-xs font-extrabold text-[#072418] transition hover:bg-[#c9ea88]"
         >
           <span>المزيد</span>
           <ArrowLeft className="h-3.5 w-3.5" />
         </Link>
       </div>
 
+      {visibleRows.length === 0 && <p role="status" className="px-4 py-5 text-sm text-emerald-100/80">ترتيب الاتحاد غير متاح حاليًا. يمكنك فتح جدول الترتيب الكامل من «المزيد».</p>}
+      {stale && <p className="px-4 pt-3 text-xs text-amber-200">آخر ترتيب محفوظ؛ تعذر تحديث المصدر حاليًا.</p>}
       {/* Compact Standings Table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-xs sm:text-sm">
+        <table className="w-full table-fixed text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-white/10 text-[11px] text-emerald-100/70">
               <th className="w-10 px-3 py-2.5 text-center font-bold">#</th>
@@ -216,7 +191,7 @@ export default function TeamStandingsWidget({
                           : undefined
                       }
                     >
-                      {row.position ?? idx + 1}
+                      {row.position ?? '—'}
                     </span>
                   </td>
                   <td className="px-2 py-2.5">
@@ -251,6 +226,9 @@ export default function TeamStandingsWidget({
             })}
           </tbody>
         </table>
+      </div>
+      <div className="border-t border-white/10 px-4 py-2 text-[10px] text-emerald-100/60">
+        <a href="https://sportscore.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Powered by SportScore</a>
       </div>
     </section>
   );

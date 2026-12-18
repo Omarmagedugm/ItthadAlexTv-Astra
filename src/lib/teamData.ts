@@ -189,3 +189,15 @@ export async function fetchTeamData(signal?: AbortSignal): Promise<TeamDataRespo
   if (!response.ok) throw new Error(`team_api_${response.status}`);
   return (await response.json()) as TeamDataResponse;
 }
+
+export async function fetchTeamStandings(signal?: AbortSignal): Promise<Pick<TeamDataResponse, 'standings' | 'standingsMeta' | 'cacheMeta'>> {
+  const response = await fetch('/api/team?view=standings', { signal, headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(`team_api_${response.status}`);
+  return response.json();
+}
+
+export async function fetchTeamMatch(id: string, signal?: AbortSignal) {
+  const response = await fetch(`/api/team?view=match&id=${encodeURIComponent(id)}`, { signal, headers: { Accept: 'application/json' } });
+  if (!response.ok) throw new Error(`match_api_${response.status}`);
+  return (await response.json()) as import('./sportscoreMatch').SportScoreMatchDetail;
+}
